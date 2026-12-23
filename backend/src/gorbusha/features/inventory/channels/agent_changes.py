@@ -9,7 +9,8 @@ from pydantic import JsonValue
 from gorbusha.core.agent_tools.results import ToolError, ToolErrorCode
 from gorbusha.features.inventory.application.bulk_products import BulkTarget
 from gorbusha.features.inventory.channels.agent_specs import GoodChange, RemoveGoods
-from gorbusha.features.inventory.domain.products import AssortmentItem, ManualDraft
+from gorbusha.features.inventory.domain.positions import SUPPLY
+from gorbusha.features.inventory.domain.products import AssortmentItem, ManualDraft, own_units
 
 MANUAL = "manual"
 
@@ -46,7 +47,9 @@ def manual_draft(entry: dict[str, JsonValue]) -> ManualDraft:
 
 
 def adjustment(item: AssortmentItem, stock: int) -> int:
-    """The correction that leaves `stock` units on hand."""
+    """The correction that leaves `stock` units on hand; a supplier's units are not on hand."""
+    if item.supply is not None:
+        return item.stock_adjustment + stock - item.supply.balance
     if item.source == MANUAL:
         return stock + item.sold
     return stock - item.purchased + item.sold
@@ -56,13 +59,19 @@ def target_of(
     change: GoodChange,
     bought: dict[UUID, AssortmentItem],
     manual: dict[UUID, AssortmentItem],
+    supplied: dict[str, AssortmentItem],
 ) -> AssortmentItem:
-    """The good a change names: a bought one by product, a manual one by row."""
+    """The good a change names: a bought one by product, a manual one by row, a supplier's
+    one by its SKU."""
     if change.retail_price is None and change.stock is None and change.category is None:
         raise ValueError
     item = bought.get(change.product_id) if change.product_id is not None else None
     if item is None and change.product_id is None and change.id is not None:
         item = manual.get(change.id)
+    if item is None and change.supply_sku is not None:
+        item = supplied.get(change.supply_sku)
+        if item is not None and change.stock is not None:
+            raise ValueError
     if item is None:
         raise LookupError
     return item
@@ -75,6 +84,8 @@ def edit_entry(item: AssortmentItem, change: GoodChange) -> tuple[JsonValue, Jso
         "product_id": None if item.product_id is None else str(item.product_id),
         "category": item.category,
     }
+    if item.id is None and item.product_id is None:
+        entry["supply"] = item.sku
     parts = []
     changes: list[bool] = []
     if change.retail_price is not None:
@@ -83,8 +94,8 @@ def edit_entry(item: AssortmentItem, change: GoodChange) -> tuple[JsonValue, Jso
         parts.append(f"retail {item.retail_price} → {change.retail_price}")
     if change.stock is not None:
         entry["adjustment"] = adjustment(item, change.stock)
-        changes.append(item.stock != change.stock)
-        parts.append(f"stock {item.stock} → {change.stock}")
+        changes.append(own_units(item) != change.stock)
+        parts.append(f"stock {own_units(item)} → {change.stock}")
     if change.category is not None:
         clean = change.category.strip()
         if len(clean) > 120:
@@ -102,7 +113,9 @@ def target_label(index: int, change: GoodChange) -> str:
         return f"changes[{index}] product_id={change.product_id}"
     if change.id is not None:
         return f"changes[{index}] id={change.id}"
-    return f"changes[{index}] has no product_id or id"
+    if change.supply_sku is not None:
+        return f"changes[{index}] supply_sku={change.supply_sku}"
+    return f"changes[{index}] has no product_id, id or supply_sku"
 
 
 def edit_plan(
@@ -111,12 +124,13 @@ def edit_plan(
     """Freeze edit changes, naming every missing target instead of failing blindly."""
     bought = {item.product_id: item for item in goods if item.product_id is not None}
     manual = {item.id: item for item in goods if item.source == MANUAL and item.id is not None}
+    supplied = {item.sku: item for item in goods if item.source == SUPPLY}
     entries: list[JsonValue] = []
     lines: list[JsonValue] = []
     missing: list[str] = []
     for index, change in enumerate(changes):
         try:
-            item = target_of(change, bought, manual)
+            item = target_of(change, bought, manual, supplied)
         except LookupError:
             missing.append(target_label(index, change))
             continue
@@ -156,8 +170,12 @@ def removal_targets(entries: list[JsonValue]) -> tuple[BulkTarget, ...]:
 def removal_plan(
     goods: tuple[AssortmentItem, ...], arguments: RemoveGoods
 ) -> tuple[list[JsonValue], list[JsonValue]]:
-    """Freeze the goods a removal names, or every visible good at once."""
+    """Freeze the goods a removal names, or every good of the store at once.
+
+    The suppliers' goods are not the store's: they leave with the broadcast's own switch.
+    """
     if arguments.all:
+        goods = tuple(item for item in goods if item.source != SUPPLY)
         if not goods:
             raise LookupError
         return [remove_entry(item) for item in goods], []
@@ -185,7 +203,7 @@ def targets_for(action: str, entries: list[JsonValue]) -> tuple[str, ...]:
     keys: list[str] = []
     for raw in entries:
         if action == "edit" and isinstance(raw, dict):
-            row = raw.get("row") or raw.get("product_id")
+            row = raw.get("row") or raw.get("product_id") or raw.get("supply")
             if row:
                 keys.append(f"good:{row}")
             old = str(raw.get("category") or "")

@@ -91,6 +91,7 @@ def _entries(items: list[AssortmentItem]) -> list[JsonValue]:
         {
             "id": None if item.id is None else str(item.id),
             "product_id": None if item.product_id is None else str(item.product_id),
+            "supply": None if item.supply is None else item.supply.sku,
         }
         for item in items
     ]
@@ -110,6 +111,7 @@ def targets(data: Mapping[str, JsonValue]) -> tuple[BulkTarget, ...]:
             BulkTarget(
                 id=None if row in (None, "") else UUID(str(row)),
                 product_id=None if product in (None, "") else UUID(str(product)),
+                supply_sku=str(entry["supply"]) if entry.get("supply") else None,
             )
         )
     return tuple(found)
@@ -246,7 +248,7 @@ async def _plan_bulk(
     )
     payload["entries"] = _entries(items)
     payload["goods"] = len(items)
-    conflicts = [f"good:{item.id or item.product_id}" for item in items]
+    conflicts = [f"good:{item.id or item.product_id or item.sku}" for item in items]
     conflicts.append(f"category:{source.name}")
     destination = payload.get("destination")
     if isinstance(destination, str) and destination:

@@ -14,14 +14,14 @@ export function ProductsStats({ totals }: { totals: ProductPage["totals"] }) {
           key: "positions",
           label: "Позиций",
           value: integer(totals.count),
-          hint: "закупки и ручные товары",
+          hint: totals.supplyUnits > 0 ? "свои и от поставщиков" : "закупки и ручные товары",
           icon: Boxes,
         },
         {
           key: "units",
           label: "Остаток",
           value: integer(totals.units),
-          hint: "единиц на складе",
+          hint: totals.supplyUnits > 0 ? `своих, ещё ${integer(totals.supplyUnits)} у поставщиков` : "единиц на складе",
           icon: PackageCheck,
         },
         {

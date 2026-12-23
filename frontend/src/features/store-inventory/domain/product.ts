@@ -1,5 +1,7 @@
-/** Источник строки «Моих товаров»: закупка на платформе или ручное добавление. */
-export type ProductSource = "purchase" | "manual";
+import type { ProductSupply } from "./supply";
+
+/** Источник строки «Моих товаров»: закупка на платформе, ручное добавление или только склад поставщика. */
+export type ProductSource = "purchase" | "manual" | "supply";
 export type StockFilter = "all" | "in" | "out";
 export type ProductRowAction = "move" | "markup" | "stock";
 
@@ -21,6 +23,10 @@ export interface StoreProduct {
   stock: number;
   source: ProductSource;
   updatedAt: number | null;
+  /** Сторона поставщика, когда товар транслируется; у обычного товара её нет. */
+  supply: ProductSupply | null;
+  /** Страны, в которых такой же товар продают поставщики, когда у своего страна не указана. */
+  similarCountries: string[];
 }
 
 export const STOCK_FILTERS: { key: StockFilter; label: string }[] = [
@@ -32,9 +38,10 @@ export const STOCK_FILTERS: { key: StockFilter; label: string }[] = [
 export const PRODUCT_SOURCE_LABELS: Record<ProductSource, string> = {
   purchase: "Закупка",
   manual: "Вручную",
+  supply: "От поставщика",
 };
 
-/** Ключ строки для списка: закупка живёт по товару каталога, ручная — по своей записи. */
+/** Ключ строки: закупка живёт по товару каталога, ручная — по своей записи, товар поставщика — по артикулу. */
 export const productKey = (product: StoreProduct) => product.productId ?? product.id ?? product.sku;
 
 /** Маржа одной единицы: цена реализации минус закупка. */

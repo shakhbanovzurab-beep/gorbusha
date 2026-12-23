@@ -2,7 +2,6 @@
 
 import { FolderInput, MoreVertical, Package, Pencil, Percent, Trash2 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -10,13 +9,8 @@ import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdow
 import { integer, money } from "@/features/store-portal/domain/format";
 import { selectionState } from "@/hooks/use-row-selection";
 
-import { PRODUCT_SOURCE_LABELS, type ProductRowAction, productKey, type StoreProduct } from "../domain/product";
-
-const stockClass = (stock: number) => {
-  if (stock < 0) return "font-medium text-destructive tabular-nums";
-  if (stock === 0) return "text-muted-foreground tabular-nums";
-  return "font-medium text-emerald-700 tabular-nums dark:text-emerald-400";
-};
+import { type ProductRowAction, productKey, type StoreProduct } from "../domain/product";
+import { ProductOrigin, ProductStock } from "./product-origin";
 
 type ProductsCardsProps = {
   products: StoreProduct[];
@@ -86,11 +80,8 @@ export function ProductsCards({
                       {[product.memory, product.color, product.country].filter(Boolean).join(" · ")}
                     </span>
                   ) : null}
-                  <span className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <Badge variant="outline">{PRODUCT_SOURCE_LABELS[product.source]}</Badge>
-                    {product.supplierName ? (
-                      <span className="truncate text-muted-foreground text-xs">{product.supplierName}</span>
-                    ) : null}
+                  <span className="mt-2 flex">
+                    <ProductOrigin product={product} />
                   </span>
                   <span className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 border-t pt-2 text-xs sm:grid-cols-4">
                     <span className="flex flex-col gap-0.5">
@@ -107,7 +98,7 @@ export function ProductsCards({
                     </span>
                     <span className="flex flex-col gap-0.5">
                       <span className="text-muted-foreground">Остаток</span>
-                      <span className={stockClass(product.stock)}>{integer(product.stock)}</span>
+                      <ProductStock product={product} />
                     </span>
                     <span className="flex flex-col gap-0.5">
                       <span className="text-muted-foreground">Продано</span>
@@ -144,7 +135,10 @@ export function ProductsCards({
                       <Percent />
                       Установить наценку
                     </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => onAction("stock", product)}>
+                    <DropdownMenuItem
+                      disabled={product.source === "supply"}
+                      onSelect={() => onAction("stock", product)}
+                    >
                       <Package />
                       Изменить остаток
                     </DropdownMenuItem>

@@ -152,6 +152,12 @@
       "kanban": "Tareas y tableros por proyecto.",
       "whiteboards": "Pizarras y diagramas compartidos.",
       "files": "Archivos y carpetas del espacio de trabajo."
+    },
+    "onDemand": {
+      "title": "Difusión del surtido",
+      "beta": "Beta",
+      "description": "Los productos de los proveedores aparecen en «Mis productos» y en su escaparate con su margen. Usted compra después del pedido del cliente. Sus productos se conservan y los idénticos se unen en una sola posición.",
+      "failed": "No se pudo cambiar la herramienta"
     }
   }
 }

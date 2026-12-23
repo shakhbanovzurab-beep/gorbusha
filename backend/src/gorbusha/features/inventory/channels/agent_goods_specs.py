@@ -74,12 +74,21 @@ class Good(BaseModel):
     product_id: UUID | None = Field(description="The platform product a bought good comes from.")
     sku: str = Field(description="Its SKU.")
     name: str = Field(description="Its name.")
-    supplier: str = Field(description="Who it was bought from.")
-    source: str = Field(description="bought on the platform, or manual.")
+    supplier: str = Field(description="Who it was bought from, or who ships it.")
+    source: str = Field(
+        description="purchase: bought on the platform; manual: added by hand; supply: a "
+        "supplier's good the store shows and buys only after its own buyer orders."
+    )
     category: str = Field(description="Its category; an empty string means uncategorized.")
-    purchase_price: Decimal | None = Field(description="What a unit cost the store.")
+    purchase_price: Decimal | None = Field(
+        description="What a unit cost the store, or costs at the supplier."
+    )
     retail_price: Decimal | None = Field(description="What the store sells a unit at.")
-    stock: int = Field(description="Units on hand: bought − sold + correction.")
+    stock: int = Field(description="Units for sale: the store's own and the supplier's.")
+    supplier_stock: int = Field(
+        default=0,
+        description="How many of them a supplier holds: the store has not bought these.",
+    )
     sold_all_time: int = Field(description="Units sold since the store started.")
     pace: GoodPace | None = Field(
         default=None, description="How it sells; only with runs_out_days or unsold_days."
@@ -94,6 +103,10 @@ class Goods(BaseModel):
     )
     total: int = Field(description="How many goods match the filters.")
     units: int = Field(description="Units on hand of every matching good, not of this page.")
+    supplier_units: int = Field(
+        default=0,
+        description="Units of them at the suppliers, not bought yet; no value below counts them.",
+    )
     purchase_value: Decimal = Field(
         description="What the stock of every matching good cost: units × purchase price."
     )
@@ -114,8 +127,9 @@ GOODS: Final = ToolSpec(
     name="inventory.products",
     toolset=TOOLSET,
     description=(
-        "List the store's own goods (the My products page), bought on the platform or added by "
-        "hand: SKU, supplier, category, unit cost, retail price, units sold and on hand; the "
+        "List the goods the store sells (the My products page): bought on the platform, added by "
+        "hand, or shown from a supplier's stock and bought on demand: SKU, supplier, category, "
+        "unit cost, retail price, units sold and on hand; the "
         "totals cover every good that fits. What runs out: runs_out_days; what does not sell: "
         "unsold_days. Pass next_cursor as cursor until it is null to read everything, limit 50 "
         "or less for whole pages; for a taxonomy call once with view='compact'."

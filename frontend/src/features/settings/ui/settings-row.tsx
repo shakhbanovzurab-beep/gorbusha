@@ -7,7 +7,7 @@ export function SettingsRow({
   htmlFor,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   description?: ReactNode;
   htmlFor?: string;
   children: ReactNode;

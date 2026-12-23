@@ -6,6 +6,7 @@ import { usePanel } from "@/lib/panel-context";
 
 import { MODULES, type ModuleKey, type ModulePanel } from "../domain/modules";
 import { setModuleEnabled, useModules } from "../model/modules-store";
+import { OnDemandSwitch } from "./on-demand-switch";
 import { SettingSwitch } from "./setting-switch";
 import { SettingsGroup } from "./settings-row";
 
@@ -46,6 +47,7 @@ export function ToolsSection() {
           description={t(MODULE_DESCRIPTION_KEYS[key])}
         />
       ))}
+      {modulePanel === "store" ? <OnDemandSwitch /> : null}
     </SettingsGroup>
   );
 }

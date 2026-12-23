@@ -13515,6 +13515,21 @@
             }
           },
           {
+            "name": "origin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "own",
+                "supply"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Origin"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -14521,6 +14536,431 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/store/supply": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Read Supply",
+        "description": "The broadcast's scope, its suppliers and how many goods it shows.",
+        "operationId": "read_supply_v1_store_supply_get",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyOverviewOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Change Supply",
+        "description": "Set which goods and whose goods the showcase takes; 409 while the tool is off.",
+        "operationId": "change_supply_v1_store_supply_patch",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplyPatchIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyOverviewOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/store/supply/goods": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "List Supply Goods",
+        "description": "The market's goods, identical ones as one, with every supplier's offer.",
+        "operationId": "list_supply_goods_v1_store_supply_goods_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SupplyGoodsView",
+              "default": "all"
+            }
+          },
+          {
+            "name": "supplier_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40,
+              "default": "",
+              "title": "Category"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyGoodList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/store/supply/goods/decisions": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Decide Supply Goods",
+        "description": "Show or hide goods, choose their supplier or give them a price of their own.",
+        "operationId": "decide_supply_goods_v1_store_supply_goods_decisions_post",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplyDecisionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyDecisionOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/store/supply/needs": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "List Supply Needs",
+        "description": "What the buyers ordered and the store has not bought yet, by supplier.",
+        "operationId": "list_supply_needs_v1_store_supply_needs_get",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyNeedList"
+                }
               }
             }
           },
@@ -43761,12 +44201,24 @@
               }
             ],
             "title": "Product Id"
+          },
+          "supply_sku": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^GB-[0-9A-F]{12}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supply Sku"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "BulkTargetIn",
-        "description": "A selected product: its settings row or a bought product without one."
+        "description": "A selected product: its settings row, a bought product without one, or a supplier's good."
       },
       "BulkUpdated": {
         "properties": {
@@ -61884,6 +62336,110 @@
         "title": "ProductPatchIn",
         "description": "The fields a manual item or a bought product's settings may change."
       },
+      "ProductSupplyOut": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "broadcast": {
+            "type": "boolean",
+            "title": "Broadcast"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "supplier_name": {
+            "type": "string",
+            "title": "Supplier Name"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "offered": {
+            "type": "integer",
+            "title": "Offered"
+          },
+          "own_units": {
+            "type": "integer",
+            "title": "Own Units"
+          },
+          "balance": {
+            "type": "integer",
+            "title": "Balance"
+          },
+          "incoming": {
+            "type": "integer",
+            "title": "Incoming"
+          },
+          "suppliers": {
+            "type": "integer",
+            "title": "Suppliers"
+          },
+          "below_cost": {
+            "type": "boolean",
+            "title": "Below Cost"
+          },
+          "markup": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplyMarkupOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fixed_price": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku",
+          "broadcast",
+          "supplier_id",
+          "supplier_name",
+          "price",
+          "offered",
+          "own_units",
+          "balance",
+          "incoming",
+          "suppliers",
+          "below_cost",
+          "markup",
+          "fixed_price"
+        ],
+        "title": "ProductSupplyOut",
+        "description": "The supplier's side of one assortment row; the row's stock is own_units + offered."
+      },
       "PromoCodesView": {
         "properties": {
           "promo_codes": {
@@ -68129,6 +68685,23 @@
               }
             ],
             "title": "Updated At"
+          },
+          "supply": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSupplyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "similar_countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Similar Countries"
           }
         },
         "type": "object",
@@ -68164,6 +68737,10 @@
             "type": "integer",
             "title": "Units"
           },
+          "supply_units": {
+            "type": "integer",
+            "title": "Supply Units"
+          },
           "purchase_value": {
             "type": "string",
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
@@ -68179,6 +68756,7 @@
         "required": [
           "count",
           "units",
+          "supply_units",
           "purchase_value",
           "retail_value"
         ],
@@ -69469,6 +70047,603 @@
           "telegram_username"
         ],
         "title": "SupplierView"
+      },
+      "SupplyDecisionIn": {
+        "properties": {
+          "skus": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "pattern": "^GB-[0-9A-F]{12}$"
+                },
+                "type": "array",
+                "maxItems": 500,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skus"
+          },
+          "matching": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplyFiltersIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "included": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Included"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplyPriceIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SupplyDecisionIn",
+        "description": "One decision for the named goods, or for every good that fits the filters.\n\n`supplier_id` null returns the choice to the cheapest supplier. `price` is one rule:\n`markup_percent` follows the supplier's price, `retail_price` is fixed, both absent\nreturn the good to the store's general markup."
+      },
+      "SupplyDecisionOut": {
+        "properties": {
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "updated"
+        ],
+        "title": "SupplyDecisionOut",
+        "description": "How many goods the decision reached."
+      },
+      "SupplyFiltersIn": {
+        "properties": {
+          "q": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Q",
+            "default": ""
+          },
+          "view": {
+            "$ref": "#/components/schemas/SupplyGoodsView",
+            "default": "all"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Category",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SupplyFiltersIn",
+        "description": "Which goods of the market to show."
+      },
+      "SupplyGoodList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SupplyGoodOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor",
+          "total"
+        ],
+        "title": "SupplyGoodList",
+        "description": "One page of the market's goods."
+      },
+      "SupplyGoodOut": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "memory": {
+            "type": "string",
+            "title": "Memory"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/SupplyOfferOut"
+            },
+            "type": "array",
+            "title": "Offers"
+          },
+          "broadcast": {
+            "type": "boolean",
+            "title": "Broadcast"
+          },
+          "preferred_supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Supplier Id"
+          },
+          "markup": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplyMarkupOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fixed_price": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Price"
+          },
+          "retail_price": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retail Price"
+          },
+          "own_units": {
+            "type": "integer",
+            "title": "Own Units"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku",
+          "name",
+          "country",
+          "category",
+          "memory",
+          "color",
+          "offers",
+          "broadcast",
+          "preferred_supplier_id",
+          "markup",
+          "fixed_price",
+          "retail_price",
+          "own_units"
+        ],
+        "title": "SupplyGoodOut",
+        "description": "One product of the market with every supplier's offer and the store's decision."
+      },
+      "SupplyGoodsView": {
+        "type": "string",
+        "enum": [
+          "all",
+          "overlaps",
+          "shown",
+          "hidden"
+        ]
+      },
+      "SupplyMarkupOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "value": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "value"
+        ],
+        "title": "SupplyMarkupOut",
+        "description": "A markup the store gave one good."
+      },
+      "SupplyNeedLineOut": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Supplier Id"
+          },
+          "supplier_name": {
+            "type": "string",
+            "title": "Supplier Name"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "price": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Price"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "supplier_name",
+          "product_id",
+          "name",
+          "price",
+          "quantity"
+        ],
+        "title": "SupplyNeedLineOut",
+        "description": "The units to take from one supplier, as an order line names them."
+      },
+      "SupplyNeedList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SupplyNeedOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "SupplyNeedList",
+        "description": "Everything to buy for the buyers' orders, at the suppliers' prices."
+      },
+      "SupplyNeedOut": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SupplyNeedLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku",
+          "name",
+          "country",
+          "quantity",
+          "lines",
+          "missing"
+        ],
+        "title": "SupplyNeedOut",
+        "description": "One good buyers ordered and nobody has bought yet."
+      },
+      "SupplyOfferOut": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Supplier Id"
+          },
+          "supplier_name": {
+            "type": "string",
+            "title": "Supplier Name"
+          },
+          "price": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Price"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available"
+          },
+          "chosen": {
+            "type": "boolean",
+            "title": "Chosen"
+          },
+          "excluded": {
+            "type": "boolean",
+            "title": "Excluded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "supplier_name",
+          "price",
+          "available",
+          "chosen",
+          "excluded"
+        ],
+        "title": "SupplyOfferOut",
+        "description": "One supplier's price and stock of the good."
+      },
+      "SupplyOverviewOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/SupplyScope"
+          },
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/SupplySupplierOut"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          },
+          "goods": {
+            "type": "integer",
+            "title": "Goods"
+          },
+          "broadcast": {
+            "type": "integer",
+            "title": "Broadcast"
+          },
+          "overlaps": {
+            "type": "integer",
+            "title": "Overlaps"
+          },
+          "unpriced": {
+            "type": "integer",
+            "title": "Unpriced"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "scope",
+          "suppliers",
+          "goods",
+          "broadcast",
+          "overlaps",
+          "unpriced"
+        ],
+        "title": "SupplyOverviewOut",
+        "description": "The broadcast's setup and what it gives the showcase now."
+      },
+      "SupplyPatchIn": {
+        "properties": {
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplyScope"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "suppliers_off": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suppliers Off"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SupplyPatchIn",
+        "description": "New general settings of the broadcast; an absent field stays."
+      },
+      "SupplyPriceIn": {
+        "properties": {
+          "markup_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Markup Percent"
+          },
+          "retail_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retail Price"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SupplyPriceIn",
+        "description": "The price rule of one good."
+      },
+      "SupplyScope": {
+        "type": "string",
+        "enum": [
+          "all",
+          "selected"
+        ],
+        "title": "SupplyScope",
+        "description": "Which of the suppliers' goods the showcase takes without a decision about each."
+      },
+      "SupplySupplierOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "goods": {
+            "type": "integer",
+            "title": "Goods"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "goods",
+          "enabled"
+        ],
+        "title": "SupplySupplierOut",
+        "description": "One supplier and whether the showcase takes its goods."
       },
       "SupportAttachmentOut": {
         "properties": {

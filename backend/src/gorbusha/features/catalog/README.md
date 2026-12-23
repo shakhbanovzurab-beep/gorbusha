@@ -61,3 +61,9 @@ counts per product; the market read selects `market_catalog_bulk`, which omits t
 view's two per-row counts and has them folded once. Both set `enable_nestloop = off` for
 the bulk transaction. The cabinet loads the bulk endpoint first and falls back to the page
 loop if the deployment does not serve it; the tables render through `@tanstack/react-virtual`.
+
+## Goods for on-demand sales (ADR 0125)
+
+`MARKET_SUPPLY` gives the inventory slice every rouble listing of an active supplier, keyed by the same good:
+brand, model, memory, colour and country. `MarketSupplyReader` reads the view `market_supply` again only when
+its fingerprint changes.

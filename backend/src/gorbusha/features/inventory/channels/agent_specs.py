@@ -31,13 +31,21 @@ class GoodChange(Strict):
 
     product_id: UUID | None = Field(default=None, description="A bought good's product_id.")
     id: UUID | None = Field(default=None, description="A manual item's id.")
+    supply_sku: str | None = Field(
+        default=None,
+        max_length=20,
+        description="SKU of a good whose source is supply; it takes a price and a category, "
+        "never stock.",
+    )
     category: str | None = Field(
         default=None,
         max_length=120,
         description="New category; empty means uncategorized.",
     )
     retail_price: Decimal | None = Field(default=None, gt=0, description="New retail price.")
-    stock: int | None = Field(default=None, ge=0, le=1_000_000, description="Units on hand now.")
+    stock: int | None = Field(
+        default=None, ge=0, le=1_000_000, description="The store's own units now."
+    )
 
 
 class EditGoods(Strict):

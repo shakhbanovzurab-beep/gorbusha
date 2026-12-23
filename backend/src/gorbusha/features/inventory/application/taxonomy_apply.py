@@ -37,7 +37,7 @@ async def apply_taxonomy(
     created, reused = await _ensure_categories(session, org_id, paths, now)
     assigned, changed_goods = await write_frozen_goods(session, org_id, entries, now)
     verified = assigned == len(entries) and all(
-        entry.get("row") or entry.get("product_id") for entry in entries
+        entry.get("row") or entry.get("product_id") or entry.get("supply") for entry in entries
     )
     changed = created > 0 or changed_goods > 0
     return TaxonomyApplied(created, reused, assigned, verified, changed)

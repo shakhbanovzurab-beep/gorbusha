@@ -47,7 +47,8 @@ export function ProductsBulkBar({
           <AlertDialogHeader>
             <AlertDialogTitle>Удалить выбранные товары?</AlertDialogTitle>
             <AlertDialogDescription>
-              Ручные товары будут удалены, закупленные исчезнут из «Моих товаров». История заказов сохранится.
+              Ручные товары будут удалены, закупленные исчезнут из «Моих товаров», товары поставщиков перестанут
+              транслироваться. История заказов сохранится.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

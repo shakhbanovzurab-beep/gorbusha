@@ -203,7 +203,9 @@ class _Categories:
 
                 async def effect() -> CategoryDeleted:
                     if bulk:
-                        outcomes = await delete_many(session, org, rows, datetime.now(UTC))
+                        outcomes = await delete_many(
+                            session, org, rows, datetime.now(UTC), self._ports
+                        )
                         items = [
                             BulkItemResult(
                                 key=item.name,

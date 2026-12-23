@@ -13,6 +13,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from gorbusha.features.inventory.domain.markup import StoreMarkup, price_with_markup
+from gorbusha.features.inventory.domain.supply import SupplyFacts
 
 PURCHASE = "purchase"
 MANUAL = "manual"
@@ -116,6 +117,21 @@ class AssortmentItem:
     color: str = ""
     country: str = ""
     delivered_at: datetime | None = None
+    # Цена, назначенная самому товару; пусто — цену даёт наценка.
+    own_retail: Decimal | None = None
+    supply: SupplyFacts | None = None
+    # Страны той же модели у поставщиков, когда у своего товара страна не указана.
+    similar_countries: tuple[str, ...] = ()
+
+
+def own_units(item: AssortmentItem) -> int:
+    """The units the store already has, without the ones a supplier would ship."""
+    return item.stock if item.supply is None else max(0, item.supply.balance)
+
+
+def assortment_order(item: AssortmentItem) -> tuple[str, str, str]:
+    """The assortment's order: by name, then by SKU."""
+    return item.name.casefold(), item.sku.casefold(), str(item.product_id or item.id or "")
 
 
 def normalize_sku(sku: str | None) -> str:
@@ -150,16 +166,7 @@ def build_assortment(
         for setting in settings
         if setting.manual and setting.hidden_at is None
     )
-    return tuple(
-        sorted(
-            items,
-            key=lambda item: (
-                item.name.casefold(),
-                item.sku.casefold(),
-                str(item.product_id or item.id or ""),
-            ),
-        )
-    )
+    return tuple(sorted(items, key=assortment_order))
 
 
 def visible_in_assortment(
@@ -215,6 +222,7 @@ def _bought(
         stock=max(0, purchased - sold + adjustment),
         source=PURCHASE,
         delivered_at=latest.delivered_at,
+        own_retail=explicit,
         updated_at=latest.delivered_at if setting is None else setting.updated_at,
     )
 
@@ -244,6 +252,7 @@ def _manual(
         stock_adjustment=setting.stock_adjustment,
         stock=max(0, setting.stock_adjustment - sold),
         source=MANUAL,
+        own_retail=setting.retail_price,
         updated_at=setting.updated_at,
     )
 

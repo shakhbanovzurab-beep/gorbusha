@@ -7,60 +7,20 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { NO_MARKUP, priceWithMarkup } from "@/features/store-catalog/domain/markup";
 import { useStoreMarkup } from "@/features/store-catalog/model/markup";
 
-import { PRODUCT_SOURCE_LABELS, type StoreProduct } from "../domain/product";
+import { PRODUCT_SOURCE_LABELS, type ProductSource, type StoreProduct } from "../domain/product";
+import { draftOf, inputOf, type ProductDraft, type ProductEditInput } from "../domain/product-draft";
 import type { ProductCategory } from "../model/categories";
-import type { ProductEditInput } from "../model/products";
 import { CategorySelect } from "./category-select";
 import { ManualFields } from "./manual-fields";
 import { PriceFields } from "./price-fields";
 import { ProductSummary } from "./product-summary";
+import { SimilarCountries, SupplyFacts } from "./supply-facts";
 
-const numberOrNull = (value: string) => (value.trim() === "" ? null : Number(value));
-
-type Draft = Record<
-  | "name"
-  | "sku"
-  | "supplierName"
-  | "category"
-  | "memory"
-  | "color"
-  | "country"
-  | "purchasePrice"
-  | "retailPrice"
-  | "stockAdjustment",
-  string
->;
-
-// Черновик формы из карточки: пустые поля становятся пустыми строками, остаток — нулём.
-function draftOf(product: StoreProduct | null): Draft {
-  return {
-    name: product?.name ?? "",
-    sku: product?.sku ?? "",
-    supplierName: product?.supplierName ?? "",
-    category: product?.category ?? "",
-    memory: product?.memory ?? "",
-    color: product?.color ?? "",
-    country: product?.country ?? "",
-    purchasePrice: String(product?.purchasePrice ?? ""),
-    retailPrice: String(product?.retailPrice ?? ""),
-    stockAdjustment: String(product?.stockAdjustment ?? 0),
-  };
-}
-
-function inputOf(draft: Draft): ProductEditInput {
-  return {
-    name: draft.name.trim(),
-    sku: draft.sku.trim(),
-    supplierName: draft.supplierName.trim(),
-    category: draft.category.trim(),
-    memory: draft.memory.trim(),
-    color: draft.color.trim(),
-    country: draft.country.trim(),
-    purchasePrice: numberOrNull(draft.purchasePrice),
-    retailPrice: numberOrNull(draft.retailPrice),
-    stockAdjustment: Math.trunc(Number(draft.stockAdjustment) || 0),
-  };
-}
+const REMOVE_LABELS: Record<ProductSource, string> = {
+  manual: "Удалить",
+  purchase: "Сбросить настройки",
+  supply: "Убрать из витрины",
+};
 
 /** Карточка товара: цены и остаток закупки или ручной позиции. */
 export function ProductSheet({
@@ -80,12 +40,12 @@ export function ProductSheet({
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const markup = useStoreMarkup().data ?? NO_MARKUP;
-  const field = (key: keyof Draft) => (value: string) => setDraft((current) => ({ ...current, [key]: value }));
+  const field = (key: keyof ProductDraft) => (value: string) => setDraft((current) => ({ ...current, [key]: value }));
 
   if (!product) return null;
   const manual = product.source === "manual";
   const changePurchasePrice = (value: string) => {
-    const purchase = numberOrNull(value);
+    const purchase = value.trim() === "" ? null : Number(value);
     setDraft((current) => ({
       ...current,
       purchasePrice: value,
@@ -99,7 +59,7 @@ export function ProductSheet({
     event.preventDefault();
     if (!draft.name.trim() || !draft.sku.trim()) return;
     setSaving(true);
-    void onSave(product, inputOf(draft)).then((saved) => {
+    void onSave(product, inputOf(draft, product)).then((saved) => {
       setSaving(false);
       if (saved) onOpenChange(false);
     });
@@ -127,6 +87,8 @@ export function ProductSheet({
 
           <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4">
             <ProductSummary product={product} />
+            {product.supply ? <SupplyFacts supply={product.supply} /> : null}
+            <SimilarCountries product={product} onCountry={field("country")} />
 
             {manual ? (
               <ManualFields
@@ -155,11 +117,11 @@ export function ProductSheet({
             />
 
             <PriceFields
+              product={product}
               retailPrice={draft.retailPrice}
-              stockAdjustment={draft.stockAdjustment}
-              manual={manual}
+              stock={draft.stock}
               onRetailPrice={field("retailPrice")}
-              onStockAdjustment={field("stockAdjustment")}
+              onStock={field("stock")}
             />
           </div>
 
@@ -169,9 +131,9 @@ export function ProductSheet({
               variant="ghost"
               className="text-destructive hover:text-destructive"
               onClick={remove}
-              disabled={deleting || (!manual && !product.id)}
+              disabled={deleting || (product.source === "purchase" && !product.id)}
             >
-              {manual ? "Удалить" : "Сбросить настройки"}
+              {REMOVE_LABELS[product.source]}
             </Button>
             <Button type="submit" disabled={saving}>
               {saving ? "Сохраняем…" : "Сохранить"}

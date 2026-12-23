@@ -9,8 +9,11 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.features.inventory.application.bulk_products import BulkEdit, BulkTarget
 from gorbusha.features.inventory.application.product_rows import ProductFacts
+from gorbusha.features.inventory.channels.http.supply_schemas import (
+    ProductSupplyOut,
+    product_supply_out,
+)
 from gorbusha.features.inventory.domain.products import AssortmentItem, ManualDraft, ProductPatch
 
 
@@ -34,6 +37,8 @@ class StoreProductOut(BaseModel):
     stock: int
     source: str
     updated_at: datetime | None
+    supply: ProductSupplyOut | None = None
+    similar_countries: list[str] = Field(default_factory=list)
 
 
 class StoreProductTotals(BaseModel):
@@ -41,6 +46,7 @@ class StoreProductTotals(BaseModel):
 
     count: int
     units: int
+    supply_units: int
     purchase_value: Decimal
     retail_value: Decimal
 
@@ -102,43 +108,6 @@ class StoreImportProblemOut(BaseModel):
     code: str
 
 
-class BulkTargetIn(BaseModel):
-    """A selected product: its settings row or a bought product without one."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    id: UUID | None = None
-    product_id: UUID | None = None
-
-
-class BulkEditIn(BaseModel):
-    """The fields one bulk edit applies to the selected products."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    targets: list[BulkTargetIn] = Field(min_length=1, max_length=500)
-    retail_price: Decimal | None = Field(default=None, ge=0)
-    markup_percent: Decimal | None = Field(default=None, ge=0, le=10000)
-    stock: int | None = Field(default=None, ge=0, le=999999)
-    stock_delta: int | None = Field(default=None, ge=-999999, le=999999)
-    category: str | None = Field(default=None, max_length=120)
-
-
-class BulkDeleteIn(BaseModel):
-    """The selected products whose settings are removed."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    targets: list[BulkTargetIn] = Field(min_length=1, max_length=500)
-
-
-class BulkResultOut(BaseModel):
-    """How many selected products the bulk action changed."""
-
-    updated: int = 0
-    deleted: int = 0
-
-
 class StoreImportOut(BaseModel):
     """A price-list import: how far it got, then what it changed and skipped.
 
@@ -162,6 +131,7 @@ class ProductsQueryIn(BaseModel):
     q: Annotated[str, Field(max_length=200)] = ""
     stock: Annotated[str, Field()] = "all"
     category: Annotated[str, Field(max_length=120)] = ""
+    origin: Literal["all", "own", "supply"] = "all"
     limit: Annotated[int, Field(ge=1, le=200)] = 100
     cursor: Annotated[str | None, Field()] = None
 
@@ -228,6 +198,8 @@ def item_out(item: AssortmentItem) -> StoreProductOut:
         stock=item.stock,
         source=item.source,
         updated_at=item.updated_at,
+        supply=product_supply_out(item.supply),
+        similar_countries=list(item.similar_countries),
     )
 
 
@@ -251,41 +223,6 @@ def facts_out(facts: ProductFacts) -> StoreProductOut:
         stock=facts.stock_adjustment,
         source="manual",
         updated_at=facts.updated_at,
-    )
-
-
-def bulk_targets(values: list[BulkTargetIn]) -> tuple[BulkTarget, ...]:
-    """The selected products; each names its settings row or its bought product."""
-    targets: list[BulkTarget] = []
-    for value in values:
-        if value.id is None and value.product_id is None:
-            raise AppError("store_product_target_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-        targets.append(BulkTarget(value.id, value.product_id))
-    return tuple(targets)
-
-
-def bulk_edit_of(body: BulkEditIn) -> BulkEdit:
-    """The bulk edit the body asks for; an empty or contradictory body is refused (422)."""
-    provided = body.model_fields_set
-    if not provided & {
-        "retail_price",
-        "markup_percent",
-        "stock",
-        "stock_delta",
-        "category",
-    }:
-        raise AppError("store_bulk_empty", HTTPStatus.UNPROCESSABLE_ENTITY)
-    if "retail_price" in provided and "markup_percent" in provided:
-        raise AppError("store_bulk_price_conflict", HTTPStatus.UNPROCESSABLE_ENTITY)
-    if "stock" in provided and "stock_delta" in provided:
-        raise AppError("store_bulk_stock_conflict", HTTPStatus.UNPROCESSABLE_ENTITY)
-    return BulkEdit(
-        stock=body.stock,
-        stock_delta=body.stock_delta,
-        category=body.category,
-        retail_price_set="retail_price" in provided,
-        retail_price=body.retail_price,
-        markup_percent=body.markup_percent,
     )
 
 

@@ -14,18 +14,21 @@ from redis.asyncio import Redis
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.catalog.application.market_supply import MarketSupplyReader
 from gorbusha.features.catalog.contracts.price_lists import PRICE_LIST_READER
+from gorbusha.features.catalog.contracts.supply import MARKET_SUPPLY
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
 from gorbusha.features.inventory.application.imports import ImportOptions, StoreProductImports
 from gorbusha.features.inventory.application.markup import StoreMarkups
 from gorbusha.features.inventory.application.price_changes import StorePriceReader
 from gorbusha.features.inventory.application.products import StoreProducts
 from gorbusha.features.inventory.application.storefront import StoreAssortmentReader
+from gorbusha.features.inventory.application.supply_purchases import SupplyRemovals
 from gorbusha.features.inventory.contracts.assortment import STORE_ASSORTMENT
 from gorbusha.features.inventory.contracts.prices import STORE_PRICES
 from gorbusha.features.inventory.domain.products import AssortmentItem
 from gorbusha.features.inventory.infrastructure.import_jobs import ImportJobs
-from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
+from gorbusha.features.orders.contracts.inventory import PURCHASE_REMOVALS, STORE_PURCHASES
 from gorbusha.features.orders.infrastructure.inventory_reader import STORE_PURCHASES_READER
 from gorbusha.features.sales.application.ingest import SalesIngest
 from gorbusha.features.sales.application.manage import SalesManage
@@ -72,6 +75,7 @@ class Trade:
     customers: ShopCustomers
     carts: Carts
     orders: ShopOrders
+    ports: PortDirectory
 
     async def load(self, rows: str, *, header: str = "Наименование,Артикул,Цена,Остаток") -> None:
         """Replace the store's price list with these rows."""
@@ -133,6 +137,8 @@ async def open_trade(db: DatabaseAccess) -> Trade:
             PENDING_SALE_PRICES.bind(PendingSalePrices(outbox, ports)),
             OPEN_SALES.bind(OpenSaleService(db.transactions, outbox)),
             SALE_ORIGINS.bind(RequestOrigin()),
+            MARKET_SUPPLY.bind(MarketSupplyReader()),
+            PURCHASE_REMOVALS.bind(SupplyRemovals(ports)),
         ]
     )
     return Trade(
@@ -152,4 +158,5 @@ async def open_trade(db: DatabaseAccess) -> Trade:
         customers=ShopCustomers(db.transactions),
         carts=Carts(db.transactions),
         orders=ShopOrders(db.transactions, ports=ports),
+        ports=ports,
     )

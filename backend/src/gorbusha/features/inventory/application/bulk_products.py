@@ -15,7 +15,7 @@ from gorbusha.features.inventory.domain.markup import (
     StoreMarkup,
     price_with_markup,
 )
-from gorbusha.features.inventory.domain.products import normalize_sku
+from gorbusha.features.inventory.domain.products import AssortmentItem, normalize_sku
 from gorbusha.features.inventory.infrastructure.records import StoreProduct
 from gorbusha.features.orders.contracts.inventory import PurchaseLine
 from gorbusha.features.sales.contracts.inventory import SoldLine
@@ -23,10 +23,19 @@ from gorbusha.features.sales.contracts.inventory import SoldLine
 
 @dataclass(frozen=True, slots=True)
 class BulkTarget:
-    """One selected product: its settings row, or a bought product without one."""
+    """One selected product: its settings row, a bought product without one, or a supplier's
+    good of the showcase."""
 
     id: UUID | None = None
     product_id: UUID | None = None
+    supply_sku: str | None = None
+
+
+def target_of(item: AssortmentItem) -> BulkTarget:
+    """How an edit names a good of the assortment."""
+    if item.id is None and item.product_id is None and item.supply is not None:
+        return BulkTarget(supply_sku=item.supply.sku)
+    return BulkTarget(item.id, item.product_id)
 
 
 @dataclass(slots=True)

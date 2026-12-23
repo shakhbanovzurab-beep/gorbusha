@@ -152,6 +152,12 @@
       "kanban": "Tasks and boards by project.",
       "whiteboards": "Shared boards and diagrams.",
       "files": "Workspace files and folders."
+    },
+    "onDemand": {
+      "title": "Assortment broadcast",
+      "beta": "Beta",
+      "description": "Suppliers' goods appear in My products and your storefront with your markup. You buy them after a customer orders. Your own goods stay, and identical ones merge into one item.",
+      "failed": "Could not change the tool"
     }
   }
 }

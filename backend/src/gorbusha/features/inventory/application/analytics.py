@@ -4,6 +4,7 @@ from uuid import UUID
 
 from gorbusha.features.inventory.application.products import StoreProducts
 from gorbusha.features.inventory.contracts.analytics import InventoryAnalytics, InventoryTotals
+from gorbusha.features.inventory.domain.products import own_units
 
 
 class InventoryAnalyticsReader(InventoryAnalytics):
@@ -13,9 +14,14 @@ class InventoryAnalyticsReader(InventoryAnalytics):
         self._products = products
 
     async def totals(self, org_id: UUID) -> InventoryTotals:
-        items = await self._products.assortment(org_id)
+        # Товары поставщиков в витрине магазину ещё не принадлежат.
+        items = [
+            item
+            for item in await self._products.assortment(org_id)
+            if item.id is not None or item.product_id is not None
+        ]
         return InventoryTotals(
             products=len(items),
-            in_stock=sum(1 for item in items if item.stock > 0),
-            units=sum(max(0, item.stock) for item in items),
+            in_stock=sum(1 for item in items if own_units(item) > 0),
+            units=sum(own_units(item) for item in items),
         )

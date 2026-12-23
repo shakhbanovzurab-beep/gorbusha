@@ -1,20 +1,47 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-/** Цена реализации и остаток: общие поля закупки и ручного товара. */
+import type { StoreProduct } from "../domain/product";
+
+interface StockCopy {
+  label: string;
+  hint: string;
+  min?: string;
+}
+
+/** Что означает поле остатка; у товара, который есть только у поставщика, своего остатка нет. */
+function stockCopy(product: StoreProduct): StockCopy | null {
+  if (product.source === "supply") return null;
+  if (product.supply) {
+    const alone = "Количество единиц на вашем складе.";
+    const shared = "Только ваши единицы. Остаток поставщика прибавляется к ним сам и обновляется вместе с его складом.";
+    return { label: "Свой остаток", hint: product.supply.broadcast ? shared : alone };
+  }
+  if (product.source === "manual") {
+    return {
+      label: "Принято на склад",
+      hint: "Продажи вычитаются из этого количества автоматически; остаток не бывает отрицательным.",
+      min: "0",
+    };
+  }
+  return { label: "Корректировка остатка", hint: "Остаток = закуплено − продано + корректировка." };
+}
+
+/** Цена реализации и остаток одного товара. */
 export function PriceFields({
+  product,
   retailPrice,
-  stockAdjustment,
-  manual,
+  stock,
   onRetailPrice,
-  onStockAdjustment,
+  onStock,
 }: {
+  product: StoreProduct;
   retailPrice: string;
-  stockAdjustment: string;
-  manual: boolean;
+  stock: string;
   onRetailPrice: (value: string) => void;
-  onStockAdjustment: (value: string) => void;
+  onStock: (value: string) => void;
 }) {
+  const copy = stockCopy(product);
   return (
     <>
       <div className="grid gap-1.5">
@@ -27,24 +54,28 @@ export function PriceFields({
           value={retailPrice}
           onChange={(event) => onRetailPrice(event.target.value)}
         />
+        {product.supply?.broadcast ? (
+          <p className="text-muted-foreground text-xs">
+            Новая цена закрепится и перестанет меняться вместе с ценой поставщика. Чтобы вернуть общую наценку, очистите
+            поле.
+          </p>
+        ) : null}
       </div>
 
-      <div className="grid gap-1.5">
-        <Label htmlFor="edit-stock">{manual ? "Принято на склад" : "Корректировка остатка"}</Label>
-        <Input
-          id="edit-stock"
-          type="number"
-          step="1"
-          min={manual ? "0" : undefined}
-          value={stockAdjustment}
-          onChange={(event) => onStockAdjustment(event.target.value)}
-        />
-        <p className="text-muted-foreground text-xs">
-          {manual
-            ? "Продажи вычитаются из этого количества автоматически; остаток не бывает отрицательным."
-            : "Остаток = закуплено − продано + корректировка."}
-        </p>
-      </div>
+      {copy ? (
+        <div className="grid gap-1.5">
+          <Label htmlFor="edit-stock">{copy.label}</Label>
+          <Input
+            id="edit-stock"
+            type="number"
+            step="1"
+            min={copy.min}
+            value={stock}
+            onChange={(event) => onStock(event.target.value)}
+          />
+          <p className="text-muted-foreground text-xs">{copy.hint}</p>
+        </div>
+      ) : null}
     </>
   );
 }

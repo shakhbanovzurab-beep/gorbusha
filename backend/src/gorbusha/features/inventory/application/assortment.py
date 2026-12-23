@@ -9,9 +9,14 @@ from http import HTTPStatus
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.search import search_score
-from gorbusha.features.inventory.domain.products import AssortmentItem
+from gorbusha.features.inventory.domain.products import (
+    AssortmentItem,
+    assortment_order,
+    own_units,
+)
 
 STOCK_FILTERS = frozenset({"all", "in", "out", "negative"})
+ORIGINS = frozenset({"all", "own", "supply"})
 MAX_LIMIT = 200
 DEFAULT_LIMIT = 100
 
@@ -26,16 +31,20 @@ class AssortmentFilters:
     # Полный набор категорий поддерева; пусто — сравнивать с `category` как раньше.
     category_keys: frozenset[str] = frozenset()
     uncategorized: bool = False
+    # Свои товары или те, у которых есть единицы поставщика.
+    origin: str = "all"
     limit: int = DEFAULT_LIMIT
     cursor: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class AssortmentTotals:
-    """The filtered assortment's size and value."""
+    """The filtered assortment's size and the value of the units the store already has."""
 
     count: int
     units: int
+    # Единицы поставщиков: их ещё не купили, поэтому в стоимость они не входят.
+    supply_units: int
     purchase_value: Decimal
     retail_value: Decimal
 
@@ -66,6 +75,8 @@ def filter_items(
     """The rows matching the text and the stock state, strongest matches first."""
     if filters.stock not in STOCK_FILTERS:
         raise AppError("store_product_stock_filter_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+    if filters.origin not in ORIGINS:
+        raise AppError("store_product_origin_filter_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
     query = filters.query.strip()
     category = filters.category.strip().casefold()
     scope = filters.category_keys or (frozenset({category}) if category else frozenset())
@@ -86,9 +97,19 @@ def filter_items(
 def _in_scope(
     item: AssortmentItem, filters: AssortmentFilters, category: str, scope: frozenset[str]
 ) -> bool:
+    if not _of_origin(item, filters.origin):
+        return False
     if filters.uncategorized:
         return not item.category.strip()
     return not category or item.category.strip().casefold() in scope
+
+
+def _of_origin(item: AssortmentItem, origin: str) -> bool:
+    if origin == "own":
+        return item.id is not None or item.product_id is not None
+    if origin == "supply":
+        return item.supply is not None and item.supply.broadcast
+    return True
 
 
 def _in_stock(stock: int, wanted: str) -> bool:
@@ -105,13 +126,14 @@ def totals_of(items: list[AssortmentItem]) -> AssortmentTotals:
     """The size and value of the filtered rows."""
     return AssortmentTotals(
         count=len(items),
-        units=sum(item.stock for item in items),
+        units=sum(own_units(item) for item in items),
+        supply_units=sum(item.stock - own_units(item) for item in items),
         purchase_value=sum(
-            ((item.purchase_price or Decimal("0")) * item.stock for item in items),
+            ((item.purchase_price or Decimal("0")) * own_units(item) for item in items),
             Decimal("0"),
         ),
         retail_value=sum(
-            ((item.retail_price or Decimal("0")) * item.stock for item in items),
+            ((item.retail_price or Decimal("0")) * own_units(item) for item in items),
             Decimal("0"),
         ),
     )
@@ -137,7 +159,7 @@ def page_of(
 
 
 def _sort_key(item: AssortmentItem) -> tuple[str, str, str]:
-    return item.name.casefold(), item.sku.casefold(), str(item.product_id or item.id or "")
+    return assortment_order(item)
 
 
 def _relevance_key(item: AssortmentItem, query: str) -> tuple[int, str, str, str]:

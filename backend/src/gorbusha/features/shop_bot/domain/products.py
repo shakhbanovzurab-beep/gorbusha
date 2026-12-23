@@ -20,3 +20,5 @@ class ShopProduct:
     country: str = ""
     countries: tuple[str, ...] = ()
     cost: Decimal = Decimal("0")
+    # Прежние ссылки на ту же позицию: корзина и избранное покупателя переживают объединение.
+    aliases: tuple[str, ...] = ()

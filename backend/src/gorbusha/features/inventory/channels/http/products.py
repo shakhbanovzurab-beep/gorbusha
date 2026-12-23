@@ -16,6 +16,13 @@ from gorbusha.features.inventory.channels.http.access import (
     StoreDependency,
     require_store,
 )
+from gorbusha.features.inventory.channels.http.bulk_schemas import (
+    BulkDeleteIn,
+    BulkEditIn,
+    BulkResultOut,
+    bulk_edit_of,
+    bulk_targets,
+)
 from gorbusha.features.inventory.channels.http.price_list_schemas import (
     StorePriceListDetailOut,
     StorePriceListList,
@@ -25,9 +32,6 @@ from gorbusha.features.inventory.channels.http.price_list_schemas import (
     price_list_product_out,
 )
 from gorbusha.features.inventory.channels.http.product_schemas import (
-    BulkDeleteIn,
-    BulkEditIn,
-    BulkResultOut,
     ManualIn,
     ProductPatchIn,
     ProductsQueryIn,
@@ -38,8 +42,6 @@ from gorbusha.features.inventory.channels.http.product_schemas import (
     StoreProductList,
     StoreProductOut,
     StoreProductTotals,
-    bulk_edit_of,
-    bulk_targets,
     facts_out,
     item_out,
 )
@@ -186,6 +188,7 @@ def _product_routes(
                 query=query.q,
                 stock=query.stock,
                 category=query.category,
+                origin=query.origin,
                 limit=query.limit,
                 cursor=query.cursor,
             ),
@@ -196,6 +199,7 @@ def _product_routes(
             totals=StoreProductTotals(
                 count=page.totals.count,
                 units=page.totals.units,
+                supply_units=page.totals.supply_units,
                 purchase_value=page.totals.purchase_value,
                 retail_value=page.totals.retail_value,
             ),

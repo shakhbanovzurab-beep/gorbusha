@@ -1,6 +1,7 @@
 """Announcing the store's effective prices to the sales that still wait for payment."""
 
 from collections.abc import Collection, Iterable
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,27 +33,42 @@ async def announce_prices(
     goods = await read_assortment(session, ports, org_id)
     if only is not None:
         wanted = frozenset(only)
-        goods = tuple(item for item in goods if item.id in wanted or item.product_id in wanted)
+        goods = tuple(item for item in goods if not wanted.isdisjoint(_refs(item)))
     changes = price_changes(goods)
     if changes:
         await ports.get(PENDING_SALE_PRICES).product_prices_changed(session, org_id, changes)
 
 
+def _refs(item: AssortmentItem) -> tuple[UUID, ...]:
+    """The rows and bought products the good is made of."""
+    merged = () if item.supply is None else (*item.supply.rows, *item.supply.products)
+    return (*(ref for ref in (item.id, item.product_id) if ref is not None), *merged)
+
+
 def price_changes(goods: Iterable[AssortmentItem]) -> tuple[ProductPriceChange, ...]:
-    """One effective price per SKU; a good in stock wins over a sold-out one of the same SKU."""
-    chosen: dict[str, AssortmentItem] = {}
+    """One effective price per SKU; a good in stock wins over a sold-out one of the same SKU.
+
+    A position made of several goods has one price, and a sale may name any of their SKUs.
+    """
+    chosen: dict[str, tuple[AssortmentItem, str]] = {}
     for item in goods:
-        key = price_key(item.sku)
-        if not key or item.retail_price is None:
+        if item.retail_price is None:
             continue
-        known = chosen.get(key)
-        if known is None or (known.stock <= 0 < item.stock):
-            chosen[key] = item
+        for sku in (item.sku,) if item.supply is None else item.supply.skus:
+            key = price_key(sku)
+            known = chosen.get(key)
+            if key and (known is None or (known[0].stock <= 0 < item.stock)):
+                chosen[key] = item, sku
     return tuple(
-        ProductPriceChange(item.sku, item.purchase_price, item.retail_price)
-        for item in chosen.values()
+        ProductPriceChange(sku, cost_basis(item), item.retail_price)
+        for item, sku in chosen.values()
         if item.retail_price is not None
     )
+
+
+def cost_basis(item: AssortmentItem) -> Decimal | None:
+    """What a unit of the good costs the store: its own purchase, or the supplier's price."""
+    return item.purchase_price if item.supply is None else item.supply.cost
 
 
 class StorePriceReader:

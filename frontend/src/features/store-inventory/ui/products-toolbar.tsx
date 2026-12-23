@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { FolderCog, Plus } from "lucide-react";
 
 import { SegmentedControl } from "@/components/segmented-control";
@@ -23,6 +25,7 @@ export function ProductsToolbar({
   onManageCategories,
   total,
   onAdd,
+  children,
 }: {
   query: string;
   onQueryChange: (query: string) => void;
@@ -34,6 +37,8 @@ export function ProductsToolbar({
   onManageCategories: () => void;
   total: number;
   onAdd: () => void;
+  /** Дополнительные фильтры экрана. */
+  children?: ReactNode;
 }) {
   const options = categoryOptions(categories);
   return (
@@ -65,6 +70,8 @@ export function ProductsToolbar({
         </Button>
 
         <SegmentedControl label="Наличие" value={stock} onChange={onStockChange} options={STOCK_FILTERS} />
+
+        {children}
 
         <StoreMarkupControl />
       </ToolbarStrip>

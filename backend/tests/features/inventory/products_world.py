@@ -10,6 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.ports.keys import PortBinding
+from gorbusha.features.catalog.application.market_supply import MarketSupplyReader
+from gorbusha.features.catalog.contracts.supply import MARKET_SUPPLY
 from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
 from gorbusha.features.orders.infrastructure.inventory_reader import STORE_PURCHASES_READER
 from gorbusha.features.orders.infrastructure.records import Order, OrderItem
@@ -45,6 +47,7 @@ def store_ports(*extra: PortBinding[Any], prices: PriceLog | None = None) -> Por
             STORE_PURCHASES.bind(STORE_PURCHASES_READER),
             STORE_SALES.bind(STORE_SALES_READER),
             PENDING_SALE_PRICES.bind(prices or PriceLog()),
+            MARKET_SUPPLY.bind(MarketSupplyReader()),
             *extra,
         ]
     )

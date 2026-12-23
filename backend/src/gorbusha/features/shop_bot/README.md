@@ -159,6 +159,11 @@ comes from `shop_order_number_seq` (`БТ-00001`).
 - `OPEN_SALES` — recording each bot request as a Telegram sale in `/store/sales`, owned by
   `sales`.
 
+## Merged positions (ADR 0125)
+
+A position merged with a supplier's good has the good's key as its reference. `ShopProduct.aliases` carries
+the references it had before, so baskets and favorites keep finding it.
+
 ## Deliberately absent in this first release
 
 Photographs, online payment and translations. Stock is not reserved when a request is

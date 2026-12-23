@@ -4,13 +4,21 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.features.sales.contracts.inventory import SoldLine, SoldPace, StoreSales
+from gorbusha.features.sales.contracts.inventory import (
+    PendingLine,
+    SoldLine,
+    SoldName,
+    SoldPace,
+    StoreSales,
+)
 from gorbusha.features.sales.infrastructure.records import Sale, SaleItem
 
 # Канал присылает артикул как есть: «APP3» и «app3» — один товар, их продажи складываются.
 SKU = func.lower(func.trim(SaleItem.sku))
+LATEST_NAME = func.array_agg(aggregate_order_by(SaleItem.name, SaleItem.created_at.desc()))[1]
 
 
 class StoreSalesReader(StoreSales):
@@ -37,6 +45,30 @@ class StoreSalesReader(StoreSales):
             .group_by(SKU)
         )
         return tuple(SoldPace(sku, int(units), last) for sku, units, last in rows)
+
+    async def pending_lines(
+        self, session: AsyncSession, store_org_id: UUID
+    ) -> tuple[PendingLine, ...]:
+        rows = await session.execute(
+            select(SKU, LATEST_NAME, func.sum(SaleItem.quantity))
+            .join(Sale, Sale.id == SaleItem.sale_id)
+            .where(Sale.org_id == store_org_id, Sale.status == "pending", SaleItem.sku != "")
+            .group_by(SKU)
+            .order_by(SKU)
+        )
+        return tuple(PendingLine(sku, name, int(quantity)) for sku, name, quantity in rows)
+
+    async def names(
+        self, session: AsyncSession, store_org_id: UUID, skus: tuple[str, ...]
+    ) -> tuple[SoldName, ...]:
+        if not skus:
+            return ()
+        rows = await session.execute(
+            select(SKU, LATEST_NAME)
+            .where(SaleItem.org_id == store_org_id, SKU.in_(skus))
+            .group_by(SKU)
+        )
+        return tuple(SoldName(sku, name) for sku, name in rows)
 
 
 STORE_SALES_READER = StoreSalesReader()

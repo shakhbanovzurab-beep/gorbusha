@@ -65,3 +65,9 @@ orders at once, skipping transitions the state machine refuses. `GET
 order's lines and totals for the visible order. Hiding is side-local: the
 order, its reservations and its timeline stay for the other side, and the other side can
 keep working it. The caller names the panel with `X-Portal-Role`.
+
+## Purchases of a store that sells on demand (ADR 0125)
+
+`STORE_PURCHASES.open_purchases` counts the units on their way and in the open draft. When a store removes
+orders from its list, `PURCHASE_REMOVALS` tells the inventory slice in the same transaction: afterwards row
+security hides the orders from the store.

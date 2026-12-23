@@ -22,6 +22,7 @@ from gorbusha.features.catalog.application.job_recovery import CatalogJobRecover
 from gorbusha.features.catalog.application.market_offer_search import MarketOfferSearch
 from gorbusha.features.catalog.application.market_reads import MarketReads
 from gorbusha.features.catalog.application.market_stock import MarketStockService
+from gorbusha.features.catalog.application.market_supply import MarketSupplyReader
 from gorbusha.features.catalog.application.markup import Markup
 from gorbusha.features.catalog.application.markup_rules import MarkupRules
 from gorbusha.features.catalog.application.open_catalog import OpenCatalogService
@@ -61,6 +62,7 @@ from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.catalog.contracts.market_offers import MARKET_OFFERS
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
 from gorbusha.features.catalog.contracts.price_lists import PRICE_LIST_READER
+from gorbusha.features.catalog.contracts.supply import MARKET_SUPPLY
 from gorbusha.features.catalog.infrastructure.analytics_reader import CATALOG_ANALYTICS_READER
 from gorbusha.features.catalog.infrastructure.models import CATALOG_MODELS
 from gorbusha.features.catalog.infrastructure.snapshot_metrics import SnapshotMetrics
@@ -148,6 +150,7 @@ def _provided(services: CoreServices, reader: PriceListReading) -> tuple[PortBin
         ACCOUNT_DATA_HANDLERS.bind(CatalogAccountData(services.transactions, services.objects)),
         MARKET_STOCK.bind(MarketStockService(services.transactions, services.ports)),
         MARKET_OFFERS.bind(MarketOfferSearch(services.transactions)),
+        MARKET_SUPPLY.bind(MarketSupplyReader()),
         OPEN_CATALOG.bind(OpenCatalogService(services.transactions, services.outbox)),
         CATALOG_ANALYTICS.bind(CATALOG_ANALYTICS_READER),
         PRICE_LIST_READER.bind(reader),

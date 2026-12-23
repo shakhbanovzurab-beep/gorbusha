@@ -21,6 +21,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase
+from gorbusha.features.inventory.infrastructure.supply_records import SUPPLY_MODELS
 
 
 def moment(*, default_now: bool = False, nullable: bool = False) -> Mapped[datetime]:
@@ -167,4 +168,5 @@ STORE_PRODUCT_MODELS = (
     StoreProductCategory,
     StorePriceList,
     StorePriceListProduct,
+    *SUPPLY_MODELS,
 )

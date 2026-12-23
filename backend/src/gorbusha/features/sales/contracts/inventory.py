@@ -32,6 +32,23 @@ class SoldPace:
     last_sold_at: datetime
 
 
+@dataclass(frozen=True, slots=True)
+class PendingLine:
+    """The units of one SKU buyers asked for and have not paid yet, by their latest name."""
+
+    sku: str
+    name: str
+    quantity: int
+
+
+@dataclass(frozen=True, slots=True)
+class SoldName:
+    """The latest name a SKU was sold under."""
+
+    sku: str
+    name: str
+
+
 class StoreSales(Protocol):
     """The paid sale lines of one store."""
 
@@ -43,6 +60,18 @@ class StoreSales(Protocol):
         self, session: AsyncSession, store_org_id: UUID, since: datetime
     ) -> tuple[SoldPace, ...]:
         """How every SKU the store ever sold has been selling since the moment."""
+        ...
+
+    async def pending_lines(
+        self, session: AsyncSession, store_org_id: UUID
+    ) -> tuple[PendingLine, ...]:
+        """The units of the sales that wait for payment, by SKU."""
+        ...
+
+    async def names(
+        self, session: AsyncSession, store_org_id: UUID, skus: tuple[str, ...]
+    ) -> tuple[SoldName, ...]:
+        """The names of these lower-case SKUs in the store's sales."""
         ...
 
 

@@ -8,10 +8,13 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.inventory.application.assortment_read import read_assortment
 from gorbusha.features.inventory.application.category_tree import key_of
-from gorbusha.features.inventory.domain.products import visible_in_assortment
+from gorbusha.features.inventory.application.supply_read import read_supply_settings
+from gorbusha.features.inventory.domain.products import AssortmentItem, visible_in_assortment
 from gorbusha.features.inventory.infrastructure.records import StoreProduct
-from gorbusha.features.orders.contracts.inventory import PurchaseLine
+from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES, PurchaseLine
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,8 +68,19 @@ def visible_products(
     return tuple(visible)
 
 
+async def count_categories(
+    session: AsyncSession, ports: PortDirectory, org_id: UUID
+) -> tuple[dict[str, int], dict[str, str]]:
+    """The categories of everything the showcase holds, the suppliers' goods included."""
+    if (await read_supply_settings(session, org_id)).enabled:
+        return category_counts(await read_assortment(session, ports, org_id))
+    products = await load_category_products(session, org_id)
+    purchases = await ports.get(STORE_PURCHASES).delivered_lines(session, org_id)
+    return category_counts(visible_products(products, purchases))
+
+
 def category_counts(
-    products: Sequence[CategoryProduct],
+    products: Sequence[CategoryProduct] | Sequence[AssortmentItem],
 ) -> tuple[dict[str, int], dict[str, str]]:
     """The count and display spelling of every non-empty category of visible goods."""
     counts: dict[str, int] = {}

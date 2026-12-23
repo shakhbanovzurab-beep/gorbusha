@@ -14,11 +14,7 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.inventory.application.category_products import (
-    category_counts,
-    load_category_products,
-    visible_products,
-)
+from gorbusha.features.inventory.application.category_products import count_categories
 from gorbusha.features.inventory.application.category_tree import (
     CategoryNode,
     key_of,
@@ -27,8 +23,8 @@ from gorbusha.features.inventory.application.category_tree import (
     totals,
     would_cycle,
 )
+from gorbusha.features.inventory.application.supply_rows import refile_supply_goods
 from gorbusha.features.inventory.infrastructure.records import StoreProduct, StoreProductCategory
-from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
 
 MAX_NAME = 120
 
@@ -115,6 +111,7 @@ class StoreCategories:
             if conflict is not None and conflict.id != row.id:
                 raise AppError("store_category_exists", HTTPStatus.CONFLICT)
             await _rename_products(session, org_id, key_of(row.name), clean, now)
+            await refile_supply_goods(session, org_id, {key_of(row.name)}, clean, now)
             row.name = clean
             row.updated_at = now
             await session.flush()
@@ -161,6 +158,7 @@ class StoreCategories:
                 )
                 .values(category="", updated_at=now)
             )
+            await refile_supply_goods(session, org_id, keys, "", now)
             await session.execute(
                 delete(StoreProductCategory).where(
                     StoreProductCategory.org_id == org_id,
@@ -195,9 +193,7 @@ class StoreCategories:
                 .order_by(StoreProductCategory.name, StoreProductCategory.id)
             )
         )
-        products = await load_category_products(session, org_id)
-        purchases = await self._ports.get(STORE_PURCHASES).delivered_lines(session, org_id)
-        counts, display = category_counts(visible_products(products, purchases))
+        counts, display = await count_categories(session, self._ports, org_id)
         if materialize:
             known = {key_of(row.name) for row in rows}
             added = []

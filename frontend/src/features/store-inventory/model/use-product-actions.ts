@@ -2,15 +2,26 @@
 
 import { toast } from "sonner";
 
-import type { StoreProduct } from "../domain/product";
+import type { ProductSource, StoreProduct } from "../domain/product";
+import type { ProductEditInput } from "../domain/product-draft";
 import {
   addManualProduct,
   type ManualProductInput,
-  type ProductEditInput,
   removeProduct,
   removeProductFromList,
   saveProduct,
 } from "./products";
+
+const RESET: Record<ProductSource, string> = {
+  manual: "Товар удалён",
+  purchase: "Настройки сброшены",
+  supply: "Товар убран из витрины",
+};
+
+const REMOVED: Record<ProductSource, string> = {
+  ...RESET,
+  purchase: "Товар убран из «Моих товаров»",
+};
 
 /** Create, edit and delete one product; the list refreshes after every success. */
 export function useProductActions({ refresh, onDone }: { refresh: () => void; onDone: () => void }) {
@@ -42,7 +53,7 @@ export function useProductActions({ refresh, onDone }: { refresh: () => void; on
   const remove = (product: StoreProduct): Promise<boolean> =>
     removeProduct(product)
       .then(() => {
-        toast.success(product.source === "manual" ? "Товар удалён" : "Настройки сброшены");
+        toast.success(RESET[product.source]);
         onDone();
         refresh();
         return true;
@@ -55,7 +66,7 @@ export function useProductActions({ refresh, onDone }: { refresh: () => void; on
   const removeFromList = (product: StoreProduct): Promise<boolean> =>
     removeProductFromList(product)
       .then(() => {
-        toast.success(product.source === "manual" ? "Товар удалён" : "Товар убран из «Моих товаров»");
+        toast.success(REMOVED[product.source]);
         onDone();
         refresh();
         return true;

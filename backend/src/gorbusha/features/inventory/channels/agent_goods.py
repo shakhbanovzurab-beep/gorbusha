@@ -28,7 +28,7 @@ from gorbusha.features.inventory.application.products import StoreProducts
 from gorbusha.features.inventory.channels.agent_goods_specs import Good, GoodPace, Goods, ListGoods
 from gorbusha.features.inventory.channels.agent_scope import store_org
 from gorbusha.features.inventory.domain.pace import PacedItem
-from gorbusha.features.inventory.domain.products import AssortmentItem
+from gorbusha.features.inventory.domain.products import AssortmentItem, own_units
 
 STALE_CURSOR: Final = "store_product_cursor_invalid"
 
@@ -47,7 +47,8 @@ def _good(item: AssortmentItem, pace: GoodPace | None = None) -> Good:
         id=item.id, product_id=item.product_id, sku=item.sku, name=item.name,
         supplier=item.supplier_name, source=item.source, category=item.category,
         purchase_price=item.purchase_price, retail_price=item.retail_price,
-        stock=item.stock, sold_all_time=item.sold, pace=pace,
+        stock=item.stock, supplier_stock=item.stock - own_units(item),
+        sold_all_time=item.sold, pace=pace,
     )  # fmt: skip
 
 
@@ -55,8 +56,8 @@ def _goods(goods: list[Good], totals: AssortmentTotals, markup: MarkupFacts, tol
     """The list as the model reads it, with the size and value of everything that matched."""
     return Goods(
         goods=goods, compact=told.compact, windows=told.windows, next_cursor=told.next_cursor,
-        total=totals.count, units=totals.units, purchase_value=totals.purchase_value,
-        retail_value=totals.retail_value,
+        total=totals.count, units=totals.units, supplier_units=totals.supply_units,
+        purchase_value=totals.purchase_value, retail_value=totals.retail_value,
         default_markup_kind=markup.kind, default_markup_value=markup.value,
     )  # fmt: skip
 
@@ -73,7 +74,7 @@ def _windows(windows: PaceWindows) -> str:
 
 
 def _row(good: PacedItem) -> str:
-    return str(good.item.product_id or good.item.id)
+    return str(good.item.product_id or good.item.id or good.item.sku)
 
 
 def _page(

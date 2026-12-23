@@ -1,5 +1,6 @@
 """Bulk status changes and deletion of orders on either side (G2.4)."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from http import HTTPStatus
@@ -19,7 +20,9 @@ from gorbusha.features.orders.application.context import ActorContext
 from gorbusha.features.orders.application.held_stock import SETTLED, held_reservations, settle_stock
 from gorbusha.features.orders.application.realtime import OrderStatusChange, OrderTopics
 from gorbusha.features.orders.contracts.events import OrderDeleted, OrderStatusChanged
+from gorbusha.features.orders.contracts.inventory import PURCHASE_REMOVALS
 from gorbusha.features.orders.domain.orders import ActorSide, OrderStatus, allows
+from gorbusha.features.orders.infrastructure.inventory_reader import STORE_PURCHASES_READER
 from gorbusha.features.orders.infrastructure.records import Order, OrderEvent
 from gorbusha.features.workspaces.contracts import AccountKind
 
@@ -97,7 +100,16 @@ class OrderBulk:
                     ),
                 )
             await session.flush()
+            if side is ActorSide.STORE:
+                await self._tell_removed(session, orders)
             return len(orders)
+
+    async def _tell_removed(self, session: AsyncSession, orders: Sequence[Order]) -> None:
+        """Tell the slices that count purchases while the store still sees the orders' lines."""
+        for removals in self._ports.all(PURCHASE_REMOVALS):
+            for order in orders:
+                lines = await STORE_PURCHASES_READER.order_lines(session, order.org_id, order.id)
+                await removals.order_removed(session, order.org_id, lines)
 
     async def transition(
         self,

@@ -39,9 +39,10 @@ from gorbusha.features.workspaces.contracts import (
     AccountMembership,
     choose_account,
 )
+from gorbusha.features.workspaces.contracts.tools import ACCOUNT_TOOLS
 from gorbusha.features.workspaces.domain.accounts import POSITION_ACCESS, permissions_of
 from gorbusha.features.workspaces.domain.memberships import MembershipState
-from gorbusha.features.workspaces.domain.tools import normalize_tool_modules
+from gorbusha.features.workspaces.domain.tools import changed_tool_modules, normalize_tool_modules
 from gorbusha.features.workspaces.infrastructure.organization_records import Membership
 
 
@@ -107,12 +108,22 @@ class Team:
         role_hint: str | None,
         modules: Mapping[str, bool],
     ) -> dict[str, bool]:
-        """Store the account's tool map; a member with the cabinet right may change it."""
+        """Store the account's tool map; a member with the cabinet right may change it.
+
+        Slices whose state follows a switch change it in the same transaction, before the
+        account's row: a switch is never on without the tool behind it.
+        """
         membership = await self.require(principal, role_hint, Permission.CABINET)
-        clean = normalize_tool_modules(modules)
         async with self._transactions.begin(
             TenancyScope(principal.user_id, membership.org_id)
         ) as session:
+            stored = await read_tool_modules(session, membership.org_id)
+            clean = changed_tool_modules(
+                stored, modules, store=membership.kind is AccountKind.STORE
+            )
+            if membership.kind is AccountKind.STORE:
+                for tools in self._ports.all(ACCOUNT_TOOLS):
+                    await tools.tools_changed(session, membership.org_id, clean)
             await save_tool_modules(session, membership.org_id, clean)
         return clean
 

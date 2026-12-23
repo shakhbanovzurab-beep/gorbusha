@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Final
 
-from gorbusha.features.inventory.domain.products import AssortmentItem, normalize_sku
+from gorbusha.features.inventory.domain.products import AssortmentItem, normalize_sku, own_units
 
 PACE_DAYS: Final = 30
 
@@ -35,7 +35,16 @@ class PacedItem:
 
 def paced(items: Iterable[AssortmentItem], selling: Mapping[str, Selling]) -> tuple[PacedItem, ...]:
     """Every good with how it sells."""
-    return tuple(_paced(item, selling.get(normalize_sku(item.sku))) for item in items)
+    return tuple(_paced(item, _selling(item, selling)) for item in items)
+
+
+def _selling(item: AssortmentItem, selling: Mapping[str, Selling]) -> Selling | None:
+    """The sales of every SKU the good stands under."""
+    skus = (item.sku,) if item.supply is None else item.supply.skus
+    found = [sold for sku in skus if (sold := selling.get(normalize_sku(sku))) is not None]
+    if not found:
+        return None
+    return Selling(sum(sold.recent for sold in found), max(sold.last_sold for sold in found))
 
 
 def _paced(item: AssortmentItem, selling: Selling | None) -> PacedItem:
@@ -59,7 +68,7 @@ def unsold(goods: Iterable[PacedItem], since: date) -> tuple[PacedItem, ...]:
     found = [
         good
         for good in goods
-        if good.item.stock > 0 and (good.last_sold is None or good.last_sold < since)
+        if own_units(good.item) > 0 and (good.last_sold is None or good.last_sold < since)
     ]
     return tuple(sorted(found, key=lambda good: (good.last_sold or date.min, *_named(good))))
 

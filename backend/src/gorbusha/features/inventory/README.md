@@ -121,6 +121,19 @@ items and hiding bought ones while their orders stay. Category reads and writes 
 store account, and every write goes through the Action Gateway's once-per-key ledger and
 `inventory` invalidation domain.
 
+## On-demand sales (ADR 0125)
+
+With the account tool `on_demand` the assortment merges the store's goods with `MARKET_SUPPLY` at read time
+(`domain/positions.py`): one position per good, the store's own units plus those of the chosen supplier.
+
+- `GET/PATCH /v1/store/supply`: scope (all or selected goods) and the suppliers taken.
+- `GET /v1/store/supply/goods`, `POST /v1/store/supply/goods/decisions`: every supplier's offer of a good and
+  the store's decision: shown or not, the supplier, a markup or a price.
+- `GET /v1/store/supply/needs`: what buyers ordered and nobody has bought yet.
+
+`supply_accounts.py` keeps the store's own balance right when the tool is switched or a position removed;
+`supply_purchases.py` links ordered products to goods and settles removed orders.
+
 ## Boundaries
 
 The slice owns no order, sale or catalogue row. It reads orders and sales only through

@@ -10,6 +10,7 @@ from gorbusha.core.search import SearchQuery, parse_search, search_score
 from gorbusha.features.inventory.application.assortment import MAX_LIMIT, AssortmentFilters, page_of
 from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.category_tree import CategoryNode, subtree_keys
+from gorbusha.features.inventory.application.price_changes import cost_basis
 from gorbusha.features.inventory.application.products import StoreProducts
 from gorbusha.features.inventory.contracts.assortment import (
     StorefrontCategory,
@@ -58,7 +59,7 @@ class StoreAssortmentReader:
 
     async def by_ref(self, org_id: UUID, ref: str) -> StorefrontProduct | None:
         for item in _sellable(await self._products.assortment(org_id)):
-            if _ref(item) == ref:
+            if ref == _ref(item) or ref in _aliases(item):
                 return _product(item)
         return None
 
@@ -103,7 +104,7 @@ def _price_key(item: AssortmentItem) -> tuple[Decimal, str, str, str]:
         item.retail_price or Decimal("0"),
         item.name.casefold(),
         item.sku.casefold(),
-        str(item.product_id or item.id or ""),
+        _ref(item),
     )
 
 
@@ -157,7 +158,15 @@ def _in_category(
 
 
 def _ref(item: AssortmentItem) -> str:
-    return str(item.product_id or item.id or "")
+    """A position met with the suppliers' goods keeps one reference whoever supplies it."""
+    return str(item.product_id or item.id or "") if item.supply is None else item.supply.sku
+
+
+def _aliases(item: AssortmentItem) -> tuple[str, ...]:
+    """The references the good had while its parts stood apart."""
+    if item.supply is None:
+        return ()
+    return tuple(str(ref) for ref in (*item.supply.products, *item.supply.rows))
 
 
 def _product(item: AssortmentItem) -> StorefrontProduct:
@@ -168,6 +177,7 @@ def _product(item: AssortmentItem) -> StorefrontProduct:
         category=item.category,
         price=item.retail_price or Decimal("0"),
         stock=item.stock,
-        cost=item.purchase_price or Decimal("0"),
+        cost=cost_basis(item) or Decimal("0"),
         country=item.country,
+        aliases=_aliases(item),
     )

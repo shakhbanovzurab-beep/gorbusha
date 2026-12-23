@@ -3,6 +3,7 @@ import { dataOf } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
 
 import type { StockFilter } from "../domain/product";
+import type { OriginFilter } from "../domain/supply";
 
 export type ProductOut = components["schemas"]["StoreProductOut"];
 export type ProductListOut = components["schemas"]["StoreProductList"];
@@ -15,6 +16,7 @@ export async function listProducts(filters: {
   query?: string;
   stock: StockFilter;
   category?: string;
+  origin?: OriginFilter;
   limit?: number;
   cursor?: string;
 }): Promise<ProductListOut> {
@@ -24,6 +26,7 @@ export async function listProducts(filters: {
   };
   if (filters.query?.trim()) query.q = filters.query.trim();
   if (filters.category) query.category = filters.category;
+  if (filters.origin && filters.origin !== "all") query.origin = filters.origin;
   if (filters.cursor) query.cursor = filters.cursor;
   return dataOf(apiClient.GET("/v1/store/products", { headers: STORE, params: { query } }));
 }
@@ -98,6 +101,7 @@ export async function createManualProduct(body: {
 export interface BulkRefOut {
   id?: string;
   product_id?: string;
+  supply_sku?: string;
 }
 
 export async function bulkUpdateProducts(body: {

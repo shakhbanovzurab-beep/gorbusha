@@ -20,6 +20,9 @@ Other slices import only `contracts` (the package) and `contracts.events`:
 | `KnowledgeTransfer` (`KNOWLEDGE_TRANSFER`) | files' transfer route: the member's shared item becomes the workspace's upload, the file's items elsewhere are withdrawn, one `file_transferred` audit row (step 9a) |
 | `contracts.events` | `workspaces.workspace.*`, `.member.*`, `.team.deleted`, `.project.deleted`, `.access.changed`, `.meeting.*`, `.knowledge_item.*` |
 
+Slices that must act when an account tool is switched bind `ACCOUNT_TOOLS` (`contracts/tools.py`); they run in
+the transaction that saves the switch.
+
 ## Rules the domain holds
 
 - `domain/roles.py` — the permission matrix of the cabinet's `roles.ts`: owner-only billing, deletion and export; admins manage people, settings, sources and usage; members invite when the workspace allows it; only admins invite admins; nobody manages the owner or themselves.

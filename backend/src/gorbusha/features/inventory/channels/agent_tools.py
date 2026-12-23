@@ -29,6 +29,7 @@ from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.inventory.application.bulk_products import BulkEdit, BulkTarget
 from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.goods_pace import GoodsPace
 from gorbusha.features.inventory.application.markup import StoreMarkups
@@ -217,6 +218,15 @@ class _Inventory:
         price = None if retail is None else Decimal(str(retail))
         adjustment = entry.get("adjustment")
         target = entry.get("new_category")
+        if entry.get("supply"):
+            edit = BulkEdit(
+                category=None if target is None else str(target),
+                retail_price_set=price is not None,
+                retail_price=price,
+            )
+            named = (BulkTarget(supply_sku=str(entry["supply"])),)
+            await self._products.bulk_update(org, named, edit)
+            return
         if entry.get("row") is None:
             # Своих настроек у купленного товара нет: цены нет, коррекция нулевая.
             category = str(target if target is not None else entry.get("category") or "")

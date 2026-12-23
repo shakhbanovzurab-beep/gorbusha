@@ -14,10 +14,11 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.assortment import AssortmentFilters, filter_items
 from gorbusha.features.inventory.application.category_tree import key_of
 from gorbusha.features.inventory.application.frozen_goods import write_frozen_goods
-from gorbusha.features.inventory.application.price_changes import announce_prices
+from gorbusha.features.inventory.application.price_changes import announce_prices, cost_basis
 from gorbusha.features.inventory.channels.agent_rule_specs import GoodsRule
 from gorbusha.features.inventory.channels.agent_specs import Edited, RuleFigures
-from gorbusha.features.inventory.domain.products import ZERO, AssortmentItem
+from gorbusha.features.inventory.domain.markup import MarkupKind, StoreMarkup, price_with_markup
+from gorbusha.features.inventory.domain.products import ZERO, AssortmentItem, own_units
 from gorbusha.features.inventory.domain.repricing import PriceRule, PriceRuleKind
 
 EXAMPLES = 5
@@ -110,19 +111,22 @@ def rule_plan(
     skipped: list[str] = []
     below_cost, before, after = 0, ZERO, ZERO
     for item in found:
-        price = None if prices is None else prices.price_of(item)
+        price = None if prices is None else _new_price(item, rule, prices)
         if prices is not None and price is None:
             skipped.append(item.sku)
             continue
         entry, parts = _values(item, price, category)
+        if "retail_price" in entry and _follows_supplier(item):
+            entry["markup_percent"] = str(rule.over_cost_percent)
         if not parts:
             continue
         entries.append(entry)
         lines.append(f"{item.sku} {item.name}: {'; '.join(parts)}")
         if price is not None:
-            below_cost += item.purchase_price is not None and price < item.purchase_price
-            before += item.stock * (item.retail_price or ZERO)
-            after += item.stock * price
+            cost = cost_basis(item)
+            below_cost += cost is not None and price < cost
+            before += own_units(item) * (item.retail_price or ZERO)
+            after += own_units(item) * price
     return {
         "action": "edit", "entries": entries, "lines": card_lines(lines),
         "count": len(entries),
@@ -133,6 +137,24 @@ def rule_plan(
             "examples": list(lines[:EXAMPLES]),
         },
     }  # fmt: skip
+
+
+def _follows_supplier(item: AssortmentItem) -> bool:
+    return item.supply is not None and item.supply.broadcast
+
+
+def _new_price(item: AssortmentItem, rule: GoodsRule, prices: PriceRule) -> Decimal | None:
+    """The good's price by the rule.
+
+    The price of a supplier's good follows the supplier, so it takes only a markup over the
+    cost: a number counted from today's price would stop it following.
+    """
+    if not _follows_supplier(item):
+        return prices.price_of(item)
+    cost = cost_basis(item)
+    if rule.over_cost_percent is None or cost is None:
+        return None
+    return price_with_markup(cost, StoreMarkup(MarkupKind.PERCENT, rule.over_cost_percent))
 
 
 async def apply_rule(
@@ -153,7 +175,10 @@ def rule_targets(plan: Mapping[str, JsonValue]) -> tuple[str, ...]:
     """The goods the rule changes and the category it files them in, as conflict keys."""
     raw = plan.get("entries")
     entries = [entry for entry in raw if isinstance(entry, dict)] if isinstance(raw, list) else []
-    keys = [f"good:{entry.get('row') or entry.get('product_id')}" for entry in entries]
+    keys = [
+        f"good:{entry.get('row') or entry.get('product_id') or entry.get('supply')}"
+        for entry in entries
+    ]
     keys += [f"category:{entry['category']}" for entry in entries if "category" in entry]
     return tuple(dict.fromkeys(keys)) or ("edit",)
 
@@ -164,6 +189,7 @@ def _values(
     entry: dict[str, JsonValue] = {
         "row": None if item.id is None else str(item.id),
         "product_id": None if item.product_id is None else str(item.product_id),
+        "supply": None if item.supply is None else item.supply.sku,
     }
     parts: list[str] = []
     if price is not None and price != item.retail_price:

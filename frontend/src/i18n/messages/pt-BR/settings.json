@@ -152,6 +152,12 @@
       "kanban": "Tarefas e quadros por projeto.",
       "whiteboards": "Lousas e diagramas compartilhados.",
       "files": "Arquivos e pastas do espaço de trabalho."
+    },
+    "onDemand": {
+      "title": "Transmissão do sortimento",
+      "beta": "Beta",
+      "description": "Os produtos dos fornecedores aparecem em “Meus produtos” e na sua vitrine com a sua margem. Você compra depois do pedido do cliente. Seus produtos continuam, e os idênticos viram um único item.",
+      "failed": "Não foi possível alterar a ferramenta"
     }
   }
 }

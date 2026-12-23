@@ -44,6 +44,11 @@ current prices when the inventory announces them. It only updates existing sales
 ones never change
 ([ADR 0124](../../../../../docs/adr/0124-pending-sales-follow-the-store-s-prices.md)).
 
+## Sold on demand (ADR 0125)
+
+`STORE_SALES.pending_lines` and `names` give the inventory slice the units of unpaid requests and the names
+goods were sold under, so it can list what the store has to buy.
+
 ## Frontend
 
 `features/store-sales` reads the list and maps the API rows to its existing table and sheet.

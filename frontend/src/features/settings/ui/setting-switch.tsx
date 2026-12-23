@@ -8,19 +8,21 @@ import { SettingsRow } from "./settings-row";
 export function SettingSwitch({
   id,
   checked,
+  disabled,
   onCheckedChange,
   title,
   description,
 }: {
   id: string;
   checked: boolean;
+  disabled?: boolean;
   onCheckedChange: (checked: boolean) => void;
-  title: string;
+  title: React.ReactNode;
   description: React.ReactNode;
 }) {
   return (
     <SettingsRow title={title} description={description} htmlFor={id}>
-      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
+      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onCheckedChange} />
     </SettingsRow>
   );
 }

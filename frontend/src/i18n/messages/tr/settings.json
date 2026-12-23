@@ -152,6 +152,12 @@
       "kanban": "Projeye göre görevler ve panolar.",
       "whiteboards": "Paylaşılan panolar ve diyagramlar.",
       "files": "Çalışma alanı dosyaları ve klasörleri."
+    },
+    "onDemand": {
+      "title": "Ürün yelpazesi yayını",
+      "beta": "Beta",
+      "description": "Tedarikçilerin ürünleri kendi kâr payınızla “Ürünlerim” bölümünde ve vitrininizde görünür. Satın almayı müşteri siparişinden sonra yaparsınız. Kendi ürünleriniz kalır, aynı olanlar tek kalemde birleşir.",
+      "failed": "Araç değiştirilemedi"
     }
   }
 }

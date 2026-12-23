@@ -152,6 +152,12 @@
       "kanban": "Aufgaben und Boards nach Projekt.",
       "whiteboards": "Gemeinsame Boards und Diagramme.",
       "files": "Dateien und Ordner im Workspace."
+    },
+    "onDemand": {
+      "title": "Sortimentsübertragung",
+      "beta": "Beta",
+      "description": "Waren der Lieferanten erscheinen in „Meine Produkte“ und in Ihrem Schaufenster mit Ihrem Aufschlag. Sie kaufen erst nach der Bestellung des Kunden ein. Eigene Waren bleiben, identische werden zu einer Position zusammengeführt.",
+      "failed": "Das Werkzeug konnte nicht geändert werden"
     }
   }
 }

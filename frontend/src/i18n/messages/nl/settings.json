@@ -152,6 +152,12 @@
       "kanban": "Taken en boards per project.",
       "whiteboards": "Gedeelde boards en diagrammen.",
       "files": "Bestanden en mappen van de werkruimte."
+    },
+    "onDemand": {
+      "title": "Assortiment doorplaatsen",
+      "beta": "Beta",
+      "description": "Producten van leveranciers verschijnen in ‘Mijn producten’ en in uw etalage met uw opslag. U koopt pas in na de bestelling van de klant. Eigen producten blijven en identieke worden samengevoegd tot één positie.",
+      "failed": "Het hulpmiddel kon niet worden gewijzigd"
     }
   }
 }

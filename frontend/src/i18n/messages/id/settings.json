@@ -152,6 +152,12 @@
       "kanban": "Tugas dan papan per proyek.",
       "whiteboards": "Papan dan diagram bersama.",
       "files": "File dan folder ruang kerja."
+    },
+    "onDemand": {
+      "title": "Siaran ragam produk",
+      "beta": "Beta",
+      "description": "Produk pemasok muncul di “Produk saya” dan etalase Anda dengan markup Anda. Anda membeli setelah pelanggan memesan. Produk Anda tetap ada, dan yang identik digabung menjadi satu item.",
+      "failed": "Alat tidak dapat diubah"
     }
   }
 }

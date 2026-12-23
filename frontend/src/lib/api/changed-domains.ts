@@ -30,7 +30,7 @@ const RULES: readonly (readonly [RegExp, readonly string[]])[] = [
   [/^\/v1\/(orders|drafts)(\/|$)/, ["orders", "analytics"]],
   [/^\/v1\/sales(\/|$)/, ["sales", "inventory", "analytics"]],
   [/^\/v1\/store\/markup$/, ["catalog", "inventory", "sales", "analytics"]],
-  [/^\/v1\/store\/(products|product-categories)(\/|$)/, ["inventory", "sales", "analytics"]],
+  [/^\/v1\/store\/(products|product-categories|supply)(\/|$)/, ["inventory", "sales", "analytics"]],
   [/^\/v1\/catalog(\/|$)/, ["catalog", "analytics"]],
   [/^\/v1\/conversations(\/|$)/, ["messages"]],
   [/^\/v1\/mail(\/|$)/, ["mail"]],
@@ -46,6 +46,8 @@ const RULES: readonly (readonly [RegExp, readonly string[]])[] = [
   [/^\/v1\/complaints(\/|$)/, ["complaints"]],
   [/^\/v1\/notifications(\/|$)/, ["notifications"]],
   [/^\/v1\/(api-access|shop-bot)(\/|$)/, ["api-access"]],
+  // Переключатель трансляции меняет состав «Моих товаров».
+  [/^\/v1\/account\/tools$/, ["account", "inventory"]],
   [/^\/v1\/(account|me|settings)(\/|$)/, ["account"]],
   [/^\/v1\/admin\/(users|accounts)(\/|$)/, ["admin-users", "analytics"]],
   [/^\/v1\/admin\/support(\/|$)/, ["admin-support", "support"]],

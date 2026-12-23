@@ -1,4 +1,4 @@
-import { bulkDeleteProducts, bulkUpdateProducts } from "../api/products-api";
+import { type BulkRefOut, bulkDeleteProducts, bulkUpdateProducts } from "../api/products-api";
 import type { StoreProduct } from "../domain/product";
 
 export interface BulkEditInput {
@@ -9,18 +9,19 @@ export interface BulkEditInput {
   category: string | null;
 }
 
-function bulkRefs(products: StoreProduct[]): { id?: string; product_id?: string }[] {
-  const refs: { id?: string; product_id?: string }[] = [];
+function bulkRefs(products: StoreProduct[]): BulkRefOut[] {
+  const refs: BulkRefOut[] = [];
   for (const product of products) {
     if (product.id) refs.push({ id: product.id });
     else if (product.productId) refs.push({ product_id: product.productId });
+    else if (product.supply) refs.push({ supply_sku: product.supply.sku });
   }
   return refs;
 }
 
 export async function bulkEditProducts(products: StoreProduct[], edit: BulkEditInput): Promise<number> {
   const body: {
-    targets: { id?: string; product_id?: string }[];
+    targets: BulkRefOut[];
     retail_price?: number | null;
     markup_percent?: number;
     stock?: number;

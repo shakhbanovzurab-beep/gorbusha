@@ -43,9 +43,12 @@ export function ProductActionDialog({
   const [destination, setDestination] = useState(() =>
     product.category === "" ? (others[0]?.name ?? UNCATEGORIZED) : UNCATEGORIZED,
   );
-  const [value, setValue] = useState(kind === "stock" ? String(product.stock) : "");
+  const [value, setValue] = useState(kind === "stock" ? String(product.supply?.ownUnits ?? product.stock) : "");
   const [pending, setPending] = useState(false);
   const markup = kind === "markup";
+  const stockHint = product.supply
+    ? "Меняются только ваши единицы, остаток поставщика прибавляется к ним сам."
+    : "Остаток товара станет указанным.";
   const move = kind === "move";
 
   const apply = () => {
@@ -137,7 +140,7 @@ export function ProductActionDialog({
               autoFocus
             />
             <p className="text-muted-foreground text-xs">
-              {markup ? "Цена реализации = закупка + указанная наценка." : "Остаток товара станет указанным."}
+              {markup ? "Цена реализации = закупка + указанная наценка." : stockHint}
             </p>
           </div>
         )}

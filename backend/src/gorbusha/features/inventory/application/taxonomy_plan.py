@@ -222,6 +222,7 @@ def match_rules(
             {
                 "row": None if item.id is None else str(item.id),
                 "product_id": None if item.product_id is None else str(item.product_id),
+                "supply": None if item.supply is None else item.supply.sku,
                 "category": chosen[-1],
             }
         )

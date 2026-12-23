@@ -5,13 +5,32 @@ name, SKU, supplier and price, and the total delivered quantity. A store with ma
 therefore sends one row per product to the read model, not one per order line.
 """
 
+from typing import Final
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, literal, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.features.orders.contracts.inventory import PurchaseLine, StorePurchases
-from gorbusha.features.orders.infrastructure.records import Order, OrderItem
+from gorbusha.features.orders.contracts.inventory import (
+    OpenPurchase,
+    OrderedLine,
+    PurchaseLine,
+    StorePurchases,
+)
+from gorbusha.features.orders.domain.orders import DraftStatus, OrderStatus
+from gorbusha.features.orders.infrastructure.records import (
+    Order,
+    OrderDraft,
+    OrderDraftItem,
+    OrderItem,
+)
+
+ON_THE_WAY: Final = (
+    OrderStatus.SENT.value,
+    OrderStatus.PROCESSING.value,
+    OrderStatus.PACKED.value,
+    OrderStatus.SHIPPED.value,
+)
 
 
 class StorePurchasesReader(StorePurchases):
@@ -68,6 +87,53 @@ class StorePurchasesReader(StorePurchases):
             )
             for row in rows
         )
+
+    async def open_purchases(
+        self, session: AsyncSession, store_org_id: UUID
+    ) -> tuple[OpenPurchase, ...]:
+        ordered = (
+            select(
+                OrderItem.product_id.label("product_id"),
+                OrderItem.quantity.label("incoming"),
+                literal(0).label("drafted"),
+            )
+            .join(Order, Order.id == OrderItem.order_id)
+            .where(Order.org_id == store_org_id, Order.status.in_(ON_THE_WAY))
+        )
+        drafted = (
+            select(OrderDraftItem.product_id, literal(0), OrderDraftItem.quantity)
+            .join(OrderDraft, OrderDraft.id == OrderDraftItem.draft_id)
+            .where(
+                OrderDraft.org_id == store_org_id,
+                OrderDraft.status == DraftStatus.OPEN.value,
+            )
+        )
+        lines = union_all(ordered, drafted).subquery()
+        rows = await session.execute(
+            select(lines.c.product_id, func.sum(lines.c.incoming), func.sum(lines.c.drafted))
+            .group_by(lines.c.product_id)
+            .order_by(lines.c.product_id)
+        )
+        return tuple(
+            OpenPurchase(product_id, int(incoming), int(in_draft))
+            for product_id, incoming, in_draft in rows
+        )
+
+    async def order_lines(
+        self, session: AsyncSession, store_org_id: UUID, order_id: UUID
+    ) -> tuple[OrderedLine, ...]:
+        rows = await session.execute(
+            select(OrderItem.product_id, func.sum(OrderItem.quantity))
+            .join(Order, Order.id == OrderItem.order_id)
+            .where(
+                Order.org_id == store_org_id,
+                Order.id == order_id,
+                Order.status != OrderStatus.CANCELLED.value,
+            )
+            .group_by(OrderItem.product_id)
+            .order_by(OrderItem.product_id)
+        )
+        return tuple(OrderedLine(product_id, int(quantity)) for product_id, quantity in rows)
 
 
 STORE_PURCHASES_READER = StorePurchasesReader()

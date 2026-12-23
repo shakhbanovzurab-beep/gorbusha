@@ -10,7 +10,7 @@ from gorbusha.core.ports.keys import PortKey
 
 @dataclass(frozen=True, slots=True)
 class StorefrontProduct:
-    """One sellable store item: a bought good or a manual item."""
+    """One sellable store item: a bought good, a manual item or a supplier's broadcast good."""
 
     ref: str
     sku: str
@@ -20,6 +20,8 @@ class StorefrontProduct:
     stock: int
     cost: Decimal = Decimal("0")
     country: str = ""
+    # Прежние ссылки на тот же товар: корзины и избранное, собранные до объединения.
+    aliases: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

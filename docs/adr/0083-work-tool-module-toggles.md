@@ -7,6 +7,9 @@
   attention cost of the extra navigation. The owner wants Settings › Tools with a switch per
   module, a switched-off module to be unreachable, and the same choice on every device.
 
+> Amended by [ADR 0125](0125-suppliers-goods-sold-on-demand.md): a store has a seventh switch, the broadcast of the
+> suppliers' assortment. It opens no page, and a map saved without its key leaves it as it was.
+
 ## Decision
 
 1. Settings › Tools shows six switches: Meetings, Mail, Calendar, Kanban, Whiteboards, Files.

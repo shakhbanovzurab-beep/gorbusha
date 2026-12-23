@@ -186,7 +186,9 @@ class ShopCatalog:
         wanted = set(refs)
         if kind is AccountKind.STORE:
             products = await self._all(account_id, kind)
-            return {item.ref: item for item in products if item.ref in wanted}
+            return {
+                ref: item for item in products for ref in (item.ref, *item.aliases) if ref in wanted
+            }
         found = {ref: await self.product(account_id, kind, ref) for ref in wanted}
         return {ref: item for ref, item in found.items() if item is not None}
 
@@ -251,6 +253,7 @@ def _storefront(item: StorefrontProduct) -> ShopProduct:
         color=details.color,
         country=item.country,
         cost=item.cost,
+        aliases=item.aliases,
     )
 
 

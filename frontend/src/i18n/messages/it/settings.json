@@ -152,6 +152,12 @@
       "kanban": "Attività e bacheche per progetto.",
       "whiteboards": "Lavagne e diagrammi condivisi.",
       "files": "File e cartelle dello spazio di lavoro."
+    },
+    "onDemand": {
+      "title": "Trasmissione dell’assortimento",
+      "beta": "Beta",
+      "description": "I prodotti dei fornitori compaiono in «I miei prodotti» e nella tua vetrina con il tuo ricarico. Acquisti dopo l’ordine del cliente. I tuoi prodotti restano e quelli identici si uniscono in un’unica voce.",
+      "failed": "Impossibile modificare lo strumento"
     }
   }
 }

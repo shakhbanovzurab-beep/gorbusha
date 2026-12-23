@@ -108,6 +108,15 @@ def setting_of(row: StoreProduct) -> Setting:
     )
 
 
+def settings_row(org_id: UUID, product_id: UUID, now: datetime) -> StoreProduct:
+    """An empty settings row for a bought product."""
+    return StoreProduct(
+        id=new_id(), org_id=org_id, product_id=product_id, sku=None, name=None,
+        supplier_name=None, category="", memory="", color="", country="", purchase_price=None,
+        retail_price=None, stock_adjustment=0, manual=False, created_at=now, updated_at=now,
+    )  # fmt: skip
+
+
 def mark_hidden(row: StoreProduct, now: datetime) -> None:
     """Hide a bought product from the assortment and clear its store settings."""
     row.hidden_at = now
@@ -123,25 +132,9 @@ def mark_hidden(row: StoreProduct, now: datetime) -> None:
 
 def hidden_purchase_row(org_id: UUID, product_id: UUID, now: datetime) -> StoreProduct:
     """A hidden marker for a bought product that had no settings row yet."""
-    return StoreProduct(
-        id=new_id(),
-        org_id=org_id,
-        product_id=product_id,
-        sku=None,
-        name=None,
-        supplier_name=None,
-        category="",
-        memory="",
-        color="",
-        country="",
-        purchase_price=None,
-        retail_price=None,
-        stock_adjustment=0,
-        manual=False,
-        hidden_at=now,
-        created_at=now,
-        updated_at=now,
-    )
+    row = settings_row(org_id, product_id, now)
+    row.hidden_at = now
+    return row
 
 
 def facts_of(row: StoreProduct) -> ProductFacts:

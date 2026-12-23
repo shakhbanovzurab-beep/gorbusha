@@ -3052,6 +3052,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/store/supply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Supply
+         * @description The broadcast's scope, its suppliers and how many goods it shows.
+         */
+        get: operations["read_supply_v1_store_supply_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Supply
+         * @description Set which goods and whose goods the showcase takes; 409 while the tool is off.
+         */
+        patch: operations["change_supply_v1_store_supply_patch"];
+        trace?: never;
+    };
+    "/v1/store/supply/goods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Supply Goods
+         * @description The market's goods, identical ones as one, with every supplier's offer.
+         */
+        get: operations["list_supply_goods_v1_store_supply_goods_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/store/supply/goods/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Supply Goods
+         * @description Show or hide goods, choose their supplier or give them a price of their own.
+         */
+        post: operations["decide_supply_goods_v1_store_supply_goods_decisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/store/supply/needs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Supply Needs
+         * @description What the buyers ordered and the store has not bought yet, by supplier.
+         */
+        get: operations["list_supply_needs_v1_store_supply_needs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/analytics/dashboard": {
         parameters: {
             query?: never;
@@ -10007,13 +10091,15 @@ export interface components {
         };
         /**
          * BulkTargetIn
-         * @description A selected product: its settings row or a bought product without one.
+         * @description A selected product: its settings row, a bought product without one, or a supplier's good.
          */
         BulkTargetIn: {
             /** Id */
             id?: string | null;
             /** Product Id */
             product_id?: string | null;
+            /** Supply Sku */
+            supply_sku?: string | null;
         };
         /**
          * BulkUpdated
@@ -17164,6 +17250,37 @@ export interface components {
             stock_adjustment?: number | null;
         };
         /**
+         * ProductSupplyOut
+         * @description The supplier's side of one assortment row; the row's stock is own_units + offered.
+         */
+        ProductSupplyOut: {
+            /** Sku */
+            sku: string;
+            /** Broadcast */
+            broadcast: boolean;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Price */
+            price: string | null;
+            /** Offered */
+            offered: number;
+            /** Own Units */
+            own_units: number;
+            /** Balance */
+            balance: number;
+            /** Incoming */
+            incoming: number;
+            /** Suppliers */
+            suppliers: number;
+            /** Below Cost */
+            below_cost: boolean;
+            markup: components["schemas"]["SupplyMarkupOut"] | null;
+            /** Fixed Price */
+            fixed_price: string | null;
+        };
+        /**
          * PromoCodesView
          * @description Every promo code, newest first.
          */
@@ -19709,6 +19826,9 @@ export interface components {
             source: string;
             /** Updated At */
             updated_at: string | null;
+            supply?: components["schemas"]["ProductSupplyOut"] | null;
+            /** Similar Countries */
+            similar_countries?: string[];
         };
         /**
          * StoreProductTotals
@@ -19719,6 +19839,8 @@ export interface components {
             count: number;
             /** Units */
             units: number;
+            /** Supply Units */
+            supply_units: number;
             /** Purchase Value */
             purchase_value: string;
             /** Retail Value */
@@ -20230,6 +20352,241 @@ export interface components {
             directory_status: string;
             /** Telegram Username */
             telegram_username: string;
+        };
+        /**
+         * SupplyDecisionIn
+         * @description One decision for the named goods, or for every good that fits the filters.
+         *
+         *     `supplier_id` null returns the choice to the cheapest supplier. `price` is one rule:
+         *     `markup_percent` follows the supplier's price, `retail_price` is fixed, both absent
+         *     return the good to the store's general markup.
+         */
+        SupplyDecisionIn: {
+            /** Skus */
+            skus?: string[] | null;
+            matching?: components["schemas"]["SupplyFiltersIn"] | null;
+            /** Included */
+            included?: boolean | null;
+            /** Supplier Id */
+            supplier_id?: string | null;
+            price?: components["schemas"]["SupplyPriceIn"] | null;
+        };
+        /**
+         * SupplyDecisionOut
+         * @description How many goods the decision reached.
+         */
+        SupplyDecisionOut: {
+            /** Updated */
+            updated: number;
+        };
+        /**
+         * SupplyFiltersIn
+         * @description Which goods of the market to show.
+         */
+        SupplyFiltersIn: {
+            /**
+             * Q
+             * @default
+             */
+            q: string;
+            /** @default all */
+            view: components["schemas"]["SupplyGoodsView"];
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /**
+             * Category
+             * @default
+             */
+            category: string;
+        };
+        /**
+         * SupplyGoodList
+         * @description One page of the market's goods.
+         */
+        SupplyGoodList: {
+            /** Items */
+            items: components["schemas"]["SupplyGoodOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * SupplyGoodOut
+         * @description One product of the market with every supplier's offer and the store's decision.
+         */
+        SupplyGoodOut: {
+            /** Sku */
+            sku: string;
+            /** Name */
+            name: string;
+            /** Country */
+            country: string;
+            /** Category */
+            category: string;
+            /** Memory */
+            memory: string;
+            /** Color */
+            color: string;
+            /** Offers */
+            offers: components["schemas"]["SupplyOfferOut"][];
+            /** Broadcast */
+            broadcast: boolean;
+            /** Preferred Supplier Id */
+            preferred_supplier_id: string | null;
+            markup: components["schemas"]["SupplyMarkupOut"] | null;
+            /** Fixed Price */
+            fixed_price: string | null;
+            /** Retail Price */
+            retail_price: string | null;
+            /** Own Units */
+            own_units: number;
+        };
+        /** @enum {string} */
+        SupplyGoodsView: "all" | "overlaps" | "shown" | "hidden";
+        /**
+         * SupplyMarkupOut
+         * @description A markup the store gave one good.
+         */
+        SupplyMarkupOut: {
+            /** Kind */
+            kind: string;
+            /** Value */
+            value: string;
+        };
+        /**
+         * SupplyNeedLineOut
+         * @description The units to take from one supplier, as an order line names them.
+         */
+        SupplyNeedLineOut: {
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Name */
+            name: string;
+            /** Price */
+            price: string;
+            /** Quantity */
+            quantity: number;
+        };
+        /**
+         * SupplyNeedList
+         * @description Everything to buy for the buyers' orders, at the suppliers' prices.
+         */
+        SupplyNeedList: {
+            /** Items */
+            items: components["schemas"]["SupplyNeedOut"][];
+            /** Total */
+            total: string;
+        };
+        /**
+         * SupplyNeedOut
+         * @description One good buyers ordered and nobody has bought yet.
+         */
+        SupplyNeedOut: {
+            /** Sku */
+            sku: string;
+            /** Name */
+            name: string;
+            /** Country */
+            country: string;
+            /** Quantity */
+            quantity: number;
+            /** Lines */
+            lines: components["schemas"]["SupplyNeedLineOut"][];
+            /** Missing */
+            missing: number;
+        };
+        /**
+         * SupplyOfferOut
+         * @description One supplier's price and stock of the good.
+         */
+        SupplyOfferOut: {
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Price */
+            price: string;
+            /** Available */
+            available: number;
+            /** Chosen */
+            chosen: boolean;
+            /** Excluded */
+            excluded: boolean;
+        };
+        /**
+         * SupplyOverviewOut
+         * @description The broadcast's setup and what it gives the showcase now.
+         */
+        SupplyOverviewOut: {
+            /** Enabled */
+            enabled: boolean;
+            scope: components["schemas"]["SupplyScope"];
+            /** Suppliers */
+            suppliers: components["schemas"]["SupplySupplierOut"][];
+            /** Goods */
+            goods: number;
+            /** Broadcast */
+            broadcast: number;
+            /** Overlaps */
+            overlaps: number;
+            /** Unpriced */
+            unpriced: number;
+        };
+        /**
+         * SupplyPatchIn
+         * @description New general settings of the broadcast; an absent field stays.
+         */
+        SupplyPatchIn: {
+            scope?: components["schemas"]["SupplyScope"] | null;
+            /** Suppliers Off */
+            suppliers_off?: string[] | null;
+        };
+        /**
+         * SupplyPriceIn
+         * @description The price rule of one good.
+         */
+        SupplyPriceIn: {
+            /** Markup Percent */
+            markup_percent?: number | string | null;
+            /** Retail Price */
+            retail_price?: number | string | null;
+        };
+        /**
+         * SupplyScope
+         * @description Which of the suppliers' goods the showcase takes without a decision about each.
+         * @enum {string}
+         */
+        SupplyScope: "all" | "selected";
+        /**
+         * SupplySupplierOut
+         * @description One supplier and whether the showcase takes its goods.
+         */
+        SupplySupplierOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Goods */
+            goods: number;
+            /** Enabled */
+            enabled: boolean;
         };
         /** SupportAttachmentOut */
         SupportAttachmentOut: {
@@ -27841,6 +28198,7 @@ export interface operations {
                 q?: string;
                 stock?: string;
                 category?: string;
+                origin?: "all" | "own" | "supply";
                 limit?: number;
                 cursor?: string | null;
             };
@@ -28308,6 +28666,181 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_supply_v1_store_supply_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyOverviewOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_supply_v1_store_supply_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyOverviewOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_supply_goods_v1_store_supply_goods_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                view?: components["schemas"]["SupplyGoodsView"];
+                supplier_id?: string | null;
+                category?: string;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyGoodList"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decide_supply_goods_v1_store_supply_goods_decisions_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyDecisionOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_supply_needs_v1_store_supply_needs_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyNeedList"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

@@ -152,6 +152,12 @@
       "kanban": "Công việc và bảng theo dự án.",
       "whiteboards": "Bảng và sơ đồ chung.",
       "files": "Tệp và thư mục của không gian làm việc."
+    },
+    "onDemand": {
+      "title": "Phát danh mục hàng hóa",
+      "beta": "Beta",
+      "description": "Hàng của nhà cung cấp xuất hiện trong “Sản phẩm của tôi” và gian hàng của bạn với mức lãi của bạn. Bạn chỉ nhập hàng sau khi khách đặt. Hàng của bạn vẫn giữ nguyên, hàng giống nhau được gộp thành một mục.",
+      "failed": "Không thể thay đổi công cụ"
     }
   }
 }
