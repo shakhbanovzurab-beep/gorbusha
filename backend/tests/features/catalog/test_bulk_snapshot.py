@@ -25,6 +25,7 @@ from gorbusha.features.catalog.application.catalog_query import CatalogFilters
 from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.exports import CatalogExports
 from gorbusha.features.catalog.application.importer import PriceListImporter
+from gorbusha.features.catalog.application.job_recovery import CatalogJobRecovery
 from gorbusha.features.catalog.application.market_query import MarketFilters
 from gorbusha.features.catalog.application.market_reads import MarketReads
 from gorbusha.features.catalog.application.recompute import RecomputeListings
@@ -245,6 +246,7 @@ async def test_the_parse_task_refreshes_after_a_committed_import() -> None:
         cast("RecomputeListings", None),
         cast("CatalogExports", None),
         cast("CatalogSnapshots", refresh),
+        cast("CatalogJobRecovery", None),
     )
     parse = next(handler for handler in handlers if handler.task == PARSE_PRICE_LIST)
     await parse.handle(ParsePriceListPayload(org_id=org, price_list_id=price_id, file_key="key"))

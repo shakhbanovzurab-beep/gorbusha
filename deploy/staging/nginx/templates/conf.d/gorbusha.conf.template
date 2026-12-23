@@ -79,8 +79,11 @@ server {
 server {
     # Снаружи 443 — поток SNI (stream/edge.conf); сюда он передаёт TLS с PROXY protocol, и
     # адрес клиента для лимитов, журнала согласий и заголовков к бэкенду берётся из заголовка.
-    listen 127.0.0.1:8444 ssl proxy_protocol default_server;
-    set_real_ip_from 127.0.0.1;
+    # Между потоком и сервером — unix-сокет с постоянным буфером: в TCP через loopback ядро забирало в
+    # буферы двух сторон весь ответ, и сотня медленных клиентов каталога (1,9 МБ каждому) занимала
+    # 200 МБ при лимите контейнера 128. Скорость клиента предел не меняет: задержки здесь нет.
+    listen unix:/tmp/nginx/https.sock ssl proxy_protocol default_server sndbuf=64k;
+    set_real_ip_from unix:;
     real_ip_header proxy_protocol;
     http2 on;
     server_name ${GORBUSHA_SERVER_NAME};
@@ -263,7 +266,8 @@ server {
         proxy_buffering off;
         proxy_cache off;
         proxy_next_upstream off;
-        client_max_body_size 32m;
+        # Текст до 8 000 знаков; вложения приходят отдельной загрузкой, здесь — их id.
+        client_max_body_size 1m;
     }
 
     # Нативный прокси моделей: SSE-ответ и максимальные скриншоты (6 x 8 MiB в base64).
@@ -281,6 +285,7 @@ server {
         proxy_cache off;
         proxy_next_upstream off;
         client_max_body_size 32m;
+        limit_conn gorbusha_upload_per_ip 16;
     }
 
     location = /v1/ai/vision/analyze {
@@ -296,11 +301,12 @@ server {
         proxy_buffering off;
         proxy_cache off;
         proxy_next_upstream off;
-        client_max_body_size 70m;
+        # Больше 32 МиБ не примет сам API (core/web/body_limit.py): незачем писать такое тело на диск.
+        client_max_body_size 32m;
+        limit_conn gorbusha_upload_per_ip 8;
+        limit_conn gorbusha_upload_total 48;
     }
 
-    # API: подключение 2 с, ответ 30 с, один повтор только для идемпотентных методов (§4.3).
-    # Часть записи встречи — до 32 МБ: слайс встреч задаёт размер части не больше.
     # Доска кабинета: тот же шлюз ws, что у сообщений; обычные маршруты /v1/whiteboards — API.
     location ~ ^/v1/whiteboards/[^/]+/live$ {
         otel_trace $gorbusha_otel_trace;
@@ -365,10 +371,15 @@ server {
         proxy_send_timeout 300s;
         proxy_next_upstream error timeout;
         proxy_next_upstream_tries 2;
-        client_max_body_size 32m;
+        # Черновик: до 2 млн знаков HTML и до 1 млн — текста.
+        client_max_body_size 8m;
+        limit_conn gorbusha_request_per_ip 300;
     }
 
-    location /v1/ {
+    # Тела больше обычного JSON: доска целиком (элементы до 4 МиБ и картинки до 8 МиБ), доска встречи,
+    # обращение в поддержку с вложениями. Тело ложится на диск edge раньше, чем API проверит права,
+    # поэтому одновременных загрузок немного.
+    location ~ ^/v1/(whiteboards/[^/]+/scene|meetings/rooms/[^/]+/board|support/tickets(/[^/]+/messages)?|admin/support/conversations/[^/]+/messages)$ {
         otel_trace $gorbusha_otel_trace;
         otel_trace_context inject;
         proxy_pass http://gorbusha_api;
@@ -381,6 +392,27 @@ server {
         proxy_next_upstream error timeout;
         proxy_next_upstream_tries 2;
         client_max_body_size 32m;
+        limit_conn gorbusha_request_per_ip 300;
+        limit_conn gorbusha_upload_per_ip 8;
+        limit_conn gorbusha_upload_total 48;
+    }
+
+    # API: подключение 2 с, ответ 30 с, один повтор только для идемпотентных методов (§4.3).
+    # Маршрут, которому нужно тело больше 4 МБ, добавляется в список выше.
+    location /v1/ {
+        otel_trace $gorbusha_otel_trace;
+        otel_trace_context inject;
+        proxy_pass http://gorbusha_api;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        include /etc/nginx/gorbusha/proxy-headers.conf;
+        proxy_connect_timeout 2s;
+        proxy_read_timeout 30s;
+        proxy_send_timeout 30s;
+        proxy_next_upstream error timeout;
+        proxy_next_upstream_tries 2;
+        client_max_body_size 4m;
+        limit_conn gorbusha_request_per_ip 300;
     }
 
     # Снимок каталога (ADR 0089): тот же API, отдельный версионный префикс. Ответ до 4 МБ
@@ -397,6 +429,7 @@ server {
         proxy_send_timeout 30s;
         proxy_next_upstream error timeout;
         proxy_next_upstream_tries 2;
+        limit_conn gorbusha_request_per_ip 300;
     }
 
     # Картинки, на которые ссылаются письма.
@@ -420,8 +453,8 @@ server {
 # www — тот же сайт: постоянный редирект на основной домен с тем же путём (2026-12-11). Имя есть в
 # сертификате edge (certificate.sh), поэтому браузер видит редирект, а не ошибку сертификата.
 server {
-    listen 127.0.0.1:8444 ssl proxy_protocol;
-    set_real_ip_from 127.0.0.1;
+    listen unix:/tmp/nginx/https.sock ssl proxy_protocol;
+    set_real_ip_from unix:;
     real_ip_header proxy_protocol;
     http2 on;
     server_name www.${GORBUSHA_SERVER_NAME};

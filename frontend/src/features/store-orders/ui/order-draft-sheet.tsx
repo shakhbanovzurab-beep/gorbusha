@@ -19,7 +19,7 @@ import {
   storeOrderSupplierNames,
   storeOrderUnits,
 } from "../domain/order";
-import { useStoreOrdersStore } from "../model/store";
+import { useStoreDraftsStore } from "../model/store";
 import { DraftBulkBar } from "./draft-bulk-bar";
 import { DraftGroups } from "./draft-groups";
 import { DraftSheetFooter } from "./draft-sheet-footer";
@@ -33,10 +33,10 @@ export function OrderDraftSheet({
   order: StoreOrder | null;
   onOpenChange: (open: boolean) => void;
 }) {
-  const updateQuantity = useStoreOrdersStore((state) => state.updateQuantity);
-  const setItemsQuantity = useStoreOrdersStore((state) => state.setItemsQuantity);
-  const adjustItemsQuantity = useStoreOrdersStore((state) => state.adjustItemsQuantity);
-  const removeItems = useStoreOrdersStore((state) => state.removeItems);
+  const updateQuantity = useStoreDraftsStore((state) => state.updateQuantity);
+  const setItemsQuantity = useStoreDraftsStore((state) => state.setItemsQuantity);
+  const adjustItemsQuantity = useStoreDraftsStore((state) => state.adjustItemsQuantity);
+  const removeItems = useStoreDraftsStore((state) => state.removeItems);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
 

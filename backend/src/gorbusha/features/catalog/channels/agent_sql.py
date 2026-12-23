@@ -26,6 +26,7 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.schema import CatalogSchema, TableFacts
 from gorbusha.features.catalog.application.sql_query import (
     ALLOWED_TABLES,
+    MAX_ROWS,
     STORE_ALLOWED_TABLES,
     SqlRunner,
     StoreSqlRunner,
@@ -117,11 +118,11 @@ class _SqlReads:
     async def answer(self, org: UUID, sql: str, max_rows: int | None = None) -> SqlAnswer | None:
         """The statement's rows as the account reads them; None outside a supplier or a store."""
         kind = await _kind(self._transactions, self._ports, org)
-        limit = {"max_rows": max_rows} if max_rows is not None else {}
+        limit = MAX_ROWS if max_rows is None else max_rows
         if kind is AccountKind.SUPPLIER:
-            return await SqlRunner(self._transactions, writes=False, **limit).run(org, sql)
+            return await SqlRunner(self._transactions, max_rows=limit).run(org, sql)
         if kind is AccountKind.STORE:
-            return await StoreSqlRunner(self._transactions, **limit).run(org, sql)
+            return await StoreSqlRunner(self._transactions, max_rows=limit).run(org, sql)
         return None
 
     async def query(

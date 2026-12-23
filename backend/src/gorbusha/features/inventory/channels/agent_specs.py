@@ -137,8 +137,7 @@ class RemoveGoods(Strict):
     all: bool = Field(
         default=False,
         description=(
-            "Remove every good in My products in one call and one card instead of batches; "
-            "omit ids when all is true."
+            "Remove every good in My products in one call and one card instead of batches."
         ),
     )
 
@@ -183,10 +182,10 @@ GOODS: Final = ToolSpec(
         "List the store's own goods (the My products page): bought on the platform and added "
         "by hand, with SKU, supplier, category, unit cost, retail price, units sold and on "
         "hand, and the store markup that prices goods without a retail price. Filter by words, "
-        "stock and category (empty category lists uncategorized). Results are keyset-paged: "
-        "pass next_cursor as cursor until it is null to read the whole assortment; there is no "
-        "page or call limit. Keep limit at 50 or less for whole pages; for a global analysis "
-        "or taxonomy call once with view='compact' to receive all filtered SKU and name lines."
+        "stock and category (empty category lists uncategorized). Pass next_cursor as cursor "
+        "until it is null to read the whole assortment; there is no page or call limit. Keep "
+        "limit at 50 or less for whole pages; for a global analysis or taxonomy call once with "
+        "view='compact'."
     ),
     input=ListGoods,
     output=Goods,

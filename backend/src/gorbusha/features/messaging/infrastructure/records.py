@@ -101,10 +101,14 @@ class Message(ModelBase):
         UniqueConstraint(
             "conversation_id", "sender_user_id", "client_id", name="uq_messages_client"
         ),
-        Index("ix_messages_conversation_seq", "conversation_id", "seq"),
         Index("ix_messages_conversation_revision", "conversation_id", "revision"),
         Index("ix_messages_conversation_time", "conversation_id", "created_at"),
         Index("ix_messages_unsealed", "id", postgresql_where=text("sealed_body IS NULL")),
+        # Удаляемое сообщение снимает ссылку с ответов на него: без индекса это проход по всей
+        # таблице на каждое сообщение, и удаление аккаунта не укладывалось в лимит запроса.
+        Index(
+            "ix_messages_reply_to", "reply_to_id", postgresql_where=text("reply_to_id IS NOT NULL")
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
@@ -179,7 +183,6 @@ class MessageReaction(ModelBase):
     __tablename__ = "message_reactions"
     __table_args__ = (
         CheckConstraint("length(emoji) BETWEEN 1 AND 32", name="emoji_length"),
-        Index("ix_message_reactions_message", "message_id"),
         Index("ix_message_reactions_conversation", "conversation_id"),
     )
 

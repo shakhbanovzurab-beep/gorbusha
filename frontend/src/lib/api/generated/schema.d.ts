@@ -2136,6 +2136,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Orders
+         * @description A page of the account's orders, newest first; any of the statuses, one other side.
+         */
+        get: operations["list_orders_v1_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count Orders
+         * @description How many of the account's orders stand in each status.
+         */
+        get: operations["count_orders_v1_orders_counts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Summarise Orders
+         * @description The counts, the sum without cancelled orders and every counterparty.
+         */
+        get: operations["summarise_orders_v1_orders_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orders/{order_id}/invoice": {
         parameters: {
             query?: never;
@@ -2170,26 +2230,6 @@ export interface paths {
          * @description Publish the order invoice PDF behind a link that lives three days.
          */
         post: operations["order_invoice_link_v1_orders__order_id__invoice_link_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/orders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Orders
-         * @description The account's orders, newest first, optionally by status or a text fragment.
-         */
-        get: operations["list_orders_v1_orders_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -11260,6 +11300,21 @@ export interface components {
             avatar_url: string | null;
         };
         /**
+         * CounterpartyOut
+         * @description An account with at least one order, for the list's filter.
+         */
+        CounterpartyOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Orders */
+            orders: number;
+        };
+        /**
          * CountryStatOut
          * @description How many offers a country brought and how often one was the cheapest.
          */
@@ -15974,6 +16029,24 @@ export interface components {
             /** Skipped */
             skipped: number;
         };
+        /**
+         * OrderCountsOut
+         * @description How many orders stand in each status.
+         */
+        OrderCountsOut: {
+            /** Sent */
+            sent: number;
+            /** Processing */
+            processing: number;
+            /** Packed */
+            packed: number;
+            /** Shipped */
+            shipped: number;
+            /** Delivered */
+            delivered: number;
+            /** Cancelled */
+            cancelled: number;
+        };
         /** OrderCreateIn */
         OrderCreateIn: {
             /**
@@ -16064,7 +16137,7 @@ export interface components {
         };
         /**
          * OrderList
-         * @description A page-less list of orders.
+         * @description The orders a draft became.
          */
         OrderList: {
             /** Items */
@@ -16150,11 +16223,32 @@ export interface components {
             events: components["schemas"]["OrderEventOut"][];
         };
         /**
+         * OrderPageOut
+         * @description One page of the account's orders, newest first.
+         */
+        OrderPageOut: {
+            /** Items */
+            items: components["schemas"]["OrderOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /**
          * OrderStatus
          * @description The canonical status seen by both projections.
          * @enum {string}
          */
         OrderStatus: "sent" | "processing" | "packed" | "shipped" | "delivered" | "cancelled";
+        /**
+         * OrderSummaryOut
+         * @description The whole history in numbers; the amount leaves cancelled orders out.
+         */
+        OrderSummaryOut: {
+            counts: components["schemas"]["OrderCountsOut"];
+            /** Amount */
+            amount: string;
+            /** Counterparties */
+            counterparties: components["schemas"]["CounterpartyOut"][];
+        };
         /**
          * OriginOut
          * @description Where the proposal came from.
@@ -26201,6 +26295,110 @@ export interface operations {
             };
         };
     };
+    list_orders_v1_orders_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["OrderStatus"][] | null;
+                counterparty?: string | null;
+                q?: string | null;
+                /** @description Items per page, at most the maximum. */
+                limit?: number;
+                /** @description The next_cursor of the previous page; absent for the first page. */
+                cursor?: string | null;
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderPageOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    count_orders_v1_orders_counts_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderCountsOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    summarise_orders_v1_orders_summary_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderSummaryOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     order_invoice_v1_orders__order_id__invoice_get: {
         parameters: {
             query?: never;
@@ -26259,41 +26457,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvoiceLinkOut"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    list_orders_v1_orders_get: {
-        parameters: {
-            query?: {
-                status?: components["schemas"]["OrderStatus"] | null;
-                q?: string | null;
-            };
-            header?: {
-                "X-Portal-Role"?: string | null;
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrderList"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

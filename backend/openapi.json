@@ -10068,6 +10068,291 @@
         }
       }
     },
+    "/v1/orders": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "List Orders",
+        "description": "A page of the account's orders, newest first; any of the statuses, one other side.",
+        "operationId": "list_orders_v1_orders_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderStatus"
+                  },
+                  "maxItems": 6
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "counterparty",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Counterparty"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Items per page, at most the maximum.",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Items per page, at most the maximum."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The next_cursor of the previous page; absent for the first page.",
+              "title": "Cursor"
+            },
+            "description": "The next_cursor of the previous page; absent for the first page."
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPageOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orders/counts": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Count Orders",
+        "description": "How many of the account's orders stand in each status.",
+        "operationId": "count_orders_v1_orders_counts_get",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderCountsOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orders/summary": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Summarise Orders",
+        "description": "The counts, the sum without cancelled orders and every counterparty.",
+        "operationId": "summarise_orders_v1_orders_summary_get",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderSummaryOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/orders/{order_id}/invoice": {
       "get": {
         "tags": [
@@ -10213,105 +10498,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InvoiceLinkOut"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/orders": {
-      "get": {
-        "tags": [
-          "orders"
-        ],
-        "summary": "List Orders",
-        "description": "The account's orders, newest first, optionally by status or a text fragment.",
-        "operationId": "list_orders_v1_orders_get",
-        "parameters": [
-          {
-            "name": "status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/OrderStatus"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Status"
-            }
-          },
-          {
-            "name": "q",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 200
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Q"
-            }
-          },
-          {
-            "name": "X-Portal-Role",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Portal-Role"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderList"
                 }
               }
             }
@@ -47001,6 +47187,31 @@
         "title": "CounterpartOut",
         "description": "The other account, with this account's unread, pin and block state."
       },
+      "CounterpartyOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "orders"
+        ],
+        "title": "CounterpartyOut",
+        "description": "An account with at least one order, for the list's filter."
+      },
       "CountryStatOut": {
         "properties": {
           "code": {
@@ -58569,6 +58780,45 @@
         "title": "OrderBulkTransitionOut",
         "description": "How many selected orders moved and how many the rules left alone."
       },
+      "OrderCountsOut": {
+        "properties": {
+          "sent": {
+            "type": "integer",
+            "title": "Sent"
+          },
+          "processing": {
+            "type": "integer",
+            "title": "Processing"
+          },
+          "packed": {
+            "type": "integer",
+            "title": "Packed"
+          },
+          "shipped": {
+            "type": "integer",
+            "title": "Shipped"
+          },
+          "delivered": {
+            "type": "integer",
+            "title": "Delivered"
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent",
+          "processing",
+          "packed",
+          "shipped",
+          "delivered",
+          "cancelled"
+        ],
+        "title": "OrderCountsOut",
+        "description": "How many orders stand in each status."
+      },
       "OrderCreateIn": {
         "properties": {
           "supplier_id": {
@@ -58784,7 +59034,7 @@
           "items"
         ],
         "title": "OrderList",
-        "description": "A page-less list of orders."
+        "description": "The orders a draft became."
       },
       "OrderOut": {
         "properties": {
@@ -58974,6 +59224,34 @@
         "title": "OrderOut",
         "description": "An order as either side sees it."
       },
+      "OrderPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "OrderPageOut",
+        "description": "One page of the account's orders, newest first."
+      },
       "OrderStatus": {
         "type": "string",
         "enum": [
@@ -58986,6 +59264,33 @@
         ],
         "title": "OrderStatus",
         "description": "The canonical status seen by both projections."
+      },
+      "OrderSummaryOut": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/OrderCountsOut"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount"
+          },
+          "counterparties": {
+            "items": {
+              "$ref": "#/components/schemas/CounterpartyOut"
+            },
+            "type": "array",
+            "title": "Counterparties"
+          }
+        },
+        "type": "object",
+        "required": [
+          "counts",
+          "amount",
+          "counterparties"
+        ],
+        "title": "OrderSummaryOut",
+        "description": "The whole history in numbers; the amount leaves cancelled orders out."
       },
       "OriginOut": {
         "properties": {

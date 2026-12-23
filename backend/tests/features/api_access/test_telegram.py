@@ -7,12 +7,18 @@ from uuid import UUID
 
 import pytest
 from cryptography.fernet import Fernet
+from prometheus_client import CollectorRegistry
 from pydantic import SecretStr
+from redis.asyncio import Redis
 
 from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
 from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kv.locks import DistributedLocks
+from gorbusha.core.kv.metrics import KeyValueMetrics
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.keys import ApiKeys, KeyDraft
 from gorbusha.features.api_access.application.logs import ApiLogs
@@ -27,6 +33,7 @@ from gorbusha.features.api_access.application.telegram_commands import (
     TelegramCommands,
     staff_commands,
 )
+from gorbusha.features.api_access.application.telegram_inbox import TelegramInbox
 from gorbusha.features.api_access.channels.http.access import ApiAccess
 from gorbusha.features.api_access.domain.keys import ApiScope, TelegramMode, WebhookEvent
 from gorbusha.features.api_access.infrastructure.secrets import SecretBox
@@ -130,6 +137,15 @@ def box() -> SecretBox:
     return SecretBox(FernetKeyRing(SecretStr(Fernet.generate_key().decode())))
 
 
+def inbox(db: DatabaseAccess, valkey: Redis) -> TelegramInbox:
+    registry = CollectorRegistry()
+    return TelegramInbox(
+        db.transactions,
+        EffectLedger(EffectKeyMetrics(registry)),
+        DistributedLocks(valkey, KeyValueMetrics(registry)),
+    )
+
+
 def access(org: uuid.UUID, user: uuid.UUID) -> ApiAccess:
     return ApiAccess(
         org,
@@ -140,7 +156,7 @@ def access(org: uuid.UUID, user: uuid.UUID) -> ApiAccess:
 
 
 async def test_a_bot_connects_runs_a_command_and_disconnects(
-    db: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis
 ) -> None:
     supplier = await seed_supplier(db, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
     owner = await fetch_value(
@@ -168,6 +184,7 @@ async def test_a_bot_connects_runs_a_command_and_disconnects(
             TelegramCommands(ports),
             "https://gorbusha.example",
             ports,
+            inbox(db, valkey),
         )
     )
     facts = await service.connect(

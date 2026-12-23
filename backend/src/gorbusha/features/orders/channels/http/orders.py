@@ -1,20 +1,18 @@
 """The shared order routes (`/v1/orders`, G2.4)."""
 
-import asyncio
 from collections.abc import AsyncIterable
 from http import HTTPStatus
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Response
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.db.transactions import Transactions
-from gorbusha.core.pdf.invoice_pdf import build_invoice_pdf
+from gorbusha.core.pdf.rendering import render_invoice
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.web.pdf import pdf_response
-from gorbusha.features.orders.application.context import ActorContext
 from gorbusha.features.orders.application.invoice import order_invoice_document
 from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.realtime import OrderTopics
@@ -24,7 +22,8 @@ from gorbusha.features.orders.channels.http.access import (
     require_orders,
 )
 from gorbusha.features.orders.channels.http.invoice_link import add_invoice_link_route
-from gorbusha.features.orders.channels.http.order_out import OrderList, OrderOut, order_out
+from gorbusha.features.orders.channels.http.order_lists import add_order_list_routes
+from gorbusha.features.orders.channels.http.order_out import OrderOut, order_out
 from gorbusha.features.orders.domain.orders import OrderStatus
 
 
@@ -76,27 +75,16 @@ def build_orders_router(
     router = APIRouter(prefix="/v1/orders", tags=["orders"])
     dependency = require_orders(transactions, ports)
     _add_events_route(router, dependency, topics)
+    add_order_list_routes(router, orders.lists, dependency)
     _add_order_invoice_route(router, orders, dependency)
     add_invoice_link_route(router, orders, dependency, ports)
-
-    @router.get("")
-    async def list_orders(
-        access: Annotated[OrderAccess, Depends(dependency)],
-        status: Annotated[OrderStatus | None, Query()] = None,
-        q: Annotated[str | None, Query(max_length=200)] = None,
-    ) -> OrderList:
-        """The account's orders, newest first, optionally by status or a text fragment."""
-        found = await orders.list_orders(
-            _actor(access), status=None if status is None else status.value, text=q
-        )
-        return OrderList(items=[order_out(item) for item in found])
 
     @router.post("/bulk/delete")
     async def bulk_delete(
         body: OrderIdsIn, access: Annotated[OrderAccess, Depends(dependency)]
     ) -> OrderBulkDeletedOut:
         """Delete several of this account's orders and release their held stock."""
-        deleted = await orders.bulk_delete(_actor(access), tuple(body.ids))
+        deleted = await orders.bulk_delete(access.actor, tuple(body.ids))
         return OrderBulkDeletedOut(deleted=deleted)
 
     @router.post("/bulk/transition")
@@ -105,7 +93,7 @@ def build_orders_router(
         access: Annotated[OrderAccess, Depends(dependency)],
     ) -> OrderBulkTransitionOut:
         """Move every allowed selected order and skip the ones this side may not move."""
-        result = await orders.bulk_transition(_actor(access), tuple(body.ids), body.status.value)
+        result = await orders.bulk_transition(access.actor, tuple(body.ids), body.status.value)
         return OrderBulkTransitionOut(updated=result.updated, skipped=result.skipped)
 
     @router.get("/{order_id}")
@@ -113,7 +101,7 @@ def build_orders_router(
         order_id: UUID, access: Annotated[OrderAccess, Depends(dependency)]
     ) -> OrderOut:
         """One order on this account's side."""
-        return order_out(await orders.get(_actor(access), order_id))
+        return order_out(await orders.get(access.actor, order_id))
 
     @router.post("/{order_id}/transition")
     async def transition(
@@ -122,14 +110,14 @@ def build_orders_router(
         access: Annotated[OrderAccess, Depends(dependency)],
     ) -> OrderOut:
         """Move the order when this side may."""
-        return order_out(await orders.transition(_actor(access), order_id, body.status.value))
+        return order_out(await orders.transition(access.actor, order_id, body.status.value))
 
     @router.delete("/{order_id}", status_code=HTTPStatus.NO_CONTENT)
     async def delete_order(
         order_id: UUID, access: Annotated[OrderAccess, Depends(dependency)]
     ) -> None:
         """Delete one of this account's orders and release its held stock."""
-        await orders.delete(_actor(access), order_id)
+        await orders.delete(access.actor, order_id)
 
     @router.post("/{order_id}/cancel")
     async def cancel(
@@ -137,7 +125,7 @@ def build_orders_router(
     ) -> OrderOut:
         """Cancel before shipping and release the reservation."""
         return order_out(
-            await orders.transition(_actor(access), order_id, OrderStatus.CANCELLED.value)
+            await orders.transition(access.actor, order_id, OrderStatus.CANCELLED.value)
         )
 
     return router
@@ -151,8 +139,8 @@ def _add_order_invoice_route(
         order_id: UUID, access: Annotated[OrderAccess, Depends(dependency)]
     ) -> Response:
         """Render the order invoice as an inline PDF for a new browser tab."""
-        facts = await orders.get(_actor(access), order_id)
-        data = await asyncio.to_thread(build_invoice_pdf, order_invoice_document(facts))
+        facts = await orders.get(access.actor, order_id)
+        data = await render_invoice(order_invoice_document(facts))
         return pdf_response(data, f"Накладная {facts.number}.pdf")
 
 
@@ -169,7 +157,3 @@ def _add_events_route(
                 yield ServerSentEvent(comment="ping")
             else:
                 yield ServerSentEvent(data=frame, event=str(frame.get("type", "order")))
-
-
-def _actor(access: OrderAccess) -> ActorContext:
-    return ActorContext(access.account_id, access.user_id, access.kind)

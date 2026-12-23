@@ -4,10 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 
 import { complaintsApi } from "@/features/admin-complaints/api/complaints-api";
 import { supportApi } from "@/features/admin-support/api/support-api";
-import { listOrders as listSupplierOrders } from "@/features/commerce/api/orders-api";
+import { countOrders as countSupplierOrders } from "@/features/commerce/api/orders-api";
 import { mailApi } from "@/features/mail/api/mail-api";
 import { listConversations } from "@/features/messenger/api/messaging-api";
-import { listOrders as listStoreOrders } from "@/features/store-orders/api/orders-api";
+import { countOrders as countStoreOrders, type OrderCounts } from "@/features/store-orders/api/orders-api";
 import { listSales } from "@/features/store-sales/api/sales-api";
 import { liveDomains } from "@/lib/api/query-domains";
 import type { Panel } from "@/lib/panel";
@@ -26,13 +26,13 @@ const LIVE = {
 } as const;
 
 function ordersQueryFor(panel: Panel) {
-  return panel === "dashboard" ? listSupplierOrders : listStoreOrders;
+  return panel === "dashboard" ? countSupplierOrders : countStoreOrders;
 }
 
-function newOrdersOf(orders: { status: string }[] | undefined, supplier: boolean) {
-  if (!orders) return 0;
-  if (supplier) return orders.filter((order) => order.status === "sent").length;
-  return orders.filter((order) => order.status !== "delivered" && order.status !== "cancelled").length;
+/** Поставщика ждут новые заказы, магазин — все, что ещё в пути к нему. */
+function newOrdersOf(counts: OrderCounts | undefined, supplier: boolean) {
+  if (!counts) return 0;
+  return supplier ? counts.sent : counts.sent + counts.processing + counts.packed + counts.shipped;
 }
 
 function readyOf(
@@ -82,7 +82,8 @@ export function useNavigationCounts(panel: Panel): { counts: NavigationCounts; r
     meta: liveDomains("orders"),
     queryFn: ordersQueryFor(panel),
     enabled: !admin,
-    refetchInterval: 15_000,
+    // Новый заказ и смену статуса сразу приносит живой поток (use-orders-live.ts); опрос — на случай обрыва.
+    refetchInterval: 60_000,
     ...LIVE,
   });
   const sales = useQuery({

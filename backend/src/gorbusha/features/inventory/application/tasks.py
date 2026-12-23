@@ -4,7 +4,8 @@ from datetime import timedelta
 from typing import Final, Protocol
 from uuid import UUID
 
-from gorbusha.core.tasks.declaration import RETRY_TRANSIENT, TaskDeclaration
+from gorbusha.core.schedule.jobs import PeriodicJob
+from gorbusha.core.tasks.declaration import NO_RETRY, RETRY_TRANSIENT, TaskDeclaration, TaskKind
 from gorbusha.core.tasks.payloads import ScopedTaskPayload, TaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 
@@ -26,6 +27,17 @@ IMPORT_PRICE_LIST: Final = TaskDeclaration(
     deadline=timedelta(minutes=30),
     retry=RETRY_TRANSIENT,
 )
+
+
+RECOVER_IMPORTS: Final = TaskDeclaration(
+    name="inventory.recover_imports",
+    queue=TaskQueue.BULK,
+    payload=ScopedTaskPayload,
+    deadline=timedelta(minutes=2),
+    retry=NO_RETRY,
+    kind=TaskKind.TICK,
+)
+PERIODIC_JOBS: Final = (PeriodicJob(RECOVER_IMPORTS, every=timedelta(minutes=10)),)
 
 
 class InventoryTaskSender(Protocol):

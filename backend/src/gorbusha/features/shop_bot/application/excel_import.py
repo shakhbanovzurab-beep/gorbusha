@@ -4,10 +4,10 @@ import io
 import zipfile
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
-from openpyxl import load_workbook
-from openpyxl.worksheet.worksheet import Worksheet
+if TYPE_CHECKING:
+    from openpyxl.worksheet.worksheet import Worksheet
 
 MAX_EXCEL_BYTES: Final = 10 * 1024 * 1024
 MAX_UNCOMPRESSED: Final = 100 * 1024 * 1024
@@ -48,6 +48,8 @@ def parse_workbook(data: bytes) -> tuple[ImportRow, ...]:
     if len(data) > MAX_EXCEL_BYTES:
         raise ExcelFileError("Файл больше 10 МБ.")
     _check_archive(data)
+    from openpyxl import load_workbook  # noqa: PLC0415 — библиотека грузится с первым файлом
+
     try:
         workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
     except Exception as error:  # недоверенный файл: любая ошибка чтения

@@ -8,7 +8,6 @@ usage and sales inquiries; step 7 Leo's plan and usage tools and the inv-4 monit
 Payments join in later steps.
 """
 
-import ssl
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -75,6 +74,7 @@ from gorbusha.features.billing.infrastructure.subscription_records import (
     SubscriptionSegmentRecord,
 )
 from gorbusha.features.billing.infrastructure.tbank import TbankClient
+from gorbusha.features.billing.infrastructure.tbank_tls import tbank_tls
 from gorbusha.features.billing.infrastructure.token_records import (
     CreditLedgerRecord,
     TokenUsageRecord,
@@ -150,9 +150,7 @@ async def _tbank_client(settings: BillingSettings) -> AsyncIterator[TbankClient 
     if settings.billing_tbank_terminal_key is None or settings.billing_tbank_password is None:
         yield None
         return
-    # T-Bank подписан Russian Trusted Sub CA: берём системное хранилище образа, а не certifi.
-    context = ssl.create_default_context()
-    async with httpx.AsyncClient(verify=context) as http:
+    async with httpx.AsyncClient(verify=tbank_tls()) as http:
         yield TbankClient(
             http,
             settings.billing_tbank_terminal_key,

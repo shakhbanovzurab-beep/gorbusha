@@ -34,10 +34,11 @@ orders: they live only in `/store/sales` as `channel=telegram` sales.
 ## Stock
 
 The catalogue owns `market_listings.reserved_stock`, exposed through the `catalog.market_stock`
-port. Sending reserves per supplier atomically before the orders are written; a price change
-or shortage reopens the draft. Cancellation releases, delivery consumes `stock` and
+port. Sending is one transaction (ADR 0114): it takes the catalogue locks of the suppliers in the
+order of their ids, reserves, writes the orders and closes the draft, or leaves everything as it
+was; a price change or shortage reopens the draft. Cancellation releases, delivery consumes `stock` and
 `reserved_stock` together, and a daily sweep cancels orders left `sent` for seven days.
-An import overwrites `stock` but not reservations.
+An import overwrites `stock` but not reservations, and a listing with held units stays.
 
 ## Realtime
 
@@ -51,7 +52,8 @@ the source of truth, and the store's and supplier's periodic refreshes remain th
 
 ## Routes
 
-`/v1/drafts*` for the store, and `/v1/orders*` for both projections. `GET /v1/orders/events`
+`/v1/drafts*` for the store, and `/v1/orders*` for both projections. The history is read in pages
+with its filters, counts and totals computed by the database; it is never sent whole. `GET /v1/orders/events`
 is the SSE stream of status changes for the active panel's account. `POST
 /v1/drafts/{id}/send` is idempotent: a repeat returns the orders the first send created.
 `POST /v1/drafts/{id}/items/bulk/{quantity,adjust,delete}` changes or removes many draft

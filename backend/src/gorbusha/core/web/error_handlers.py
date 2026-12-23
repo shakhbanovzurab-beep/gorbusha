@@ -3,13 +3,19 @@
 Domain errors (`AppError`), HTTP exceptions of FastAPI and Starlette (an unknown path,
 a method not allowed, security schemes) and request validation. An unhandled exception
 never reaches these handlers: the request boundary renders it as the 500 envelope.
+
+One database error is expected as well: two equal requests at once, where both saw no row and both
+insert it. The unique index lets one of them win, and the other is a 409 the client may repeat —
+the second click of an impatient person is not a failure of the server.
 """
 
 import math
 from http import HTTPStatus
 
+import structlog
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
+from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import Response
@@ -20,6 +26,8 @@ from gorbusha.core.web.request_ids import request_id_of
 
 VALIDATION_ERROR = "validation_error"
 RETRY_AFTER_PARAM = "retry_after_seconds"
+# SQLSTATE нарушения уникальности; остальные нарушения целостности — ошибка кода, они остаются 500.
+UNIQUE_VIOLATION = "23505"
 # Коды статусов — часть контракта: клиент переводит код в текст через i18n, поэтому
 # таблица явная, а не выводится из фразы статуса, которая меняется между версиями Python.
 STATUS_CODES: dict[int, str] = {
@@ -42,6 +50,7 @@ STATUS_CODES: dict[int, str] = {
     HTTPStatus.SERVICE_UNAVAILABLE: "service_unavailable",
     HTTPStatus.GATEWAY_TIMEOUT: "gateway_timeout",
 }
+log = structlog.stdlib.get_logger(__name__)
 
 
 def install_error_handlers(app: FastAPI) -> None:
@@ -49,6 +58,7 @@ def install_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AppError, render_app_error)
     app.add_exception_handler(HTTPException, render_http_exception)
     app.add_exception_handler(RequestValidationError, render_validation_error)
+    app.add_exception_handler(IntegrityError, render_unique_conflict)
 
 
 def status_code(status: int) -> str:
@@ -99,3 +109,18 @@ async def render_validation_error(request: Request, error: Exception) -> Respons
     fields = [InvalidField(loc=tuple(item["loc"]), type=item["type"]) for item in error.errors()]
     body = error_body(VALIDATION_ERROR, request_id_of(request.scope), fields=fields)
     return error_response(HTTPStatus.UNPROCESSABLE_CONTENT, body)
+
+
+async def render_unique_conflict(request: Request, error: Exception) -> Response:
+    """409 for the loser of two equal writes; any other broken constraint stays a 500."""
+    if not isinstance(error, IntegrityError) or (
+        getattr(error.orig, "sqlstate", None) != UNIQUE_VIOLATION
+    ):
+        raise error
+    diagnostics = getattr(error.orig, "diag", None)
+    log.warning(
+        "Одновременная запись: такая строка уже есть",
+        constraint=getattr(diagnostics, "constraint_name", None),
+    )
+    code = status_code(HTTPStatus.CONFLICT)
+    return error_response(HTTPStatus.CONFLICT, error_body(code, request_id_of(request.scope)))

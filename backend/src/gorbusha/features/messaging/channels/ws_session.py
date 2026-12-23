@@ -108,14 +108,16 @@ class MessagingSessions:
             raise SocketRefusedError(SocketClose.UNAUTHORIZED, "ticket_invalid")
         principal = await socket_principal(self._ports, Hello(hello.version, access, hello.fields))
         actor = await self._actor(principal, hello.fields.get("account_id"))
-        await socket.send_json(
-            {
-                "type": "hello",
-                "user_id": str(actor.user_id),
-                "account_id": str(actor.org_id),
-            }
-        )
         async with self._hub.listen(account_channel(actor.org_id)) as events:
+            # Приветствие — после подписки: по нему клиент перечитывает состояние и дальше
+            # полагается на события.
+            await socket.send_json(
+                {
+                    "type": "hello",
+                    "user_id": str(actor.user_id),
+                    "account_id": str(actor.org_id),
+                }
+            )
             listener = asyncio.create_task(self._listen(socket, events))
             await self._presence.joined(actor.org_id, actor.user_id)
             # A peer that was already online from another tab is still online: say so again.

@@ -1,14 +1,12 @@
 """Mirroring showcase requests into the store's sales section."""
 
-from collections.abc import Sequence
 from decimal import Decimal
-from uuid import UUID
 
 import structlog
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import Transactions
-from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.sales.contracts import (
     SaleChannel,
@@ -17,7 +15,7 @@ from gorbusha.features.sales.contracts import (
     SaleStatus,
     request_hash,
 )
-from gorbusha.features.sales.contracts.open import OPEN_SALES
+from gorbusha.features.sales.contracts.open import OPEN_SALES, OpenSales
 from gorbusha.features.shop_bot.infrastructure.records import ShopOrder, ShopOrderItem
 
 log = structlog.stdlib.get_logger(__name__)
@@ -32,66 +30,64 @@ SALE_STATUS = {
 
 
 class SaleSync:
-    """Records every showcase request in the store's sales and keeps its status current."""
+    """Records every showcase request in the store's sales and keeps its status current.
 
-    def __init__(self, transactions: Transactions, ports: PortDirectory | None) -> None:
-        self._transactions = transactions
+    The sale is written in the request's own transaction: a request without its sale, or a
+    sale behind its request's status, cannot be left by a failure in between.
+    """
+
+    def __init__(self, ports: PortDirectory | None) -> None:
         self._ports = ports
 
-    async def record_for(self, account_id: UUID, order_id: UUID) -> None:
-        """Record the committed order; a failure never loses the buyer's request."""
-        if self._ports is None:
-            return
-        async with self._transactions.begin(
-            TenancyScope(org_id=account_id), read_only=True
-        ) as session:
-            order = await session.get(ShopOrder, order_id)
-            if order is None or order.account_id != account_id:
-                return
-            items = list(
-                await session.scalars(
-                    select(ShopOrderItem)
-                    .where(ShopOrderItem.order_id == order_id)
-                    .order_by(ShopOrderItem.created_at, ShopOrderItem.id)
-                )
-            )
-        await self._record(account_id, order, items)
+    async def record(self, session: AsyncSession, order: ShopOrder) -> None:
+        """Mirror the request as it stands in this transaction.
 
-    async def _record(
-        self, account_id: UUID, order: ShopOrder, items: Sequence[ShopOrderItem]
-    ) -> None:
-        try:
-            sales = self._ports.get(OPEN_SALES) if self._ports is not None else None
-        except LookupError:
-            return
+        A request the sales section refuses stays with the store: the buyer's order is worth
+        more than its mirror. The refusal comes before any write, so the transaction goes on.
+        """
+        sales = self._open_sales()
         if sales is None:
             return
-        status = SALE_STATUS.get(order.status, SaleStatus.PENDING)
-        draft = SaleDraft(
-            external_id=f"shop-order:{order.id}",
-            channel=SaleChannel.TELEGRAM,
-            status=status,
-            customer=order.customer_name[:200],
-            lines=tuple(
-                SaleLine(
-                    sku=item.sku or "",
-                    name=item.name[:300],
-                    quantity=item.quantity,
-                    price=Decimal(item.price),
-                    cost=Decimal(item.cost),
-                )
-                for item in items
-            ),
-            bot_username=(order.bot_username or "telegram_bot")[:64],
-            occurred_at=order.created_at,
-            customer_phone=order.phone or None,
-            customer_username=order.customer_username or None,
-            customer_address=order.address or None,
+        items = await session.scalars(
+            select(ShopOrderItem)
+            .where(ShopOrderItem.order_id == order.id)
+            .order_by(ShopOrderItem.created_at, ShopOrderItem.id)
         )
+        draft = _draft(order, tuple(items))
+        key = f"shop-order:{order.id}:{draft.status.value}:{request_hash(draft)[:16]}"
         try:
-            digest = request_hash(draft)
-            await sales.record(
-                account_id, draft, f"shop-order:{order.id}:{status.value}:{digest[:16]}"
+            await sales.record(order.account_id, draft, key, session=session)
+        except AppError as error:
+            log.error("Заявка не принята в продажи", order_id=str(order.id), code=error.code)
+
+    def _open_sales(self) -> OpenSales | None:
+        if self._ports is None:
+            return None
+        try:
+            return self._ports.get(OPEN_SALES)
+        except LookupError:
+            return None
+
+
+def _draft(order: ShopOrder, items: tuple[ShopOrderItem, ...]) -> SaleDraft:
+    return SaleDraft(
+        external_id=f"shop-order:{order.id}",
+        channel=SaleChannel.TELEGRAM,
+        status=SALE_STATUS.get(order.status, SaleStatus.PENDING),
+        customer=order.customer_name[:200],
+        lines=tuple(
+            SaleLine(
+                sku=item.sku or "",
+                name=item.name[:300],
+                quantity=item.quantity,
+                price=Decimal(item.price),
+                cost=Decimal(item.cost),
             )
-        except Exception as error:  # noqa: BLE001 — заявка покупателя остаётся даже при сбое
-            log.warning("Заявка не попала в продажи", error=str(error)[:200])
+            for item in items
+        ),
+        bot_username=(order.bot_username or "telegram_bot")[:64],
+        occurred_at=order.created_at,
+        customer_phone=order.phone or None,
+        customer_username=order.customer_username or None,
+        customer_address=order.address or None,
+    )

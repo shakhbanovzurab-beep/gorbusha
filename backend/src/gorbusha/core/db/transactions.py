@@ -30,6 +30,7 @@ from gorbusha.core.db.database_checks import DatabaseGate
 from gorbusha.core.db.database_roles import SWEEPER_ROLE
 from gorbusha.core.db.engines import Databases
 from gorbusha.core.db.errors import DatabaseUnavailableError, connection_failure
+from gorbusha.core.db.interruptions import interruption
 from gorbusha.core.db.metrics import DatabaseMetrics, UnavailableReason
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.observability.log_context import id_fields
@@ -134,7 +135,7 @@ class Transactions:
         await self._gate.ensure_open()
         factory = self._databases.sessions()
         started = time.perf_counter()
-        async with factory() as session, session.begin():
+        async with self._interruptions(), factory() as session, session.begin():
             await self._acquire(session)
             if repeatable:
                 # До первого запроса транзакции: после SCOPE_STATEMENT PostgreSQL уже откажет.
@@ -188,6 +189,18 @@ class Transactions:
         )
         session.info[TRANSACTION_INFO_KEY] = info
 
+    @asynccontextmanager
+    async def _interruptions(self) -> AsyncIterator[None]:
+        """A transaction the database broke off is 503 and a retry, like a refused connection."""
+        try:
+            yield
+        except exc.DBAPIError as error:
+            reason = interruption(error)
+            if reason is None:
+                raise
+            self._refuse(reason, error)
+            raise DatabaseUnavailableError() from error
+
     async def _acquire(self, session: AsyncSession) -> None:
         """Take a pooled connection; a database out of reach becomes 503, not a stuck request."""
         try:
@@ -203,7 +216,7 @@ class Transactions:
     def _refuse(self, reason: UnavailableReason, error: exc.SQLAlchemyError) -> None:
         self._metrics.count_unavailable(reason)
         log.warning(
-            "База не дала соединение",
+            "База не выполнила транзакцию",
             reason=reason,
             failure=connection_failure(error),
         )

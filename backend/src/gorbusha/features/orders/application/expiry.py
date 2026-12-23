@@ -1,6 +1,5 @@
 """Expire sent orders whose reservation has waited too long (G2.6)."""
 
-from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -13,10 +12,11 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
+from gorbusha.features.orders.application.held_stock import held_reservations, settle_stock
 from gorbusha.features.orders.application.realtime import OrderStatusChange, OrderTopics
 from gorbusha.features.orders.contracts.events import OrderStatusChanged
 from gorbusha.features.orders.domain.orders import ActorSide, OrderStatus, ReservationState
-from gorbusha.features.orders.infrastructure.records import Order, OrderEvent, OrderReservation
+from gorbusha.features.orders.infrastructure.records import Order, OrderEvent
 
 TTL = timedelta(days=7)
 BATCH = 100
@@ -84,19 +84,11 @@ class ExpireReservations:
             order = await session.get(Order, row.id, with_for_update=True)
             if order is None or order.status != OrderStatus.SENT:
                 return False
-            held = list(
-                await session.scalars(
-                    select(OrderReservation).where(
-                        OrderReservation.order_id == order.id,
-                        OrderReservation.state == ReservationState.HELD.value,
-                    )
-                )
-            )
+            held = await held_reservations(session, [order.id])
             if not held:
                 return False
             market = self._ports.get(MARKET_STOCK)
-            for supplier_id, lines in _lines_by_supplier(held).items():
-                await market.release(supplier_id, lines, session=session)
+            await settle_stock(session, market, held, OrderStatus.CANCELLED)
             order.status = OrderStatus.CANCELLED
             order.updated_at = now
             for reservation in held:
@@ -138,14 +130,3 @@ class ExpireReservations:
         if self._topics is not None:
             await self._topics.status_changed(change)
         return True
-
-
-def _lines_by_supplier(
-    reservations: list[OrderReservation],
-) -> Mapping[UUID, dict[UUID, int]]:
-    groups: dict[UUID, dict[UUID, int]] = {}
-    for reservation in reservations:
-        groups.setdefault(reservation.supplier_org_id, {})[reservation.product_id] = (
-            reservation.quantity
-        )
-    return groups

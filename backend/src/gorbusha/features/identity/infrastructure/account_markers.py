@@ -19,6 +19,7 @@ from redis.asyncio import Redis
 
 from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.core.kv.keys import build_key
+from gorbusha.core.observability.outage_log import OutageLog
 from gorbusha.features.identity.domain.accounts import AccountState
 from gorbusha.features.identity.domain.tokens import ACCESS_TOKEN_LIFETIME
 
@@ -47,6 +48,8 @@ class AccountMarkers:
 
     def __init__(self, valkey: Redis) -> None:
         self._valkey = valkey
+        # Метку читает каждый запрос: строка на запрос за время простоя Valkey забила бы журнал.
+        self._outages = OutageLog("Метка аккаунта не прочитана: запрос проходит по подписи")
 
     async def write(self, user_id: UUID, marker: AccountMarker) -> bool:
         """Record a change after its commit; False (logged) when Valkey did not take it."""
@@ -81,8 +84,8 @@ class AccountMarkers:
         try:
             async with asyncio.timeout(READ_DEADLINE.total_seconds()):
                 values = await self._valkey.mget(keys)
-        except REDIS_FAILURES:
-            log.warning("Метка аккаунта не прочитана: запрос проходит по подписи")
+        except REDIS_FAILURES as error:
+            self._outages.failed(error)
             return MarkerReading(None, family_revoked=False)
         family_revoked = len(values) > 1 and values[1] is not None
         if values[0] is None:

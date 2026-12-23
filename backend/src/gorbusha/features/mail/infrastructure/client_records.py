@@ -65,6 +65,11 @@ class Draft(ModelBase):
         CheckConstraint("length(html) <= 2000000", name="html"),
         CheckConstraint("length(text) <= 1000000", name="text"),
         Index("ix_mail_drafts_org_updated", "org_id", "updated_at"),
+        Index(
+            "ix_mail_drafts_source_message",
+            "source_message_id",
+            postgresql_where=text("source_message_id IS NOT NULL"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)

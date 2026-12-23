@@ -7,15 +7,21 @@ from typing import Final
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.tasks.declaration import TaskHandler
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.features.catalog.contracts.price_lists import PRICE_LIST_READER
 from gorbusha.features.files.contracts import UPLOADS
 from gorbusha.features.inventory.application.analytics import InventoryAnalyticsReader
 from gorbusha.features.inventory.application.categories import StoreCategories
+from gorbusha.features.inventory.application.import_recovery import ImportRecovery
 from gorbusha.features.inventory.application.imports import StoreProductImports
 from gorbusha.features.inventory.application.markup import StoreMarkups
 from gorbusha.features.inventory.application.products import StoreProducts
 from gorbusha.features.inventory.application.storefront import StoreAssortmentReader
-from gorbusha.features.inventory.application.tasks import IMPORT_PRICE_LIST
+from gorbusha.features.inventory.application.tasks import (
+    IMPORT_PRICE_LIST,
+    PERIODIC_JOBS,
+    RECOVER_IMPORTS,
+)
 from gorbusha.features.inventory.channels.agent_specs import INVENTORY_TOOLS
 from gorbusha.features.inventory.channels.agent_tools import inventory_tools
 from gorbusha.features.inventory.channels.http.categories import build_categories_router
@@ -43,6 +49,12 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     )
     categories = StoreCategories(services.transactions, services.ports)
     markups = StoreMarkups(services.transactions)
+    recovery = ImportRecovery(services.transactions, services.tasks)
+
+    async def recover(payload: ScopedTaskPayload) -> None:
+        del payload
+        await recovery.run()
+
     yield FeatureParts(
         http_routers=(
             build_products_router(products, imports, services.transactions, services.ports),
@@ -54,7 +66,11 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             STORE_ASSORTMENT.bind(StoreAssortmentReader(products, categories)),
             INVENTORY_ANALYTICS.bind(InventoryAnalyticsReader(products)),
         ),
-        task_handlers=(TaskHandler(IMPORT_PRICE_LIST, imports.run),),
+        task_handlers=(
+            TaskHandler(IMPORT_PRICE_LIST, imports.run),
+            TaskHandler(RECOVER_IMPORTS, recover),
+        ),
+        periodic_jobs=PERIODIC_JOBS,
         agent_tools=inventory_tools(
             services.transactions,
             services.ports,

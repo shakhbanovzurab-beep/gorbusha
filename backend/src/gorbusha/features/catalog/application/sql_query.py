@@ -6,12 +6,18 @@ the statement. Schema changes stay refused: only rows of the allowlisted tables 
 """
 
 from typing import Final
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.sql_guard import SqlRefusalError
 from gorbusha.core.db.sql_query import SqlAnswer
 from gorbusha.core.db.sql_query import SqlRunner as _SqlRunner
 from gorbusha.core.db.sql_writes import SqlWrites
 from gorbusha.core.db.transactions import Transactions
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.features.catalog.application.markup_events import announce_markup
+from gorbusha.features.catalog.domain.markup import MarkupScope
 
 MAX_ROWS: Final = 1000
 MAX_LENGTH: Final = 4000
@@ -48,8 +54,10 @@ ALLOWED_TABLES: Final = frozenset(
 
 
 class SqlRunner(_SqlRunner):
-    """The catalogue's runner with its own table allowlist; `writes=False` reads only — Leo's
-    statements, whose changes go through a card instead (ADR 0098 LO-D4)."""
+    """The catalogue's runner with its own table allowlist. Without an outbox it reads only —
+    Leo's statements, whose changes go through a card instead (ADR 0098 LO-D4). A write of the
+    console announces the rebuild of the account's listings in its own transaction: the stores
+    see the changed prices and stock, as after an edit on the page."""
 
     def __init__(
         self,
@@ -57,15 +65,21 @@ class SqlRunner(_SqlRunner):
         *,
         max_rows: int = MAX_ROWS,
         max_length: int = MAX_LENGTH,
-        writes: bool = True,
+        outbox: EventOutbox | None = None,
     ) -> None:
         super().__init__(
             transactions,
             allowed_tables=ALLOWED_TABLES,
             max_rows=max_rows,
             max_length=max_length,
-            allow_writes=writes,
+            allow_writes=outbox is not None,
         )
+        self._outbox = outbox
+
+    async def after_write(self, session: AsyncSession, org_id: UUID) -> None:
+        """Announce the rebuild of every listing the statement may have changed."""
+        if self._outbox is not None:
+            await announce_markup(session, self._outbox, org_id, MarkupScope.ALL, "all")
 
 
 def catalog_writes(transactions: Transactions) -> SqlWrites:

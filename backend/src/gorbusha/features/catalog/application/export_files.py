@@ -7,8 +7,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from openpyxl import Workbook
-
+from gorbusha.core.documents.spreadsheets import append_row, csv_text
 from gorbusha.features.catalog.application.catalog_reads import CatalogRowFacts, OfferFacts
 
 FIELDS: Mapping[str, str] = {
@@ -72,7 +71,7 @@ def _csv(fields: Sequence[str], rows: Sequence[CatalogRowFacts]) -> bytes:
     writer = csv.writer(buffer)
     writer.writerow([FIELDS[field] for field in fields])
     for row in rows:
-        writer.writerow([_text(value_of(field, row)) for field in fields])
+        writer.writerow([csv_text(_text(value_of(field, row))) for field in fields])
     return buffer.getvalue().encode("utf-8-sig")
 
 
@@ -91,16 +90,18 @@ def _xlsx(
     offers: Mapping[str, Sequence[OfferFacts]],
 ) -> bytes:
     """One row per supplier offer: a product with 11 offers takes 11 lines."""
+    from openpyxl import Workbook  # noqa: PLC0415 — библиотека грузится с первой выгрузкой
+
     workbook = Workbook()
     sheet = workbook.create_sheet("Catalogue")
     sheet.append([FIELDS[field] for field in fields])
     for row in rows:
         found = offers.get(row.key)
         if not found:
-            sheet.append([_excel(value_of(field, row)) for field in fields])
+            append_row(sheet, [_excel(value_of(field, row)) for field in fields])
             continue
         for offer in found:
-            sheet.append([_offer_cell(field, row, offer) for field in fields])
+            append_row(sheet, [_offer_cell(field, row, offer) for field in fields])
     buffer = io.BytesIO()
     workbook.save(buffer)
     return buffer.getvalue()

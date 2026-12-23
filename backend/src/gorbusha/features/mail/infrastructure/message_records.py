@@ -169,6 +169,8 @@ class Attachment(ModelBase):
         CheckConstraint("length(content_type) BETWEEN 1 AND 200", name="content_type_length"),
         CheckConstraint("size_bytes >= 0", name="size_non_negative"),
         Index("ix_mail_attachments_org_message", "org_id", "message_id"),
+        # Каскад удаляемого письма ищет вложения по нему одному, без организации.
+        Index("ix_mail_attachments_message", "message_id"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)

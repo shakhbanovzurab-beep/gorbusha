@@ -60,7 +60,6 @@ class Vendor(ModelBase):
         CheckConstraint("length(name) BETWEEN 1 AND 120", name="name_length"),
         CheckConstraint("length(normalized_name) BETWEEN 1 AND 120", name="normalized_length"),
         UniqueConstraint("org_id", "normalized_name", name="uq_vendors_org_normalized"),
-        Index("ix_vendors_org", "org_id"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
@@ -297,7 +296,6 @@ class MarketListing(ModelBase):
         CheckConstraint("length(currency) = 3", name="currency_length"),
         UniqueConstraint("org_id", "product_id", name="uq_market_listings_org_product"),
         Index("ix_market_listings_category_sale", "category", "sale_price"),
-        Index("ix_market_listings_sale", "sale_price"),
         Index(
             "ix_market_listings_name_trgm",
             "name",
@@ -310,7 +308,6 @@ class MarketListing(ModelBase):
             postgresql_using="gin",
             postgresql_ops={"brand": "gin_trgm_ops"},
         ),
-        Index("ix_market_listings_org", "org_id"),
         Index("ix_market_listings_product", "product_id"),
         trigram_index("ix_market_listings_sku_trgm", "sku"),
         Index("ix_market_listings_sale_id", "sale_price", "id"),
@@ -343,7 +340,6 @@ class CatalogView(ModelBase):
     __table_args__ = (
         CheckConstraint("length(name) BETWEEN 1 AND 120", name="name_length"),
         UniqueConstraint("org_id", "user_id", "name", name="uq_catalog_views_org_user_name"),
-        Index("ix_catalog_views_org_user", "org_id", "user_id"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)

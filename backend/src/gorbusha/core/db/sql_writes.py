@@ -13,13 +13,15 @@ from typing import Final
 from uuid import UUID
 
 import structlog
-from sqlalchemy import exc, text
+from sqlalchemy import exc
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.sql_guard import (
     SqlRefusalError,
+    check_function_scan,
     check_plan,
     is_write,
+    literal,
     mask,
     truncate_target,
     validated,
@@ -85,12 +87,13 @@ class SqlWrites:
             # TRUNCATE не знает о безопасности строк: только строки аккаунта, через DELETE.
             execution = f"DELETE FROM public.{table}"  # noqa: S608  # nosec B608 — table is allowlisted
         else:
-            plan = await session.scalar(text(f"EXPLAIN (FORMAT JSON, VERBOSE true) {statement}"))
+            plan = await session.scalar(literal(f"EXPLAIN (FORMAT JSON, VERBOSE true) {statement}"))
             check_plan(plan, self._allowed_tables)
+            check_function_scan(plan)
             if not is_write(statement, plan):
                 raise SqlRefusalError(NOT_A_WRITE)
             execution = statement
-        result = await session.execute(text(execution))  # nosec B608 — validated above
+        result = await session.execute(literal(execution))
         if "returning" in mask(execution).casefold().split():
             return len(result.all())
         return max(0, getattr(result, "rowcount", 0))

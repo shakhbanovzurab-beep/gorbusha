@@ -2,39 +2,36 @@ import { Inbox, PackageCheck, Truck, Wallet } from "lucide-react";
 
 import { StatCards } from "@/components/stat-cards";
 
-import { type Order, orderTotal } from "../domain/orders";
-import { orderStats } from "../model/order-filters";
+import { filterCount } from "../model/order-filters";
+import type { OrdersSummary } from "../model/orders";
 import { compactMoney } from "./orders-format";
 
-/** The incoming order queue at a glance. */
-export function OrdersStats({ orders }: { orders: Order[] }) {
-  const stats = orderStats(orders);
-  const revenue = orders
-    .filter((order) => order.status !== "cancelled")
-    .reduce((sum, order) => sum + orderTotal(order), 0);
+/** The whole incoming queue at a glance, counted by the server. */
+export function OrdersStats({ summary }: { summary: OrdersSummary | undefined }) {
+  const count = (filter: "new" | "active" | "shipped") => (summary ? String(filterCount(summary.counts, filter)) : "—");
 
   return (
     <StatCards
       items={[
-        { key: "new", label: "Новые заказы", value: String(stats.new), hint: "ждут подтверждения", icon: Inbox },
+        { key: "new", label: "Новые заказы", value: count("new"), hint: "ждут подтверждения", icon: Inbox },
         {
           key: "active",
           label: "В работе",
-          value: String(stats.active),
+          value: count("active"),
           hint: "сборка и упаковка",
           icon: PackageCheck,
         },
         {
           key: "shipped",
           label: "В доставке",
-          value: String(stats.shipped),
+          value: count("shipped"),
           hint: "переданы перевозчику",
           icon: Truck,
         },
         {
           key: "revenue",
           label: "Сумма заказов",
-          value: compactMoney(revenue),
+          value: summary ? compactMoney(Number(summary.amount)) : "—",
           hint: "без отменённых",
           icon: Wallet,
         },

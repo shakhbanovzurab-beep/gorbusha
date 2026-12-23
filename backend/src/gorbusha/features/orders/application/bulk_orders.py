@@ -1,6 +1,5 @@
 """Bulk status changes and deletion of orders on either side (G2.4)."""
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from http import HTTPStatus
@@ -17,19 +16,19 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.orders.application.context import ActorContext
+from gorbusha.features.orders.application.held_stock import (
+    SETTLED,
+    held_reservations,
+    settle_stock,
+)
 from gorbusha.features.orders.application.realtime import OrderStatusChange, OrderTopics
 from gorbusha.features.orders.contracts.events import OrderDeleted, OrderStatusChanged
 from gorbusha.features.orders.domain.orders import (
     ActorSide,
     OrderStatus,
-    ReservationState,
     allows,
 )
-from gorbusha.features.orders.infrastructure.records import (
-    Order,
-    OrderEvent,
-    OrderReservation,
-)
+from gorbusha.features.orders.infrastructure.records import Order, OrderEvent
 from gorbusha.features.workspaces.contracts import AccountKind
 
 
@@ -123,7 +122,6 @@ class OrderBulk:
         if not ids:
             return BulkOrderTransition(0, 0)
         side = _side(actor.kind)
-        updated = skipped = 0
         changes: list[OrderStatusChange] = []
         async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
             context = _MoveContext(session, self._ports, self._outbox, actor.user_id, side)
@@ -135,12 +133,10 @@ class OrderBulk:
                     .with_for_update()
                 )
             )
-            for order in orders:
-                current = OrderStatus(order.status)
-                if not allows(current, wanted, side):
-                    skipped += 1
-                    continue
-                await _move(context, order, current, wanted)
+            moving = [order for order in orders if allows(OrderStatus(order.status), wanted, side)]
+            await _settle(context, moving, wanted)
+            for order in moving:
+                await _move(context, order, OrderStatus(order.status), wanted)
                 changes.append(
                     OrderStatusChange(
                         order_id=order.id,
@@ -150,11 +146,23 @@ class OrderBulk:
                         payment=order.payment,
                     )
                 )
-                updated += 1
             await session.flush()
         if self._topics is not None:
             await self._topics.statuses_changed(changes)
-        return BulkOrderTransition(updated, skipped)
+        return BulkOrderTransition(len(moving), len(orders) - len(moving))
+
+
+async def _settle(context: _MoveContext, orders: list[Order], wanted: OrderStatus) -> None:
+    """Move the held stock of all these orders at once and close their reservations."""
+    state = SETTLED.get(wanted)
+    if state is None or not orders:
+        return
+    reservations = await held_reservations(context.session, [order.id for order in orders])
+    await settle_stock(context.session, context.ports.get(MARKET_STOCK), reservations, wanted)
+    now = datetime.now(UTC)
+    for reservation in reservations:
+        reservation.state = state
+        reservation.updated_at = now
 
 
 async def _move(
@@ -163,37 +171,11 @@ async def _move(
     current: OrderStatus,
     wanted: OrderStatus,
 ) -> None:
-    reservations = list(
-        await context.session.scalars(
-            select(OrderReservation)
-            .where(
-                OrderReservation.order_id == order.id,
-                OrderReservation.state == ReservationState.HELD.value,
-            )
-            .with_for_update()
-        )
-    )
-    if wanted in {OrderStatus.DELIVERED, OrderStatus.CANCELLED} and reservations:
-        # Flush earlier orders' changes under their own scope before switching to the supplier's.
-        await context.session.flush()
-        if wanted is OrderStatus.DELIVERED:
-            await _consume(context.ports, reservations, context.session)
-        if wanted is OrderStatus.CANCELLED:
-            await _release(context.ports, reservations, context.session)
     now = datetime.now(UTC)
     order.status = wanted
     order.updated_at = now
     if wanted is OrderStatus.DELIVERED:
         order.payment = "paid"
-    if wanted in {OrderStatus.DELIVERED, OrderStatus.CANCELLED}:
-        state = (
-            ReservationState.CONSUMED
-            if wanted is OrderStatus.DELIVERED
-            else ReservationState.RELEASED
-        )
-        for reservation in reservations:
-            reservation.state = state
-            reservation.updated_at = now
     context.session.add(
         OrderEvent(
             id=new_id(),
@@ -220,33 +202,6 @@ async def _move(
             created_at=order.created_at,
         ),
     )
-
-
-async def _release(
-    ports: PortDirectory, reservations: list[OrderReservation], session: AsyncSession
-) -> None:
-    market = ports.get(MARKET_STOCK)
-    for supplier_id, lines in _lines_by_supplier(reservations).items():
-        await market.release(supplier_id, lines, session=session)
-
-
-async def _consume(
-    ports: PortDirectory, reservations: list[OrderReservation], session: AsyncSession
-) -> None:
-    market = ports.get(MARKET_STOCK)
-    for supplier_id, lines in _lines_by_supplier(reservations).items():
-        await market.consume(supplier_id, lines, session=session)
-
-
-def _lines_by_supplier(
-    reservations: list[OrderReservation],
-) -> Mapping[UUID, dict[UUID, int]]:
-    groups: dict[UUID, dict[UUID, int]] = {}
-    for reservation in reservations:
-        groups.setdefault(reservation.supplier_org_id, {})[reservation.product_id] = (
-            reservation.quantity
-        )
-    return groups
 
 
 def _side(kind: AccountKind) -> ActorSide:

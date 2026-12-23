@@ -21,7 +21,7 @@ class OrderPriceSync:
 
     def __init__(self, transactions: Transactions, ports: PortDirectory) -> None:
         self._transactions = transactions
-        self._sales = SaleSync(transactions, ports)
+        self._sales = SaleSync(ports)
 
     async def product_prices_changed(
         self, org_id: UUID, changes: tuple[ProductPriceChange, ...]
@@ -41,6 +41,7 @@ class OrderPriceSync:
                         ShopOrder.account_id == org_id,
                         ShopOrder.status.in_(OPEN_ORDER_STATUSES),
                     )
+                    .order_by(ShopOrder.id, ShopOrderItem.id)
                     .with_for_update()
                 )
             ).all()
@@ -65,9 +66,8 @@ class OrderPriceSync:
                 )
                 order.updated_at = now
             await session.flush()
-            order_ids = tuple(changed)
-        for order_id in order_ids:
-            await self._sales.record_for(org_id, order_id)
+            for order_id in sorted(changed):
+                await self._sales.record(session, orders[order_id])
 
 
 def _key(sku: str) -> str:

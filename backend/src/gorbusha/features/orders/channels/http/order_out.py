@@ -1,5 +1,6 @@
 """The order projection shared by the draft send and the order routes (G2.3)."""
 
+from collections.abc import Mapping
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
@@ -11,6 +12,8 @@ from gorbusha.features.orders.application.facts import (
     OrderFacts,
     OrderItemFacts,
 )
+from gorbusha.features.orders.application.order_list import OrderSummary
+from gorbusha.features.orders.domain.orders import OrderStatus
 
 
 class OrderItemOut(BaseModel):
@@ -72,9 +75,43 @@ class OrderOut(BaseModel):
 
 
 class OrderList(BaseModel):
-    """A page-less list of orders."""
+    """The orders a draft became."""
 
     items: list[OrderOut]
+
+
+class OrderPageOut(BaseModel):
+    """One page of the account's orders, newest first."""
+
+    items: list[OrderOut]
+    next_cursor: str | None = None
+
+
+class OrderCountsOut(BaseModel):
+    """How many orders stand in each status."""
+
+    sent: int
+    processing: int
+    packed: int
+    shipped: int
+    delivered: int
+    cancelled: int
+
+
+class CounterpartyOut(BaseModel):
+    """An account with at least one order, for the list's filter."""
+
+    id: UUID
+    name: str
+    orders: int
+
+
+class OrderSummaryOut(BaseModel):
+    """The whole history in numbers; the amount leaves cancelled orders out."""
+
+    counts: OrderCountsOut
+    amount: Decimal
+    counterparties: list[CounterpartyOut]
 
 
 def item_out(facts: OrderItemFacts) -> OrderItemOut:
@@ -98,6 +135,21 @@ def event_out(facts: OrderEventFacts) -> OrderEventOut:
         actor_side=facts.actor_side,
         note=facts.note,
         created_at=facts.created_at,
+    )
+
+
+def counts_out(counts: Mapping[OrderStatus, int]) -> OrderCountsOut:
+    return OrderCountsOut(**{status.value: count for status, count in counts.items()})
+
+
+def summary_out(summary: OrderSummary) -> OrderSummaryOut:
+    return OrderSummaryOut(
+        counts=counts_out(summary.statuses),
+        amount=summary.amount,
+        counterparties=[
+            CounterpartyOut(id=item.id, name=item.name, orders=item.orders)
+            for item in summary.counterparties
+        ],
     )
 
 

@@ -13,13 +13,13 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.catalog.application.importer import (
+from gorbusha.features.catalog.application.listing_rebuild import (
     drop_orphan_products,
+    lock_catalogue,
     recompute_listings,
 )
 from gorbusha.features.catalog.domain.products import normalized_name
 from gorbusha.features.catalog.infrastructure.records import (
-    MarketListing,
     MarkupRule,
     PriceList,
     ProductOffer,
@@ -79,6 +79,7 @@ class Vendors:
         """Remove a vendor with its price lists, offers and listings; shared products stay."""
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            await lock_catalogue(session, org_id)
             vendor = await session.get(Vendor, vendor_id, with_for_update=True)
             if vendor is None or vendor.org_id != org_id:
                 raise AppError("vendor_not_found", HTTPStatus.NOT_FOUND)
@@ -100,12 +101,6 @@ class Vendors:
                     MarkupRule.org_id == org_id,
                     MarkupRule.scope == "vendor",
                     MarkupRule.target == str(vendor_id),
-                )
-            )
-            await session.execute(
-                delete(MarketListing).where(
-                    MarketListing.org_id == org_id,
-                    MarketListing.product_id.in_(product_ids),
                 )
             )
             await drop_orphan_products(session, org_id, product_ids)

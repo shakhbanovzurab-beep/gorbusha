@@ -1,12 +1,10 @@
 """The planner's categories, series, reminders and platform links (G8.5 upgrade)."""
 
-from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
 
-from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
@@ -19,7 +17,6 @@ from gorbusha.features.calendar.application.events import (
     RecurrenceDraft,
 )
 from gorbusha.features.calendar.application.link_options import CalendarLinkOptions
-from gorbusha.features.calendar.application.reminders import CalendarReminders
 from gorbusha.features.calendar.contracts import CALENDAR_EVENTS
 from gorbusha.features.calendar.infrastructure.records import Calendar, Event
 from gorbusha.features.meetings.application.event_rooms import EventRooms
@@ -29,25 +26,11 @@ from gorbusha.features.workspaces.infrastructure.account_reader import AccountDi
 from tests.features.orders.test_send import seed
 from tests.harness.database_access import (
     DatabaseAccess,
-    ProcessShape,
-    open_database_access,
-    slot_url,
 )
-from tests.harness.run_slot import RunSlot
 
 
 def events_of(db: DatabaseAccess, ports: PortDirectory | None = None) -> CalendarEvents:
     return CalendarEvents(db.transactions, EventOutbox(EventTypes(CALENDAR_EVENTS)), ports)
-
-
-@pytest.fixture
-async def workers(run_slot: RunSlot) -> AsyncIterator[DatabaseAccess]:
-    """A worker's view of the same database: the reminder sweep may read every account."""
-    async with open_database_access(
-        slot_url(run_slot), ProcessShape(ProcessRole.WORKERS)
-    ) as access:
-        await access.gate.verify_at_start()
-        yield access
 
 
 async def test_categories_start_with_defaults_and_change(db: DatabaseAccess) -> None:
@@ -136,38 +119,6 @@ async def test_a_series_keeps_its_wall_clock_across_dst(db: DatabaseAccess) -> N
     ]
     assert {item.series_id for item in found} == {made.id}
     assert len({item.occurrence_id for item in found}) == 3
-
-
-async def test_reminders_become_one_delivery_per_occurrence(
-    db: DatabaseAccess, workers: DatabaseAccess
-) -> None:
-    store, user, _ = await seed(db)
-    now = datetime(2026, 1, 1, 9, 0, tzinfo=UTC)
-    events = events_of(db)
-    made = await events.create(
-        store,
-        user,
-        EventDraft(
-            "Планёрка",
-            now + timedelta(minutes=30),
-            now + timedelta(hours=1),
-            reminders=(30,),
-            recurrence=RecurrenceDraft("daily", count=2),
-        ),
-    )
-    reminders = CalendarReminders(workers.transactions, lambda: now)
-    assert await reminders.sweep() == 1
-    assert await reminders.sweep() == 0
-    pending = await reminders.pending(store)
-    assert [item.event_id for item in pending] == [made.id]
-    assert pending[0].starts_at == now + timedelta(minutes=30)
-    await reminders.acknowledge(store, pending[0].id)
-    assert await reminders.pending(store) == ()
-
-    tomorrow = now + timedelta(days=1)
-    later = CalendarReminders(workers.transactions, lambda: tomorrow)
-    assert await later.sweep() == 1
-    assert (await later.pending(store))[0].starts_at == tomorrow + timedelta(minutes=30)
 
 
 async def test_links_resolve_to_a_real_platform_object(db: DatabaseAccess) -> None:

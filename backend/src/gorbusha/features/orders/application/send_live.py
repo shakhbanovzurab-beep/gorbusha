@@ -12,7 +12,8 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.orders.application.facts import OrderFacts
 from gorbusha.features.orders.application.realtime import OrderStatusChange, OrderTopics
-from gorbusha.features.orders.application.send import DraftSender, OrderOrigin
+from gorbusha.features.orders.application.send import DraftSender
+from gorbusha.features.orders.application.sent_orders import OrderOrigin
 
 
 class LiveDraftSender(DraftSender):

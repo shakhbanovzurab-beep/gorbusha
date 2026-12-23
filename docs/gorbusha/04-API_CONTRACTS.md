@@ -184,9 +184,10 @@ supplier's sale price; purchase price and markup are never selected.
 updated_at`), `catalog_products`, `catalog_product_aliases`, `product_offers`, `vendors`, `price_lists`,
 `price_list_imports`, `markup_rules`, `markup_overrides`, `market_listings`, `catalog_views`,
 `catalog_exports`, `catalog_automation`, `catalog_runs`, `analytics_catalog_health`. Joins, CTEs and aggregates are
-allowed; writes, DDL, comments, schema-qualified/system tables and scope-changing functions are refused. The
+allowed; writes, DDL, comments, schema-qualified/system tables, escape strings and functions outside the closed list of
+[ADR 0116](../adr/0116-sql-console-closed-function-list.md) are refused. The
 statement runs in a read-only transaction, row-level security supplies the account predicate, and the result is
-capped at 1 000 rows. An error is a 200 with `error` text (the UI renders it) or a 422 for a malformed body;
+capped at 1 000 rows and 4 MB. An error is a 200 with `error` text (the UI renders it) or a 422 for a malformed body;
 keep one shape.
 
 **Export:** `xlsx|csv|md|pdf`; small exports stream synchronously; large ones return a job and a signed URL.

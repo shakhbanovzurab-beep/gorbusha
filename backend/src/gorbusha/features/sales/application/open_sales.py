@@ -77,13 +77,22 @@ class OpenSaleService:
         row = await session.scalar(sa.select(Sale).where(Sale.id == sale_id, Sale.org_id == org_id))
         return None if row is None else _sale(row)
 
-    async def record(self, org_id: UUID, draft: SaleDraft, idempotency_key: str) -> OpenSale:
+    async def record(
+        self,
+        org_id: UUID,
+        draft: SaleDraft,
+        idempotency_key: str,
+        *,
+        session: AsyncSession | None = None,
+    ) -> OpenSale:
         """Record the sale through the same service as the cabinet's ingestion."""
         if self._outbox is None:
             raise NotImplementedError
-        result = await SalesIngest(self._transactions, self._outbox).record(
-            org_id, draft, idempotency_key
-        )
+        ingest = SalesIngest(self._transactions, self._outbox)
+        if session is None:
+            result = await ingest.record(org_id, draft, idempotency_key)
+        else:
+            result = await ingest.record_in(session, org_id, draft, idempotency_key)
         sale = result.sale
         return OpenSale(
             sale.id,

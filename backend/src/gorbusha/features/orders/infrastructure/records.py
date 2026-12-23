@@ -85,7 +85,6 @@ class OrderDraftItem(ModelBase):
         UniqueConstraint(
             "draft_id", "supplier_org_id", "product_id", name="uq_order_draft_items_line"
         ),
-        Index("ix_order_draft_items_draft", "draft_id"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)

@@ -1,17 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { PackageSearch } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { useStoreOrdersStore } from "@/features/store-orders/model/store";
-import { useLiveData } from "@/hooks/use-live-data";
+import { useStoreDraftsStore } from "@/features/store-orders/model/store";
 import { useSearchParams } from "@/lib/navigation";
 
 import { NO_MARKUP } from "../domain/markup";
-import { cachedMarket, listMarket } from "../model/market-api";
 import { brandOptions, countryOptions, withStoreMarkup } from "../model/market-view";
 import { useStoreMarkup } from "../model/markup";
 import {
@@ -33,9 +31,8 @@ import { ProductsToolbar } from "./products-toolbar";
 import { useBulkOrderAdd } from "./use-bulk-order-add";
 
 /** The market page: every supplier's goods, marked up, filtered and selected for a purchase draft. */
-export function CatalogTab() {
-  const [rows, setRows] = useState<StoreProductRow[]>(() => cachedMarket() ?? []);
-  const addItems = useStoreOrdersStore((state) => state.addItems);
+export function CatalogTab({ rows }: { rows: StoreProductRow[] }) {
+  const addItems = useStoreDraftsStore((state) => state.addItems);
   const markupQuery = useStoreMarkup();
   const markup = markupQuery.data ?? NO_MARKUP;
   const params = useSearchParams();
@@ -54,20 +51,6 @@ export function CatalogTab() {
   const [overlapsOpen, setOverlapsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [selectedRow, setSelectedRow] = useState<StoreProductRow | null>(null);
-  const loadId = useRef(0);
-
-  const refresh = useCallback(() => {
-    const id = ++loadId.current;
-    return listMarket()
-      .then((fresh) => {
-        if (id === loadId.current) setRows(fresh);
-      })
-      .catch(() => undefined);
-  }, []);
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-  useLiveData(["catalog"], refresh);
 
   const marked = useMemo(() => withStoreMarkup(rows, markup), [rows, markup]);
   const suppliers = useMemo(() => supplierOptions(marked), [marked]);

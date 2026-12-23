@@ -163,10 +163,7 @@ class EventReminder(ModelBase):
     """One reminder before an event, in minutes; sent_at is null until it fires."""
 
     __tablename__ = "calendar_reminders"
-    __table_args__ = (
-        CheckConstraint("minutes_before BETWEEN 0 AND 10080", name="minutes_range"),
-        Index("ix_calendar_reminders_event", "event_id"),
-    )
+    __table_args__ = (CheckConstraint("minutes_before BETWEEN 0 AND 10080", name="minutes_range"),)
 
     event_id: Mapped[UUID] = mapped_column(
         Uuid, ForeignKey("calendar_events.id", ondelete="CASCADE"), primary_key=True

@@ -4,10 +4,10 @@ The safe view's two per-row counts are counted once here instead of once per row
 the chosen offers are loaded once and the totals and facets are folded from the rows.
 """
 
+import asyncio
 from collections import Counter, defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from datetime import datetime
 from typing import Any, cast
 from uuid import UUID
 
@@ -27,6 +27,11 @@ from gorbusha.features.catalog.application.market_reads import (
     MarketTotals,
     SupplierFacts,
     _chosen_offers,
+)
+from gorbusha.features.catalog.application.snapshot_state import (
+    change_total,
+    read_in_batches,
+    state_fingerprint,
 )
 
 MARKET_BULK = sa.table(
@@ -92,102 +97,77 @@ class MarketSource:
 
 
 def market_fingerprint_statement() -> Select[Any]:
-    """A cheap identity of the market view: visible rows, last change and suppliers."""
+    """A cheap identity of the market view: what every supplier shows of itself and its rows."""
+    supplier = (
+        MARKET_BULK.c.supplier_id,
+        MARKET_BULK.c.supplier_name,
+        MARKET_BULK.c.supplier_city,
+        MARKET_BULK.c.supplier_status,
+        MARKET_BULK.c.supplier_rating,
+        MARKET_BULK.c.min_order,
+    )
     return cast(
         "Select[Any]",
         select(
+            *supplier,
             func.count(MARKET_BULK.c.listing_id),
             func.max(MARKET_BULK.c.updated_at),
-            func.count(func.distinct(MARKET_BULK.c.supplier_id)),
-        ),
+            change_total(MARKET_BULK.c.updated_at),
+        )
+        .group_by(*supplier)
+        .order_by(MARKET_BULK.c.supplier_id),
     )
 
 
 async def market_fingerprint(transactions: Transactions) -> str:
     """The current fingerprint of the market view."""
     async with transactions.begin(TenancyScope(), read_only=True, repeatable=True) as session:
-        values = (await session.execute(market_fingerprint_statement())).one()
-    return _fingerprint(values[0], values[1], values[2])
+        return await _market_state(session)
+
+
+async def _market_state(session: AsyncSession) -> str:
+    return state_fingerprint((await session.execute(market_fingerprint_statement())).all())
 
 
 async def market_source(transactions: Transactions) -> MarketSource:
     """Every market row and its chosen offers with the fingerprint of one state."""
     async with transactions.begin(TenancyScope(), read_only=True, repeatable=True) as session:
         await session.execute(text("SET LOCAL enable_nestloop = off"))
-        found = await _all_market_rows(session)
-        items = await _with_offers(session, found)
-        values = (await session.execute(market_fingerprint_statement())).one()
-    return MarketSource(
-        MarketPageFacts(
-            items,
-            None,
-            _market_totals(items),
-            _market_facets(items),
-        ),
-        _fingerprint(values[0], values[1], values[2]),
-    )
-
-
-async def _all_market_rows(session: AsyncSession) -> tuple[MarketRowFacts, ...]:
-    """The full market view without its two per-row counts; they are counted once here."""
-    statement = select(*MARKET_COLUMNS).order_by(MARKET_BULK.c.name, MARKET_BULK.c.listing_id)
-    rows = tuple(_market_row(row) for row in (await session.execute(statement)).all())
-    counted = (
-        await session.execute(
-            select(
-                MARKET_OFFER.c.supplier_id,
-                MARKET_OFFER.c.catalog_product_id,
-                func.count(),
-            ).group_by(MARKET_OFFER.c.supplier_id, MARKET_OFFER.c.catalog_product_id)
+        rows = await read_in_batches(
+            session,
+            select(*MARKET_COLUMNS).order_by(MARKET_BULK.c.name, MARKET_BULK.c.listing_id),
         )
-    ).all()
-    offers: dict[tuple[UUID, UUID], int] = {(row[0], row[1]): int(row[2]) for row in counted}
-    by_key: dict[str, set[UUID]] = defaultdict(set)
-    for row in rows:
-        by_key[row.key].add(row.supplier.id)
-    return tuple(
-        replace(
-            row,
-            offers_count=offers.get((row.supplier.id, row.catalog_product_id), 0),
-            supplier_count=len(by_key[row.key]),
+        offers = await read_in_batches(
+            session, select(MARKET_OFFER).order_by(MARKET_OFFER.c.price, MARKET_OFFER.c.offer_id)
         )
-        for row in rows
-    )
+        fingerprint = await _market_state(session)
+    # Соединение уже отдано, а сборка тысяч строк не занимает event loop.
+    return MarketSource(await asyncio.to_thread(_market_facts, rows, offers), fingerprint)
 
 
-async def _with_offers(
-    session: AsyncSession, items: Sequence[MarketRowFacts]
-) -> tuple[MarketRowFacts, ...]:
-    """Load the chosen offers from the base table with the market rows' suppliers."""
-    if not items:
-        return ()
-    wanted = {(item.catalog_product_id, item.supplier.id) for item in items}
-    products = {product_id for product_id, _supplier in wanted}
-    suppliers = {supplier for _product_id, supplier in wanted}
-    rows = (
-        await session.execute(
-            select(MARKET_OFFER)
-            .where(
-                MARKET_OFFER.c.catalog_product_id.in_(products),
-                MARKET_OFFER.c.supplier_id.in_(suppliers),
-            )
-            .order_by(MARKET_OFFER.c.price, MARKET_OFFER.c.offer_id)
-        )
-    ).all()
-    by_item: dict[tuple[UUID, UUID], list[Sequence[Any]]] = defaultdict(list)
-    for offer_row in rows:
-        key = (offer_row[2], offer_row[1])
-        if key in wanted:
-            by_item[key].append(offer_row)
-    return tuple(
+def _market_facts(
+    rows: Sequence[Sequence[Any]], offers: Sequence[Sequence[Any]]
+) -> MarketPageFacts:
+    """The market's rows with their offers and the counts the page view takes per row."""
+    by_product: dict[tuple[UUID, UUID], list[Sequence[Any]]] = defaultdict(list)
+    for offer in offers:
+        by_product[offer[2], offer[1]].append(offer)
+    found = [_market_row(row) for row in rows]
+    suppliers: dict[str, set[UUID]] = defaultdict(set)
+    for item in found:
+        suppliers[item.key].add(item.supplier.id)
+    items = tuple(
         replace(
             item,
+            offers_count=len(by_product.get((item.catalog_product_id, item.supplier.id), ())),
+            supplier_count=len(suppliers[item.key]),
             offers=_chosen_offers(
-                item, by_item.get((item.catalog_product_id, item.supplier.id), ())
+                item, by_product.get((item.catalog_product_id, item.supplier.id), ())
             ),
         )
-        for item in items
+        for item in found
     )
+    return MarketPageFacts(items, None, _market_totals(items), _market_facets(items))
 
 
 def _market_row(row: Sequence[Any]) -> MarketRowFacts:
@@ -246,9 +226,3 @@ def _market_facets(items: Sequence[MarketRowFacts]) -> MarketFacets:
         min_price=min(prices) if prices else None,
         max_price=max(prices) if prices else None,
     )
-
-
-def _fingerprint(rows: object, changed: object, scope: object) -> str:
-    """One string that changes whenever the visible market state changes."""
-    moment = changed.isoformat() if isinstance(changed, datetime) else "-"
-    return f"{rows}:{moment}:{scope}"

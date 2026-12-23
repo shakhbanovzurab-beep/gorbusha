@@ -10,7 +10,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, DateTime, Index, Numeric, Text, UniqueConstraint, Uuid, func
+from sqlalchemy import CheckConstraint, DateTime, Numeric, Text, UniqueConstraint, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase, table_info
@@ -34,7 +34,6 @@ class ProviderPrice(ModelBase):
         CheckConstraint("length(provider) <= 32 AND length(model) <= 128", name="names_length"),
         # Одна цена на модель, единицу и момент; имя — по соглашению проекта.
         UniqueConstraint("provider", "model", "unit", "effective_from"),
-        Index("ix_provider_prices_lookup", "provider", "model", "unit", "effective_from"),
         {"info": table_info()},
     )
 

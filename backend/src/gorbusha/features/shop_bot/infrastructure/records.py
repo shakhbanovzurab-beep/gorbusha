@@ -136,7 +136,6 @@ class ShopCartItem(ModelBase):
         CheckConstraint("quantity BETWEEN 1 AND 9999", name="quantity_range"),
         CheckConstraint("price >= 0", name="price_not_negative"),
         CheckConstraint("length(currency) = 3", name="currency_length"),
-        Index("ix_shop_cart_items_cart", "cart_id"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)

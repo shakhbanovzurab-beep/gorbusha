@@ -2,6 +2,7 @@ import type { CatalogOffer } from "@/features/prices/domain/catalog";
 import { type ProductCategory, productCategoryOf } from "@/features/prices/domain/categories";
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
+import { isNotFound } from "@/lib/api/errors";
 import type { components } from "@/lib/api/generated/schema";
 
 import type { SupplierProfile, SupplierStatus } from "../domain/supplier";
@@ -16,6 +17,9 @@ type MarketSupplierOut = components["schemas"]["MarketSupplierOut"];
 // приходит фоном (ETag отвечает 304, если ничего не изменилось).
 let lastMarket: StoreProductRow[] | null = null;
 let pending: Promise<StoreProductRow[]> | null = null;
+// Номер начатого чтения и того, чей ответ хранится: опоздавший старый ответ не заменяет новый.
+let started = 0;
+let kept = 0;
 
 /** The market rows loaded last in this tab, or null before the first load. */
 export function cachedMarket(): StoreProductRow[] | null {
@@ -24,31 +28,50 @@ export function cachedMarket(): StoreProductRow[] | null {
 
 /** Starts loading the market in the background, once, so the catalogue opens with it ready. */
 export function prefetchMarket(): void {
-  if (lastMarket === null && pending === null) void listMarket().catch(() => undefined);
+  if (lastMarket === null) void listMarket().catch(() => undefined);
+}
+
+/**
+ * The market has changed: a request already on its way may have left before the change, so the next reader
+ * must not join it.
+ */
+export function marketChanged(): void {
+  pending = null;
 }
 
 /**
  * The whole market: one bulk request when the backend serves it, the page loop otherwise.
  * Concurrent callers share one request; the answer is kept for the next opening.
  */
-export async function listMarket(limit = 100, onPage?: (rows: StoreProductRow[]) => void): Promise<StoreProductRow[]> {
-  const request = pending ?? loadMarket(limit);
-  pending = request;
-  try {
-    const rows = await request;
-    lastMarket = rows;
-    onPage?.(rows);
-    return rows;
-  } finally {
-    if (pending === request) pending = null;
-  }
+export function listMarket(limit = 100): Promise<StoreProductRow[]> {
+  pending ??= startLoading(limit);
+  return pending;
+}
+
+function startLoading(limit: number): Promise<StoreProductRow[]> {
+  started += 1;
+  const run = started;
+  const request = loadMarket(limit)
+    .then((rows) => {
+      if (run > kept) {
+        kept = run;
+        lastMarket = rows;
+      }
+      return rows;
+    })
+    .finally(() => {
+      if (pending === request) pending = null;
+    });
+  return request;
 }
 
 async function loadMarket(limit: number): Promise<StoreProductRow[]> {
   try {
     const bulk = await dataOf(apiClient.GET("/api/v2/catalog/market/bulk", { headers: { "X-Portal-Role": "store" } }));
     return bulk.items.flatMap(rowsOf);
-  } catch {
+  } catch (error) {
+    // Постраничный обход — только для бэкенда без снимка: на перегрузке он превратил бы один запрос в сотню.
+    if (!isNotFound(error)) throw error;
     return listMarketPages(limit);
   }
 }

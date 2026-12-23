@@ -33,13 +33,32 @@ class MarketStock(Protocol):
     """Reads a supplier's listings and holds or releases their stock."""
 
     async def quotes(
-        self, supplier_org_id: UUID, product_ids: Sequence[UUID]
+        self,
+        supplier_org_id: UUID,
+        product_ids: Sequence[UUID],
+        *,
+        session: AsyncSession | None = None,
     ) -> Mapping[UUID, MarketQuote]:
-        """The listings of these products at this supplier; missing ids are absent."""
+        """The listings of these products at this supplier; missing ids are absent.
+
+        With `session` the listings stay locked until the caller's transaction ends: the price
+        and the stock it was quoted are the ones it reserves. A caller that quotes several
+        suppliers goes through them in the order of their ids, or two orders deadlock.
+        """
         ...
 
-    async def reserve(self, supplier_org_id: UUID, lines: Mapping[UUID, int]) -> None:
-        """Hold stock for the sent order; a listing without enough stock refuses."""
+    async def reserve(
+        self,
+        supplier_org_id: UUID,
+        lines: Mapping[UUID, int],
+        *,
+        session: AsyncSession | None = None,
+    ) -> None:
+        """Hold stock for the sent order; a listing without enough stock refuses.
+
+        With `session` the hold joins the caller's transaction, so stock is never held for an
+        order that was not written.
+        """
         ...
 
     async def release(
@@ -63,7 +82,11 @@ class MarketStock(Protocol):
         *,
         session: AsyncSession | None = None,
     ) -> None:
-        """Turn a held reservation into a stock decrement on delivery, optionally in `session`."""
+        """Turn a held reservation into a stock decrement on delivery, optionally in `session`.
+
+        The units leave the supplier's offers too: a listing's stock is their sum, and the next
+        rebuild would otherwise put the delivered units back on sale.
+        """
         ...
 
 

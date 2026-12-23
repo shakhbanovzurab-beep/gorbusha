@@ -4,6 +4,8 @@ import uuid
 from typing import Any
 from uuid import UUID
 
+from redis.asyncio import Redis
+
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.ports.directory import PortDirectory
@@ -21,7 +23,7 @@ from gorbusha.features.workspaces.contracts import (
     Viewer,
 )
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
-from tests.features.api_access.test_telegram import TOKEN, Bot, box
+from tests.features.api_access.test_telegram import TOKEN, Bot, box, inbox
 from tests.features.catalog.test_market import row, seed_supplier
 from tests.harness.connections import fetch_value
 from tests.harness.database_access import DatabaseAccess
@@ -33,7 +35,7 @@ def access(org: uuid.UUID, user: uuid.UUID) -> ApiAccess:
 
 
 async def test_a_group_update_and_a_removed_member_get_no_staff_reply(
-    db: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis
 ) -> None:
     supplier = await seed_supplier(db, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
     owner = await fetch_value(
@@ -56,7 +58,7 @@ async def test_a_group_update_and_a_removed_member_get_no_staff_reply(
     service = Telegram(
         TelegramParts(
             db.transactions, bot, box(), TelegramCommands(ports),
-            "https://gorbusha.example", ports,
+            "https://gorbusha.example", ports, inbox(db, valkey),
         )
     )  # fmt: skip
     await service.connect(

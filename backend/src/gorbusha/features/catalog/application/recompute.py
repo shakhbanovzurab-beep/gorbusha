@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.catalog.application.importer import recompute_listings
+from gorbusha.features.catalog.application.listing_rebuild import lock_catalogue, recompute_listings
 from gorbusha.features.catalog.application.tasks import RecomputePayload
 from gorbusha.features.catalog.infrastructure.records import CatalogProduct, ProductOffer
 
@@ -34,6 +34,7 @@ class RecomputeListings:
         for start in range(0, len(ids), BATCH):
             batch = set(ids[start : start + BATCH])
             async with self.transactions.begin(TenancyScope(org_id=org_id)) as session:
+                await lock_catalogue(session, org_id)
                 await recompute_listings(session, org_id, batch, datetime.now(UTC), self.outbox)
 
 
@@ -54,9 +55,10 @@ def _scope_statement(org_id: UUID, scope: str, target: str | None) -> Select[UUI
             CatalogProduct.org_id == org_id, CatalogProduct.category == target
         )
     if scope == "product" and target:
-        return select(CatalogProduct.id).where(
-            CatalogProduct.org_id == org_id, CatalogProduct.key == target
-        )
+        # Событие называет товар идентификатором; ключ — в задачах, поставленных до него.
+        product = _uuid(target)
+        named = CatalogProduct.key == target if product is None else CatalogProduct.id == product
+        return select(CatalogProduct.id).where(CatalogProduct.org_id == org_id, named)
     if scope == "vendor" and target:
         vendor = _uuid(target)
         return (

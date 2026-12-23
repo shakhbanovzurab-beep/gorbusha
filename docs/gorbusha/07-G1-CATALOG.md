@@ -74,9 +74,10 @@ All account tables use `AccountAccessPolicy` and row-level security on `org_id` 
    `POST /v1/catalog/query` runs one `SELECT`/`WITH` over the catalogue tables: the `products` view and the
    vendors, price lists, imports, products, aliases, offers, markup and listing tables, plus saved views,
    export jobs, automation settings/history and the catalogue-health projection. Joins, CTEs and
-   aggregates work; writes, DDL, comments, system schemas and scope-changing functions are refused. The
+   aggregates work; writes, DDL, comments, system schemas and functions outside a closed list are refused
+   ([ADR 0116](../adr/0116-sql-console-closed-function-list.md)). The
    statement runs in a read-only transaction, row-level security supplies the account predicate, the plan is
-   checked for foreign relations, and the result is capped at 1 000 rows. A refusal is a readable 200 `error`,
+   checked for foreign relations, and the result is capped at 1 000 rows and 4 MB. A refusal is a readable 200 `error`,
    not a 500. Saved views are personal
    `catalog_views` rows with CRUD and account-data export/erasure. Server-side exports (CSV/XLSX/MD/PDF) and
    their storage jobs are in G1.6c. The member's saved views are also covered by the deletion registry.

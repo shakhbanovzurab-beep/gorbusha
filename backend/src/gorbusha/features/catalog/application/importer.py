@@ -6,14 +6,14 @@ existing offers without inventing a price. The workbook is read outside a transa
 the write is one transaction, so a failed run leaves the previous catalogue untouched.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, insert, select, text
+from sqlalchemy import delete, insert, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,38 +23,20 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.errors import ObjectNotFoundError
 from gorbusha.core.storage.port import ObjectStorage
+from gorbusha.features.catalog.application.listing_rebuild import lock_catalogue, recompute_listings
 from gorbusha.features.catalog.application.price_intake_adapter import parse_price_list_intake
 from gorbusha.features.catalog.application.product_matching import ResolvedRow, resolve_rows
-from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
+from gorbusha.features.catalog.contracts.events import PriceListUpdated
 from gorbusha.features.catalog.contracts.price_lists import PriceListReader
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult, PriceListKind, RowError
-from gorbusha.features.catalog.domain.listings import ListingTerms, Offer, build_listing
-from gorbusha.features.catalog.domain.markup import (
-    MarkupKind,
-    MarkupOverride,
-    MarkupRule,
-    MarkupScope,
-    price_with_markup,
-    resolve_markup,
-)
-from gorbusha.features.catalog.domain.places import (
-    OfferPlace,
-    PlaceCategory,
-    PlaceKind,
-    place_key,
-)
+from gorbusha.features.catalog.domain.places import place_key
 from gorbusha.features.catalog.infrastructure.records import (
     CatalogAlias,
     CatalogProduct,
-    MarketListing,
     PriceList,
     PriceListImport,
     ProductOffer,
 )
-from gorbusha.features.catalog.infrastructure.records import (
-    MarkupOverride as MarkupOverrideRecord,
-)
-from gorbusha.features.catalog.infrastructure.records import MarkupRule as MarkupRuleRecord
 
 BATCH = 1000
 
@@ -75,35 +57,51 @@ class PriceListImporter:
         self._reader = reader
 
     async def run(self, org_id: UUID, price_list_id: UUID, file_key: str) -> None:
-        """Read the object, parse it and commit the result; a stale run does nothing."""
+        """Read the object, parse it and commit the result; a stale run and a repeated
+        delivery of a finished one do nothing."""
         async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             record = await session.get(PriceList, price_list_id)
-            if record is None or record.file_key != file_key:
+            if record is None or record.file_key != file_key or record.status == "ready":
                 return
             kind, filename = record.kind, record.file_name
         try:
             data = await self._bytes(file_key)
         except ObjectNotFoundError:
-            await self._fail(org_id, price_list_id, "file_missing")
+            await self._fail(org_id, price_list_id, "file_missing", file_key)
             return
         result = await parse_price_list_intake(self._reader, filename, data, PriceListKind(kind))
         try:
-            await self._write(org_id, price_list_id, result)
+            await self._write(org_id, price_list_id, result, file_key)
         except Exception:
-            await self._fail(org_id, price_list_id, "import_failed")
+            await self._fail(org_id, price_list_id, "import_failed", file_key)
             raise
+
+    async def abandon(self, org_id: UUID, price_list_id: UUID, file_key: str) -> None:
+        """Mark a list failed whose run is lost, unless it has finished since."""
+        await self._fail(org_id, price_list_id, "import_failed", file_key, only_running=True)
 
     async def _bytes(self, key: str) -> bytes:
         async with self._objects.open(key) as stream:
             chunks = [chunk async for chunk in stream.chunks(1024 * 1024)]
         return b"".join(chunks)
 
-    async def _fail(self, org_id: UUID, price_list_id: UUID, code: str) -> None:
-        """Mark the list and its run failed without touching the catalogue."""
+    async def _fail(
+        self,
+        org_id: UUID,
+        price_list_id: UUID,
+        code: str,
+        file_key: str,
+        *,
+        only_running: bool = False,
+    ) -> None:
+        """Mark the list and its run failed without touching the catalogue; the run of a
+        replaced file changes nothing."""
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             record = await session.get(PriceList, price_list_id, with_for_update=True)
-            if record is None:
+            if record is None or record.file_key != file_key:
+                return
+            if only_running and record.status != "processing":
                 return
             record.status = "failed"
             record.error_code = code
@@ -125,15 +123,16 @@ class PriceListImporter:
                 ),
             )
 
-    async def _write(self, org_id: UUID, price_list_id: UUID, result: ParseResult) -> None:
+    async def _write(
+        self, org_id: UUID, price_list_id: UUID, result: ParseResult, file_key: str | None = None
+    ) -> None:
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             # Один импорт на аккаунт: иначе два файла одновременно создают один и тот же продукт.
-            await session.execute(
-                text("SELECT pg_advisory_xact_lock(hashtext(:org))"), {"org": str(org_id)}
-            )
+            await lock_catalogue(session, org_id)
             record = await session.get(PriceList, price_list_id, with_for_update=True)
-            if record is None:
+            # Пока файл разбирали, его могли заменить: строки старого не ложатся поверх нового.
+            if record is None or file_key not in {None, record.file_key}:
                 return
             if result.fatal is not None:
                 record.status = "failed"
@@ -204,32 +203,12 @@ async def _replace(
     if not rows:
         return 0
     now = datetime.now(UTC)
-    resolved = await resolve_rows(session, org_id, rows)
+    resolved = await resolve_rows(session, org_id, record.vendor_id, rows)
     if not resolved:
         return 0
     fresh = [item.new_product for item in resolved if item.new_product is not None]
     await _insert_batches(session, CatalogProduct, fresh)
-    known_aliases = set(
-        await session.scalars(select(CatalogAlias.normalized).where(CatalogAlias.org_id == org_id))
-    )
-    aliases: list[dict[str, Any]] = []
-    for item in resolved:
-        if item.alias in known_aliases:
-            continue
-        known_aliases.add(item.alias)
-        aliases.append(
-            {
-                "id": new_id(),
-                "org_id": org_id,
-                "product_id": item.product_id,
-                "name": item.row.name,
-                "normalized": item.alias,
-                "method": item.method,
-                "confidence": item.confidence,
-                "created_at": now,
-            }
-        )
-    await _insert_batches(session, CatalogAlias, aliases)
+    await _store_aliases(session, org_id, resolved, now)
     old_products = set(
         await session.scalars(
             select(ProductOffer.product_id).where(
@@ -269,33 +248,52 @@ async def _replace(
     rows_to_insert = list(offers.values())
     await _insert_batches(session, ProductOffer, rows_to_insert)
     products = {item.product_id for item in resolved}
-    await _recompute(session, org_id, products | old_products, now, outbox)
+    await recompute_listings(session, org_id, products | old_products, now, outbox)
     return len(rows_to_insert)
 
 
-async def _store_aliases(session: AsyncSession, org_id: UUID, resolved: list[ResolvedRow]) -> None:
-    """Keep one alias per new name, so the next import matches it exactly."""
-    known = set(
-        await session.scalars(select(CatalogAlias.normalized).where(CatalogAlias.org_id == org_id))
-    )
-    aliases: list[dict[str, Any]] = []
-    for item in resolved:
-        if item.alias in known:
-            continue
-        known.add(item.alias)
-        aliases.append(
-            {
-                "id": new_id(),
-                "org_id": org_id,
-                "product_id": item.product_id,
-                "name": item.row.name,
-                "normalized": item.alias,
-                "method": item.method,
-                "confidence": item.confidence,
-                "created_at": datetime.now(UTC),
-            }
+async def _store_aliases(
+    session: AsyncSession, org_id: UUID, resolved: list[ResolvedRow], now: datetime
+) -> None:
+    """Keep one alias per name, so the next import matches it exactly.
+
+    A name that used to mean another product now means this one: the old link would bring the
+    row back to the wrong product with every import.
+    """
+    known = {
+        name: product_id
+        for name, product_id in await session.execute(
+            select(CatalogAlias.normalized, CatalogAlias.product_id).where(
+                CatalogAlias.org_id == org_id
+            )
         )
-    await _insert_batches(session, CatalogAlias, aliases)
+    }
+    aliases: dict[str, dict[str, Any]] = {}
+    for item in resolved:
+        if item.alias in aliases or known.get(item.alias) == item.product_id:
+            continue
+        aliases[item.alias] = {
+            "id": new_id(),
+            "org_id": org_id,
+            "product_id": item.product_id,
+            "name": item.row.name,
+            "normalized": item.alias,
+            "method": item.method,
+            "confidence": item.confidence,
+            "created_at": now,
+        }
+    rows = list(aliases.values())
+    for start in range(0, len(rows), BATCH):
+        statement = pg_insert(CatalogAlias).values(rows[start : start + BATCH])
+        await session.execute(
+            statement.on_conflict_do_update(
+                index_elements=["org_id", "normalized"],
+                set_={
+                    name: statement.excluded[name]
+                    for name in ("product_id", "name", "method", "confidence", "created_at")
+                },
+            )
+        )
 
 
 def _new_offer(
@@ -364,7 +362,7 @@ async def _restock_offers(
         affected.add(item.product_id)
         changed += 1
     if affected:
-        await _recompute(session, org_id, affected, now, outbox)
+        await recompute_listings(session, org_id, affected, now, outbox)
     return changed
 
 
@@ -379,268 +377,15 @@ async def _restock(
     priced = tuple(row for row in rows if row.price is not None)
     unpriced = tuple(row for row in rows if row.price is None)
     resolved = [
-        *await resolve_rows(session, org_id, priced, create=True),
-        *await resolve_rows(session, org_id, unpriced, create=False),
+        *await resolve_rows(session, org_id, record.vendor_id, priced, create=True),
+        *await resolve_rows(session, org_id, record.vendor_id, unpriced, create=False),
     ]
     if not resolved:
         return 0
     fresh = [item.new_product for item in resolved if item.new_product is not None]
     await _insert_batches(session, CatalogProduct, fresh)
-    await _store_aliases(session, org_id, resolved)
+    await _store_aliases(session, org_id, resolved, datetime.now(UTC))
     return await _restock_offers(session, org_id, record, resolved, outbox)
-
-
-async def drop_orphan_products(session: AsyncSession, org_id: UUID, product_ids: set[UUID]) -> None:
-    """Delete the products that no offer mentions any more."""
-    if not product_ids:
-        return
-    still = set(
-        await session.scalars(
-            select(ProductOffer.product_id).where(
-                ProductOffer.org_id == org_id,
-                ProductOffer.product_id.in_(product_ids),
-            )
-        )
-    )
-    orphans = product_ids - still
-    if orphans:
-        await session.execute(
-            delete(CatalogProduct).where(
-                CatalogProduct.org_id == org_id, CatalogProduct.id.in_(orphans)
-            )
-        )
-
-
-async def recompute_listings(
-    session: AsyncSession,
-    org_id: UUID,
-    product_ids: set[UUID],
-    now: datetime | None = None,
-    outbox: EventOutbox | None = None,
-) -> None:
-    """Rebuild the listings of these products in the caller's transaction."""
-    await _recompute(session, org_id, product_ids, now or datetime.now(UTC), outbox)
-
-
-async def _recompute(
-    session: AsyncSession,
-    org_id: UUID,
-    product_ids: set[UUID],
-    now: datetime,
-    outbox: EventOutbox | None,
-) -> None:
-    """Rebuild the market listing of every affected product."""
-    if not product_ids:
-        return
-    offers = list(
-        await session.scalars(
-            select(ProductOffer).where(
-                ProductOffer.org_id == org_id, ProductOffer.product_id.in_(product_ids)
-            )
-        )
-    )
-    products = {
-        product.id: product
-        for product in await session.scalars(
-            select(CatalogProduct).where(
-                CatalogProduct.org_id == org_id, CatalogProduct.id.in_(product_ids)
-            )
-        )
-    }
-    rules, overrides = await _markup(session, org_id)
-    for offer in offers:
-        product = products.get(offer.product_id)
-        if product is None:
-            continue
-        offer.sale_price = price_with_markup(
-            offer.price,
-            resolve_markup(
-                product.key,
-                product.category,
-                offer.vendor_id,
-                rules,
-                overrides.get(product.id),
-            ),
-        )
-    grouped: dict[UUID, list[ProductOffer]] = {}
-    for offer in offers:
-        grouped.setdefault(offer.product_id, []).append(offer)
-    existing = {
-        row.product_id: row
-        for row in await session.scalars(
-            select(MarketListing).where(
-                MarketListing.org_id == org_id, MarketListing.product_id.in_(product_ids)
-            )
-        )
-    }
-    listings, without = _listing_rows(
-        ListingInput(org_id, product_ids, grouped, products, rules, overrides, now)
-    )
-    await _write_listings(session, org_id, listings, without)
-    if outbox is not None:
-        events = []
-        for values in listings:
-            old = existing.get(values["product_id"])
-            if old is None:
-                continue
-            if (
-                old.purchase_price == values["purchase_price"]
-                and old.sale_price == values["sale_price"]
-            ):
-                continue
-            events.append(
-                PriceChanged(
-                    org_id=org_id,
-                    product_id=values["product_id"],
-                    old_purchase=old.purchase_price,
-                    old_sale=old.sale_price,
-                    new_purchase=values["purchase_price"],
-                    new_sale=values["sale_price"],
-                )
-            )
-        if events:
-            await outbox.add_all(session, events)
-
-
-@dataclass(frozen=True, slots=True)
-class ListingInput:
-    """What one recompute reads: the offers, products, markup and time."""
-
-    org_id: UUID
-    product_ids: set[UUID]
-    grouped: Mapping[UUID, list[ProductOffer]]
-    products: Mapping[UUID, CatalogProduct]
-    rules: tuple[MarkupRule, ...]
-    overrides: Mapping[UUID, MarkupOverride]
-    now: datetime
-
-
-def _listing_rows(data: ListingInput) -> tuple[list[dict[str, Any]], set[UUID]]:
-    listings: list[dict[str, Any]] = []
-    without: set[UUID] = set()
-    for product_id in data.product_ids:
-        rows = data.grouped.get(product_id, [])
-        product = data.products.get(product_id)
-        if not rows or product is None:
-            without.add(product_id)
-            continue
-        listing = build_listing(
-            product_id,
-            product.category,
-            tuple(_offer(item) for item in rows),
-            ListingTerms(
-                rules=data.rules,
-                override=data.overrides.get(product_id),
-                currency="RUB",
-                preferred_price_list_id=product.preferred_price_list_id,
-                preferred_place=product.preferred_place,
-            ),
-        )
-        if listing is None:
-            without.add(product_id)
-            continue
-        listings.append(
-            {
-                "id": new_id(),
-                "org_id": data.org_id,
-                "product_id": product_id,
-                "best_offer_id": listing.best_offer_id,
-                "name": product.name,
-                "brand": product.brand,
-                "purchase_price": listing.purchase_price,
-                "sale_price": listing.sale_price,
-                "stock": listing.stock,
-                "sku": listing.sku,
-                "category": listing.category,
-                "currency": listing.currency,
-                "updated_at": data.now,
-            }
-        )
-    return listings, without
-
-
-async def _write_listings(
-    session: AsyncSession,
-    org_id: UUID,
-    listings: Sequence[dict[str, Any]],
-    without: set[UUID],
-) -> None:
-    if listings:
-        statement = pg_insert(MarketListing).values(listings)
-        statement = statement.on_conflict_do_update(
-            index_elements=["org_id", "product_id"],
-            set_={
-                "best_offer_id": statement.excluded.best_offer_id,
-                "name": statement.excluded.name,
-                "brand": statement.excluded.brand,
-                "purchase_price": statement.excluded.purchase_price,
-                "sale_price": statement.excluded.sale_price,
-                "stock": statement.excluded.stock,
-                "sku": statement.excluded.sku,
-                "category": statement.excluded.category,
-                "currency": statement.excluded.currency,
-                "updated_at": statement.excluded.updated_at,
-            },
-        )
-        await session.execute(statement)
-    if without:
-        await session.execute(
-            delete(MarketListing).where(
-                MarketListing.org_id == org_id, MarketListing.product_id.in_(without)
-            )
-        )
-
-
-async def _markup(
-    session: AsyncSession, org_id: UUID
-) -> tuple[tuple[MarkupRule, ...], Mapping[UUID, MarkupOverride]]:
-    rules = tuple(
-        MarkupRule(
-            id=row.id,
-            scope=MarkupScope(row.scope),
-            target=row.target,
-            kind=MarkupKind(row.kind),
-            value=row.value,
-            active=row.active,
-            priority=row.priority,
-        )
-        for row in await session.scalars(
-            select(MarkupRuleRecord).where(MarkupRuleRecord.org_id == org_id)
-        )
-    )
-    overrides = {
-        row.product_id: MarkupOverride(MarkupKind(row.kind), row.value)
-        for row in await session.scalars(
-            select(MarkupOverrideRecord).where(MarkupOverrideRecord.org_id == org_id)
-        )
-    }
-    return rules, overrides
-
-
-def _offer(row: ProductOffer) -> Offer:
-    place = None
-    if row.place_kind == PlaceKind.COUNTRY.value and row.place_code:
-        place = OfferPlace(PlaceKind.COUNTRY, code=row.place_code)
-    elif row.place_kind == PlaceKind.CATEGORY.value and row.place_emoji:
-        try:
-            place = OfferPlace(
-                PlaceKind.CATEGORY,
-                category=PlaceCategory.OTHER,
-                emoji=row.place_emoji,
-            )
-        except ValueError:
-            place = None
-    return Offer(
-        id=row.id,
-        product_id=row.product_id,
-        vendor_id=row.vendor_id,
-        price_list_id=row.price_list_id,
-        price=row.price,
-        stock=row.stock,
-        sku=row.sku,
-        place=place,
-        uploaded_at=row.uploaded_at,
-    )
 
 
 async def _insert_batches(

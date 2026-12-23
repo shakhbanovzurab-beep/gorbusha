@@ -12,7 +12,7 @@ from typing import Any
 from uuid import UUID
 
 import structlog
-from sqlalchemy import select, text
+from sqlalchemy import text
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
@@ -20,7 +20,9 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.telegram_commands import TelegramCommands
 from gorbusha.features.api_access.application.telegram_dispatch import apply_update
-from gorbusha.features.api_access.application.telegram_menu import ensure_menu, set_menu
+from gorbusha.features.api_access.application.telegram_inbox import TelegramInbox
+from gorbusha.features.api_access.application.telegram_menu import set_menu
+from gorbusha.features.api_access.application.telegram_polling import poll_bots
 from gorbusha.features.api_access.application.telegram_updates import keyboard as _keyboard
 from gorbusha.features.api_access.channels.http.access import ApiAccess
 from gorbusha.features.api_access.domain.keys import TelegramMode, WebhookEvent
@@ -84,6 +86,7 @@ class TelegramParts:
     commands: TelegramCommands
     public_base: str
     ports: PortDirectory
+    inbox: TelegramInbox
 
 
 class Telegram:
@@ -100,6 +103,7 @@ class Telegram:
         self._commands = parts.commands
         self._base = parts.public_base.rstrip("/")
         self._ports = parts.ports
+        self._inbox = parts.inbox
         self._clock = clock
         self._menu_synced: set[UUID] = set()
 
@@ -151,6 +155,9 @@ class Telegram:
             row.chat_id = draft.chat_id.strip()
             row.events = [event.value for event in draft.events]
             row.mode = draft.mode.value
+            # Номера обновлений у каждого бота свои: чужой номер отрезал бы новые сообщения.
+            row.last_update_id = 0
+            row.last_update_at = None
             row.created_by = access.user_id
             row.updated_at = now
         self._menu_synced.add(access.account_id)
@@ -211,36 +218,8 @@ class Telegram:
         await apply_update(self, row, update)
 
     async def poll(self) -> int:
-        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
-            rows = list(
-                await session.scalars(
-                    select(TelegramConnectionRecord).where(
-                        TelegramConnectionRecord.status == "active"
-                    )
-                )
-            )
-        seen = 0
-        for row in rows:
-            cipher = row.token_ciphertext
-            token = None if cipher is None else self._secrets.decrypt(cipher)
-            if token is None:
-                continue
-            if row.account_id not in self._menu_synced:
-                kind = await self._kind(row.account_id)
-                if kind is not None and await ensure_menu(
-                    self._bot, token, self._ports, row.account_id, kind
-                ):
-                    self._menu_synced.add(row.account_id)
-            if row.mode != "polling":
-                continue
-            try:
-                updates = await self._bot.get_updates(token, int(row.last_update_id) + 1)
-            except TelegramRefusedError:
-                continue
-            for update in updates:
-                await apply_update(self, _row_dict(row), update)
-                seen += 1
-        return seen
+        """Ask Telegram for the updates of every bot connected without a webhook."""
+        return await poll_bots(self)
 
     async def send(
         self,
@@ -367,13 +346,6 @@ class Telegram:
         except TelegramRefusedError:
             return None
 
-    async def _remember(self, org_id: UUID, update_id: int) -> None:
-        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
-            record = await session.get(TelegramConnectionRecord, org_id)
-            if record is not None:
-                record.last_update_id = update_id
-                record.last_update_at = self._clock()
-
     async def _kind(self, account_id: UUID) -> AccountKind | None:
         """The account kind a command may act for; a frozen account gets none."""
         async with self._transactions.begin(
@@ -399,21 +371,6 @@ class Telegram:
 def _token_from_dict(row: dict[str, Any], secrets: SecretBox) -> str | None:
     cipher = row.get("token_ciphertext")
     return None if cipher is None else secrets.decrypt(cipher)
-
-
-def _row_dict(row: TelegramConnectionRecord) -> dict[str, Any]:
-    return {
-        "account_id": row.account_id,
-        "status": row.status,
-        "bot_username": row.bot_username,
-        "token_ciphertext": row.token_ciphertext,
-        "webhook_secret_ciphertext": row.webhook_secret_ciphertext,
-        "chat_id": row.chat_id,
-        "events": row.events,
-        "mode": row.mode,
-        "created_by": row.created_by,
-        "last_update_id": row.last_update_id,
-    }
 
 
 def _facts(row: TelegramConnectionRecord | None, account_id: UUID, base: str) -> TelegramFacts:

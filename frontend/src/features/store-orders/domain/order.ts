@@ -132,12 +132,21 @@ export function storeOrderSupplierLabel(order: StoreOrder) {
 
 export const isMixedOrder = (order: StoreOrder) => storeOrderSupplierNames(order).length > 1;
 
-export const matchesStoreOrderFilter = (order: StoreOrder, filter: StoreOrderFilter) => {
-  if (filter === "all") return true;
-  if (filter === "draft") return order.status === "draft";
-  if (filter === "active") return order.status === "sent" || order.status === "processing" || order.status === "packed";
-  if (filter === "shipped") return order.status === "shipped";
-  return order.status === "delivered" || order.status === "cancelled";
+type SentStatus = Exclude<StoreOrderStatus, "draft">;
+
+/** Стадии вкладки: список сужает сервер, счётчики вкладок — сумма этих стадий. Черновики живут отдельно. */
+export const FILTER_STATUSES: Record<Exclude<StoreOrderFilter, "draft">, readonly SentStatus[]> = {
+  all: [],
+  active: ["sent", "processing", "packed"],
+  shipped: ["shipped"],
+  done: ["delivered", "cancelled"],
+};
+
+/** Сколько записей во всей истории на этой вкладке. */
+export const filterCount = (counts: Record<SentStatus, number>, drafts: number, filter: StoreOrderFilter): number => {
+  if (filter === "draft") return drafts;
+  const chosen = filter === "all" ? Object.values(counts) : FILTER_STATUSES[filter].map((status) => counts[status]);
+  return chosen.reduce((sum, count) => sum + count, filter === "all" ? drafts : 0);
 };
 
 const orderSearchFields = (order: StoreOrder) => [
@@ -165,12 +174,3 @@ export function matchingStoreOrderItems(order: StoreOrder, items: StoreOrderItem
     .filter((item) => matchesSearch(needle, fields(item)))
     .toSorted((left, right) => searchScore(needle, fields(right)) - searchScore(needle, fields(left)));
 }
-
-export const storeOrderStats = (orders: StoreOrder[]) => ({
-  draft: orders.filter((order) => order.status === "draft").length,
-  active: orders.filter(
-    (order) => order.status === "sent" || order.status === "processing" || order.status === "packed",
-  ).length,
-  shipped: orders.filter((order) => order.status === "shipped").length,
-  done: orders.filter((order) => order.status === "delivered" || order.status === "cancelled").length,
-});

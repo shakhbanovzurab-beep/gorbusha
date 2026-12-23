@@ -12,7 +12,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.catalog_query import StockFilter
-from gorbusha.features.catalog.application.importer import recompute_listings
+from gorbusha.features.catalog.application.listing_rebuild import recompute_listings
 from gorbusha.features.catalog.application.market_query import MarketFilters, MarketSort
 from gorbusha.features.catalog.application.market_reads import MarketReads
 from gorbusha.features.catalog.channels.http.access import require_store

@@ -152,7 +152,9 @@ async def _list_orders(
     if kind is None:
         return ToolResult.failed(ToolErrorCode.NOT_FOUND)
     actor = ActorContext(org, user, kind)
-    found = await orders.views.list_orders(actor, status=arguments.status)
+    found = await orders.views.list_orders(
+        actor, status=arguments.status, limit=arguments.limit + 1
+    )
     shown = found[: arguments.limit]
     return ToolResult(
         FoundOrders(

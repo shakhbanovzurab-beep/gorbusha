@@ -23,6 +23,10 @@ x-logging: &logging
 x-service-defaults: &service-defaults
   restart: unless-stopped
   read_only: true
+  # Службы работают не от root и привилегий ядра не имеют; пустой набор не даёт получить их и при
+  # взломе процесса.
+  cap_drop:
+    - ALL
   security_opt:
     - no-new-privileges:true
   logging: *logging
@@ -62,6 +66,8 @@ x-backend: &backend
     resources:
       limits:
         memory: 384m
+        # Держит хост, если служба начнёт плодить процессы без конца; обычная с потоками — меньше ста.
+        pids: 512
 
 x-pgbouncer: &pgbouncer
   <<: *service-defaults
@@ -89,6 +95,7 @@ x-pgbouncer: &pgbouncer
     resources:
       limits:
         memory: 64m
+        pids: 512
 
 services:
   edge:
@@ -117,13 +124,16 @@ services:
     volumes:
       - ./tls/edge:/run/gorbusha-edge-tls:ro
       - ./acme:/var/www/acme:ro
+      # Тела запросов и ответы медленным клиентам: на диске, а не в tmpfs, которая входит в лимит
+      # памяти и под которой edge останавливали несколько недосланных тел.
+      - edge-buffers:/var/cache/nginx
     ports:
       - "80:8080"
       - "443:8443"
     ulimits:
       nofile:
-        soft: 8192
-        hard: 8192
+        soft: 32768
+        hard: 32768
     networks:
       plane:
         # Единственный адрес, которому бэкенд верит в X-Forwarded-For (TRUSTED_PROXY_ADDRESSES).
@@ -136,11 +146,20 @@ services:
     deploy:
       resources:
         limits:
-          memory: 128m
+          # 300 медленных клиентов каталога разом занимают около 190 МиБ (docs/runbooks/load-testing.md).
+          memory: 256m
+          pids: 512
 
+  # Прогон на перегрузку (docs/runbooks/load-testing.md) поднял процесс API до 424 МиБ: при 384 МиБ
+  # ядро убило бы его ровно в тот момент, когда он отвечает 503 и должен выстоять.
   api:
     <<: *backend
     command: ["api"]
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+          pids: 512
 
   ws:
     <<: *backend
@@ -172,6 +191,7 @@ services:
       resources:
         limits:
           memory: 512m
+          pids: 512
 
   scheduler:
     <<: *backend
@@ -202,6 +222,8 @@ services:
   valkey:
     <<: *service-defaults
     image: valkey/valkey:9.1.2-alpine
+    # Пользователь valkey образа: без него вход образа начинает работу от root ради chown.
+    user: "999:1000"
     command:
       - valkey-server
       - --appendonly
@@ -232,10 +254,13 @@ services:
       resources:
         limits:
           memory: 320m
+          pids: 512
 
   redis-cache:
     <<: *service-defaults
     image: valkey/valkey:9.1.2-alpine
+    # Пользователь valkey образа: без него вход образа начинает работу от root ради chown.
+    user: "999:1000"
     command:
       - valkey-server
       - --maxmemory
@@ -263,6 +288,7 @@ services:
       resources:
         limits:
           memory: 192m
+          pids: 512
 
   # Видеозвонки (meetings A15, ADR 0072 MR-D14): SFU LiveKit, его Redis и egress. Снаружи — только
   # порты медиа и только по IPv4, который LiveKit объявляет клиентам: ICE/TCP 7881, ICE/UDP 7882,
@@ -304,12 +330,15 @@ services:
       resources:
         limits:
           memory: 512m
+          pids: 512
           cpus: "1.0"
 
   # Redis LiveKit — координатор SFU и egress, отдельный от Valkey плоскости и эфемерный.
   livekit-redis:
     <<: *service-defaults
     image: valkey/valkey:9.1.2-alpine
+    # Пользователь valkey образа: без него вход образа начинает работу от root ради chown.
+    user: "999:1000"
     command:
       - valkey-server
       - --save
@@ -338,6 +367,7 @@ services:
       resources:
         limits:
           memory: 64m
+          pids: 512
           cpus: "0.25"
 
   # Egress — запись звонка в бакет (A7). Своя сеть плоскости: LiveKit и Redis — имена сервисов,
@@ -375,6 +405,7 @@ services:
       resources:
         limits:
           memory: 1g
+          pids: 2048
           cpus: "1.0"
 
   qdrant:
@@ -406,6 +437,7 @@ services:
       resources:
         limits:
           memory: 512m
+          pids: 512
 
 networks:
   plane:
@@ -416,6 +448,7 @@ networks:
           ip_range: 172.30.42.128/25
 
 volumes:
+  edge-buffers:
   valkey-data:
   qdrant-storage:
   qdrant-snapshots:

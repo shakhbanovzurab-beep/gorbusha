@@ -47,8 +47,19 @@ class OpenSales(Protocol):
         """One sale of the store, for an event payload."""
         ...
 
-    async def record(self, org_id: UUID, draft: SaleDraft, idempotency_key: str) -> OpenSale:
-        """Record one sale from the store's channel; a retry is the same sale."""
+    async def record(
+        self,
+        org_id: UUID,
+        draft: SaleDraft,
+        idempotency_key: str,
+        *,
+        session: AsyncSession | None = None,
+    ) -> OpenSale:
+        """Record one sale from the store's channel; a retry is the same sale.
+
+        With `session` the sale is written in the caller's transaction of the same store; a
+        refused draft raises before anything is written.
+        """
         ...
 
 

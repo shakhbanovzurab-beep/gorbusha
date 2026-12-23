@@ -75,5 +75,8 @@ async def test_a_connection_lost_during_the_read_is_logged_once_and_reported(
         await proxy.stop()
 
     assert (first, second) == (True, False)
-    [line] = [line for line in logs.lines() if line["message"] == "База не ответила замеру outbox"]
-    assert line["level"] == "warning"
+    [line] = [line for line in logs.lines() if line["level"] == "warning"]
+    assert (line["message"], line["reason"]) == (
+        "База не выполнила транзакцию",
+        "connection_lost",
+    )

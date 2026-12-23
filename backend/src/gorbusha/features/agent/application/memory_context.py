@@ -22,6 +22,7 @@ from redis.exceptions import RedisError
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.db.errors import DatabaseUnavailableError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.turn_task import TurnPayload
 from gorbusha.features.agent.contracts.memory import (
@@ -112,7 +113,7 @@ class MemoryContext:
                     facts += await task
             except TimeoutError:
                 task.cancel()
-            except (SQLAlchemyError, RedisError, OSError) as error:
+            except (SQLAlchemyError, DatabaseUnavailableError, RedisError, OSError) as error:
                 log.warning("Вспоминание для хода не удалось", error=type(error).__name__)
         token = boundary(secrets.token_bytes(BOUNDARY_BYTES))
         return memory_block(facts, (RECALLED, MEMORY_LINE), lambda _: token)

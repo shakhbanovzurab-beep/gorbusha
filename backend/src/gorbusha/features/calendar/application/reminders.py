@@ -14,7 +14,7 @@ from http import HTTPStatus
 from typing import Final
 from uuid import UUID
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import or_, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 
 from gorbusha.core.db.transactions import Transactions
@@ -60,7 +60,7 @@ class CalendarReminders:
         """One pass over; how many deliveries it wrote."""
         now = self._clock()
         written = 0
-        after: UUID | None = None
+        after: tuple[UUID, int] | None = None
         while True:
             rows = await self._page(now, after)
             if not rows:
@@ -68,20 +68,31 @@ class CalendarReminders:
             written += await self._write(rows, now)
             if len(rows) < PAGE:
                 return written
-            after = rows[-1][0].event_id
+            last = rows[-1][0]
+            after = (last.event_id, last.minutes_before)
 
     async def _page(
-        self, now: datetime, after: UUID | None
+        self, now: datetime, after: tuple[UUID, int] | None
     ) -> list[tuple[EventReminder, Event, Recurrence | None, str | None]]:
         query = (
             select(EventReminder, Event, Recurrence, Calendar.timezone)
             .join(Event, Event.id == EventReminder.event_id)
             .join(Calendar, Calendar.id == Event.calendar_id)
             .outerjoin(Recurrence, Recurrence.event_id == EventReminder.event_id)
-            .where(or_(Recurrence.event_id.is_not(None), Event.starts_at < now + MAX_AHEAD))
+            # Прошедшее событие напомнить уже не может: без нижней границы минутный обход
+            # перечитывал бы все напоминания за всю историю.
+            .where(
+                or_(
+                    Recurrence.event_id.is_not(None),
+                    Event.starts_at.between(now - GRACE, now + MAX_AHEAD),
+                )
+            )
         )
         if after is not None:
-            query = query.where(EventReminder.event_id > after)
+            # Граница страницы может пройти между двумя напоминаниями одного события.
+            query = query.where(
+                tuple_(EventReminder.event_id, EventReminder.minutes_before) > after
+            )
         async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             return list(
                 await session.execute(

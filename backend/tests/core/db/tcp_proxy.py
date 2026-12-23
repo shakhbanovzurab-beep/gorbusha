@@ -1,4 +1,4 @@
-"""A TCP proxy in front of's PgBouncer for the database tests.
+"""A TCP proxy in front of PgBouncer for the database tests.
 
 It counts request turns — a burst of bytes from the client after the server spoke — which
 is the number of round trips the client waited for. Without an upstream it accepts and
@@ -41,6 +41,8 @@ class CountingProxy:
         self._client_spoke_last = False
         self._server: asyncio.Server | None = None
         self._pipes: set[asyncio.Task[None]] = set()
+        self._passing = asyncio.Event()
+        self._passing.set()
 
     async def start(self) -> int:
         """Listen on a free loopback port and return it."""
@@ -63,6 +65,14 @@ class CountingProxy:
         for task in self._pipes:
             task.cancel()
         await asyncio.gather(*self._pipes, return_exceptions=True)
+
+    def silence(self) -> None:
+        """Keep every connection open and pass nothing more, as a lost network path does."""
+        self._passing.clear()
+
+    def resume(self) -> None:
+        """Pass bytes again."""
+        self._passing.set()
 
     def reset(self) -> None:
         """Start counting from zero; the next client message opens a new turn."""
@@ -90,13 +100,16 @@ class CountingProxy:
     def _server_sent(self) -> None:
         self._client_spoke_last = False
 
-    @staticmethod
     async def _pipe(
-        reader: asyncio.StreamReader, writer: asyncio.StreamWriter, on_data: Callable[[], None]
+        self,
+        reader: asyncio.StreamReader,
+        writer: asyncio.StreamWriter,
+        on_data: Callable[[], None],
     ) -> None:
         try:
             while data := await reader.read(CHUNK_BYTES):
                 on_data()
+                await self._passing.wait()
                 writer.write(data)
                 await writer.drain()
         except ConnectionError:

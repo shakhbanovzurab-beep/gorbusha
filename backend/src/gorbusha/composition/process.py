@@ -40,7 +40,7 @@ from gorbusha.core.features import FeatureModule
 from gorbusha.core.health.probes import DependencyProbe
 from gorbusha.core.health.readiness import Readiness
 from gorbusha.core.observability.debug_switches import following_debug_switches
-from gorbusha.core.runtime.heap import freeze_startup_heap
+from gorbusha.core.runtime.heap import freeze_startup_heap, space_out_collections
 from gorbusha.core.runtime.servers import HttpServer, server_config
 from gorbusha.core.runtime.signals import stop_on_signals
 from gorbusha.core.web.ops import build_ops_app
@@ -62,6 +62,7 @@ async def run_process(
     features: Sequence[FeatureModule] = FEATURES,
 ) -> int:
     """Run one long-running role until a stop signal; return the exit code."""
+    space_out_collections()
     settings = load_process_settings(environ, role, features)
     if settings is None:
         return EXIT_FAILED

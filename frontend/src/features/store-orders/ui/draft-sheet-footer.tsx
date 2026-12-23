@@ -12,7 +12,7 @@ import { ApiError } from "@/lib/api/errors";
 import { pluralizeRu } from "@/lib/plural";
 
 import { type StoreOrder, storeOrderTotal, storeOrderUnits } from "../domain/order";
-import { useStoreOrdersStore } from "../model/store";
+import { useStoreDraftsStore } from "../model/store";
 
 /** The draft's live totals and the actions that finish or clear it. */
 export function DraftSheetFooter({
@@ -24,8 +24,8 @@ export function DraftSheetFooter({
   supplierNames: string[];
   onClose: () => void;
 }) {
-  const sendDraft = useStoreOrdersStore((state) => state.sendDraft);
-  const removeItems = useStoreOrdersStore((state) => state.removeItems);
+  const sendDraft = useStoreDraftsStore((state) => state.sendDraft);
+  const removeItems = useStoreDraftsStore((state) => state.removeItems);
   const [clearing, setClearing] = useState(false);
 
   const send = () => {

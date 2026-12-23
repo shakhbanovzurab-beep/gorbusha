@@ -1,6 +1,7 @@
 # ADR 0065 — Freeze the startup heap for the garbage collector
 
 - **Status:** proposed on 2026-10-23 by the agent building tasks' step 4, under the owner's instruction of 2026-10-22 to carry the tasks slice through on its own and decide unusual points by industry practice; for the owner's review. Applies nfr-7 and §14's performance rule; changes no contract.
+- **Amended by** [ADR 0115](0115-every-wait-and-buffer-is-bounded.md) (2026-12-23): the first threshold is raised after the freeze, and heavy libraries load on first use.
 - **Packages:** `composition` (every long-running role), `core.runtime`.
 - **Context documents:** target architecture nfr-7, §3 (the design point), §16.3; [tasks plan](../plan/slices/tasks.md) §3.14, step 4.
 

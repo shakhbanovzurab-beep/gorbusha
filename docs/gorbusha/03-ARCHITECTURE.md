@@ -334,8 +334,8 @@ Each slice has: **scope**, **owns** (tables), **routes**, **depends on** (contra
   `/v1/catalog/query`,
   `/v1/catalog/exports*`, `/v1/catalog/automation*`.
 - **Depends on:** accounts (owner), files (uploaded objects), billing (limits), core tasks/events.
-- **Emits:** `catalog.price_list.updated`, `catalog.price_changed`, `catalog.stock_changed`,
-  `catalog.listing.updated`.
+- **Emits:** `catalog.price_list.updated`, `catalog.price.changed`, `catalog.stock.changed`,
+  `catalog.markup.changed` (its own consumer rebuilds the listings, [ADR 0114](../adr/0114-trade-integrity.md)).
 - **Permissions:** `prices` for supplier; `cabinet`/`prices` for store reads.
 - **Leo tools:** search products/offers, explain price, apply markup (write), list price lists.
 
@@ -713,6 +713,8 @@ frontend docs currently say `X-Gorbusha-*`; the target renames them because ther
 3. Worker downloads the object, chooses the parser strategy by kind, parses rows with `python-calamine`
    (xlsx/xls) or the CSV reader, normalizes, validates, upserts products/offers, recomputes listings, writes
    stats/errors, marks `ready|failed`.
+   The write takes the supplier's catalogue lock ([ADR 0114](../adr/0114-trade-integrity.md)); a run whose
+   file was replaced meanwhile writes nothing, and `catalog.recover_jobs` finds a lost task.
 4. Outbox events `catalog.price_list.updated` and per-changed-product events; analytics projection.
 5. The API list endpoint shows status and counts; the catalogue reads the new offers.
 
@@ -872,8 +874,9 @@ standby + PITR, managed Valkey replica, bucket versioning/lifecycle, LiveKit res
 - **Files:** presigned URLs short-lived, content-type/length pinned; downloads through the edge with
   `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox`; no executable previews.
 - **SQL console:** read-only transaction over an allowlist of catalogue tables (the `products` view is
-  `security_invoker`), writes/DDL/comments/system schemas and scope-changing functions refused, plan checked for
-  foreign relations, max rows, statement timeout; row-level security supplies the account predicate.
+  `security_invoker`), writes/DDL/comments/system schemas, escape strings and every function outside a closed
+  list refused ([ADR 0116](../adr/0116-sql-console-closed-function-list.md)), plan checked for foreign
+  relations, max rows, 4 MB per answer, statement timeout; row-level security supplies the account predicate.
 - **PII:** no personal data in logs/metrics/traces; account ids only; email HMAC outside the home; export and
   deletion registry; retention by table.
 - **Cross-border:** AI calls only with the person's consent; the decision and consent are recorded; no

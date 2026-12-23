@@ -164,16 +164,15 @@ CATEGORY: Final = ToolSpec(
     name="inventory.edit_category",
     toolset=TOOLSET,
     description=(
-        "Create, rename, reparent, move, set markup or set stock for one of a store's "
-        "product categories. create adds a category (an existing name is returned, no "
-        "duplicate); an empty parent puts it at the top level, and any number of top-level "
-        "categories is allowed. reparent moves a category and keeps its subcategories, "
-        "including back to the top level with an empty parent. rename changes a category "
-        "and every good filed into it. move moves every good from the category to "
-        "destination, or to uncategorized when destination is empty. markup sets every "
-        "good's retail price from its purchase price; stock sets every good's units on "
-        "hand. Call it again for another category; there is no call limit. Changes can be "
-        "undone, so Leo makes them itself in a clean run."
+        "Change one of the store's product categories. create adds a category (an existing "
+        "name is returned, no duplicate); an empty parent puts it at the top level, and any"
+        " number of top-level categories is allowed. reparent moves a category and keeps "
+        "its subcategories, including back to the top level with an empty parent. rename "
+        "changes a category and every good filed into it. move moves every good from the "
+        "category to destination. markup sets every good's retail price from its purchase "
+        "price; stock sets every good's units on hand. Call it again for another category; "
+        "there is no call limit. Changes can be undone, so Leo makes them itself in a clean"
+        " run."
     ),
     input=CategoryArgs,
     output=CategoryChanged,

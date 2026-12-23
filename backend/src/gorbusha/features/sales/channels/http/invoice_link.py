@@ -1,6 +1,5 @@
 """`POST /v1/sales/{sale_id}/invoice/link`: the sale invoice as a three-day shareable link."""
 
-import asyncio
 from datetime import datetime
 from typing import Annotated
 from uuid import UUID
@@ -9,7 +8,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 from gorbusha.core.db.transactions import Transactions
-from gorbusha.core.pdf.invoice_pdf import build_invoice_pdf
+from gorbusha.core.pdf.rendering import render_invoice
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.invoices.contracts import INVOICE_LINKS, InvoiceSubject, SharedInvoice
 from gorbusha.features.sales.application.invoice import sale_invoice_document
@@ -43,7 +42,7 @@ def add_invoice_link_route(
     ) -> InvoiceLinkOut:
         """Publish the sale invoice PDF behind a link that lives three days."""
         document = await sale_invoice_document(transactions, ports, access.account_id, sale_id)
-        data = await asyncio.to_thread(build_invoice_pdf, document)
+        data = await render_invoice(document)
         published = await ports.get(INVOICE_LINKS).publish(
             SharedInvoice(
                 org_id=access.account_id,

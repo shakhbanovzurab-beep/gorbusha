@@ -116,6 +116,17 @@ async def load_price_list_detail(
         return PriceListDetail(facts_of(record), products)
 
 
+async def is_imported(transactions: Transactions, org_id: UUID, price_list_id: UUID) -> bool:
+    """Whether the list's current file is already in the assortment."""
+    async with transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
+        status = await session.scalar(
+            select(StorePriceList.status).where(
+                StorePriceList.org_id == org_id, StorePriceList.id == price_list_id
+            )
+        )
+    return status == "ready"
+
+
 async def mark_price_list_failed(
     transactions: Transactions,
     org_id: UUID,
@@ -123,11 +134,14 @@ async def mark_price_list_failed(
     file_key: str,
     error_code: str,
 ) -> None:
-    """Mark the current file failed; a stale run never marks a replaced file failed."""
+    """Mark the current file failed; a stale run never marks a replaced file, or one
+    that another run has imported, failed."""
     now = datetime.now(UTC)
     async with transactions.begin(TenancyScope(org_id=org_id)) as session:
         record = await session.get(StorePriceList, price_list_id, with_for_update=True)
         if record is None or record.org_id != org_id or record.file_key != file_key:
+            return
+        if record.status == "ready":
             return
         record.status = "failed"
         record.error_code = error_code

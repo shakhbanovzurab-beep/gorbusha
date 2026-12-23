@@ -13,7 +13,7 @@ from prometheus_client import CollectorRegistry
 from sqlalchemy.ext.asyncio import AsyncSession
 from websockets.typing import Origin
 
-from gorbusha.core.ai.adapters.gemini_live import GeminiLive, gemini_client
+from gorbusha.core.ai.adapters.gemini_live import GeminiLive
 from gorbusha.core.ai.calls import ModelRef, Provider
 from gorbusha.core.kv.locks import DistributedLocks
 from gorbusha.core.kv.metrics import KeyValueMetrics
@@ -109,7 +109,7 @@ async def voice_bench(
     locks = DistributedLocks(turn_bench.valkey, KeyValueMetrics(registry))
     async with live_server(budget_question()) as gemini:
         base_url = gemini.url.replace("wss://", "https://")
-        live = GeminiLive(gemini_client("probe-key", base_url, tls=client_tls()))
+        live = GeminiLive("probe-key", base_url, tls=client_tls())
         ai = ai_bench(transactions, doubles=Doubles(gemini=live, valkey=turn_bench.valkey))
         parts = VoiceParts(transactions, ports, locks, ai.providers, VOICE, VoiceMetrics(registry))
         gateway = SocketGateway(frozenset({str(CABINET)}), 4, SocketMetrics(registry))

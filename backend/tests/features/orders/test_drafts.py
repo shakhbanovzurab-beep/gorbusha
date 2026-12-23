@@ -1,5 +1,6 @@
 """A store's draft through the application service (G2.2)."""
 
+import asyncio
 import uuid
 from decimal import Decimal
 
@@ -247,3 +248,16 @@ async def test_a_supplier_is_refused_by_the_draft_gate(
         )
 
     assert raised.value.code == "store_only"
+
+
+async def test_two_tabs_opening_a_draft_at_once_get_the_same_one(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    store, user, *_ = await seed(db)
+    drafts = draft_service(db)
+
+    opened = await asyncio.gather(*(drafts.create(store, user) for _ in range(6)))
+
+    assert len({draft.id for draft in opened}) == 1
+    assert len(await drafts.list(store)) == 1

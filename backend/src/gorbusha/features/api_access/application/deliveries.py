@@ -95,12 +95,12 @@ class WebhookDeliveries:
         return len(rows)
 
     async def deliver(self, account_id: UUID, delivery_id: UUID) -> None:
-        """One attempt; a repeat of a delivered row changes nothing."""
+        """One attempt; a repeat for a row that is already settled changes nothing."""
         async with self._transactions.begin(
             TenancyScope(org_id=account_id), read_only=True
         ) as session:
             delivery = await session.get(WebhookDeliveryRecord, delivery_id)
-            if delivery is None or delivery.status == "delivered":
+            if delivery is None or delivery.status != "pending":
                 return
             endpoint = await session.get(WebhookEndpointRecord, delivery.endpoint_id)
         if endpoint is None:

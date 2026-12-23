@@ -3,6 +3,7 @@
 import uuid
 
 import httpx
+from redis.asyncio import Redis
 
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.telegram import (
@@ -16,14 +17,14 @@ from gorbusha.features.api_access.infrastructure.telegram import TelegramHttp
 from gorbusha.features.shop_bot.contracts.bot import BotTarget
 from gorbusha.features.workspaces.contracts import PUBLIC_ACCOUNT_READER
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
-from tests.features.api_access.test_telegram import TOKEN, Bot, access, box
+from tests.features.api_access.test_telegram import TOKEN, Bot, access, box, inbox
 from tests.features.catalog.test_market import row, seed_supplier
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
 
 async def test_the_connected_bot_sends_and_downloads_documents(
-    db: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis
 ) -> None:
     del run_slot
     supplier = await seed_supplier(db, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
@@ -39,6 +40,7 @@ async def test_the_connected_bot_sends_and_downloads_documents(
             TelegramCommands(ports),
             "https://gorbusha.example",
             ports,
+            inbox(db, valkey),
         )
     )
     await service.connect(

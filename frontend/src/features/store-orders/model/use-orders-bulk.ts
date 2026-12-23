@@ -6,23 +6,32 @@ import { toast } from "sonner";
 
 import { useRowSelection } from "@/hooks/use-row-selection";
 
-import type { StoreOrder, StoreOrderStatus } from "../domain/order";
-import { useStoreOrdersStore } from "./store";
+import type { StoreOrder } from "../domain/order";
+import { movePurchases, removePurchases, type SentStatus, useRefreshPurchases } from "./orders";
+import { useStoreDraftsStore } from "./store";
 
 /** Selection, bulk status, bulk delete and single delete of the screen's purchase orders. */
 export function useStoreOrdersBulk(visible: StoreOrder[], onRemoved: (id: string) => void) {
-  const remove = useStoreOrdersStore((state) => state.remove);
-  const removeMany = useStoreOrdersStore((state) => state.removeMany);
-  const bulkTransition = useStoreOrdersStore((state) => state.bulkTransition);
+  const removeDrafts = useStoreDraftsStore((state) => state.removeDrafts);
+  const refresh = useRefreshPurchases();
   const selection = useRowSelection<StoreOrder>((order) => order.id);
   const [statusOpen, setStatusOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const selectedVisible = visible.filter((order) => selection.selectedKeys.has(order.id));
 
+  /** Черновики и отправленные заказы удаляются разными запросами; числа и список перечитываются один раз. */
+  const remove = async (orders: StoreOrder[]): Promise<number> => {
+    const ids = (draft: boolean) =>
+      orders.filter((order) => (order.status === "draft") === draft).map((order) => order.id);
+    const [drafts, sent] = await Promise.all([removeDrafts(ids(true)), removePurchases(ids(false))]);
+    await refresh();
+    return drafts + sent;
+  };
+
   const removeOne = (order: StoreOrder) => {
     setPending(true);
-    void remove(order.id)
+    void remove([order])
       .then(() => {
         selection.toggle(order, false);
         onRemoved(order.id);
@@ -35,7 +44,7 @@ export function useStoreOrdersBulk(visible: StoreOrder[], onRemoved: (id: string
   const removeSelected = () => {
     if (selectedVisible.length === 0) return;
     setPending(true);
-    void removeMany(selectedVisible.map((order) => order.id))
+    void remove(selectedVisible)
       .then((count) => {
         toast.success(`Удалено записей: ${count}`);
         setDeleteOpen(false);
@@ -47,17 +56,18 @@ export function useStoreOrdersBulk(visible: StoreOrder[], onRemoved: (id: string
       .finally(() => setPending(false));
   };
 
-  const applyStatus = (status: Exclude<StoreOrderStatus, "draft">): Promise<boolean> => {
+  const applyStatus = (status: SentStatus): Promise<boolean> => {
     const targets = selectedVisible.filter((order) => order.status !== "draft");
     if (targets.length === 0) {
       toast.error("Среди выбранных только черновики");
       return Promise.resolve(false);
     }
     setPending(true);
-    return bulkTransition(
+    return movePurchases(
       targets.map((order) => order.id),
       status,
     )
+      .then((result) => refresh().then(() => result))
       .then((result) => {
         if (result.updated > 0) {
           toast.success(`Статус обновлён: ${result.updated}`, {

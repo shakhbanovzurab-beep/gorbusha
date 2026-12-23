@@ -1,6 +1,7 @@
 """Excel catalogue export and order import in the Telegram showcase."""
 
 import asyncio
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from html import escape
 
@@ -8,7 +9,6 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog, ShopProduct
 from gorbusha.features.shop_bot.application.context import Turn
-from gorbusha.features.shop_bot.application.excel_export import build_export_workbook
 from gorbusha.features.shop_bot.application.excel_import import (
     MAX_EXCEL_BYTES,
     ExcelFileError,
@@ -54,7 +54,7 @@ class ExcelFlow:
     async def download(self, turn: Turn, data: str) -> None:
         del data
         products = await self._catalog.all_products(turn.account_id, turn.kind)
-        content = await asyncio.to_thread(build_export_workbook, products)
+        content = await asyncio.to_thread(_workbook, products)
         sent = await turn.sender.send_document(
             BotTarget(turn.account_id, turn.update.chat_id), FILENAME, content, DOWNLOAD_CAPTION
         )
@@ -167,6 +167,14 @@ async def _send_report(turn: Turn, lines: list[str]) -> None:
     for index, chunk in enumerate(chunks):
         keyboard = MENU_BUTTONS if index == len(chunks) - 1 else ()
         await turn.sender.send(target, "\n".join(chunk), keyboard)
+
+
+def _workbook(products: Sequence[ShopProduct]) -> bytes:
+    from gorbusha.features.shop_bot.application.excel_export import (  # noqa: PLC0415 — openpyxl грузится с первым файлом
+        build_export_workbook,
+    )
+
+    return build_export_workbook(products)
 
 
 def _chunks(lines: list[str], limit: int) -> list[list[str]]:

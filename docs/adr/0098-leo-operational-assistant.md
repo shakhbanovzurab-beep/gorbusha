@@ -62,7 +62,9 @@ Leo had tools over most of the cabinet, but it did not act as the person's right
    a store an offer is the same product only when model, memory, colour and country match
    (ADR 0097); before buying Leo compares every supplier's offer of it and says why the chosen one
    is the cheapest available. The descriptions of reversible tools no longer promise a card.
-4. **LO-D4 — catalogue SQL behind a card.** Leo's `catalog.query`, `catalog.schema` and the page's
+4. **LO-D4 — catalogue SQL behind a card.** Amended by
+   [ADR 0116](0116-sql-console-closed-function-list.md): only listed functions, an answer of at most 4 MB.
+   Leo's `catalog.query`, `catalog.schema` and the page's
    editor only read, by the account's side: a supplier its catalogue tables, a store its market's
    views and the public supplier directory. A change of rows goes through the new
    `catalog.change_rows`: its plan rehearses the statement in a savepoint rolled back at once, under

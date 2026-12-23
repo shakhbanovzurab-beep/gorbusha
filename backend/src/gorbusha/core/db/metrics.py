@@ -2,8 +2,8 @@
 
 Occupancy is read from the pool when Prometheus scrapes, so it costs nothing per request;
 the ticket threshold is 70%. A transaction that got no connection — the pool wait ran out or
-the database did not answer — is counted by reason. The state of the start check pages when
-the schema is behind the code.
+the database did not answer — or that the database broke off is counted by reason. The state
+of the start check pages when the schema is behind the code.
 """
 
 from collections.abc import Iterator
@@ -16,7 +16,15 @@ from sqlalchemy.pool import QueuePool
 
 from gorbusha.core.db.engines import Databases
 
-type UnavailableReason = Literal["pool_timeout", "connect_failed", "unverified"]
+type UnavailableReason = Literal[
+    "pool_timeout",
+    "connect_failed",
+    "unverified",
+    "connection_lost",
+    "statement_timeout",
+    "deadlock",
+    "conflict",
+]
 type DatabaseStateName = Literal["unverified", "verified", "unreachable", "behind"]
 DATABASE_STATES: tuple[DatabaseStateName, ...] = ("unverified", "verified", "unreachable", "behind")
 
@@ -27,7 +35,7 @@ class DatabaseMetrics:
     def __init__(self, registry: CollectorRegistry) -> None:
         self._unavailable = Counter(
             "gorbusha_db_unavailable",
-            "Транзакции, не получившие соединение с базой",
+            "Транзакции, которым база не дала соединения или которые она прервала",
             ("reason",),
             registry=registry,
         )

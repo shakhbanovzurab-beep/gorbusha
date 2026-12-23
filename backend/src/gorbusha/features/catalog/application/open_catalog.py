@@ -20,7 +20,7 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.cursor import InvalidCursorError
 from gorbusha.core.search import parse_search
-from gorbusha.features.catalog.application.importer import recompute_listings
+from gorbusha.features.catalog.application.listing_rebuild import lock_catalogue, recompute_listings
 from gorbusha.features.catalog.application.market_query import MARKET, MARKET_OFFER
 from gorbusha.features.catalog.contracts.events import StockChanged
 from gorbusha.features.catalog.contracts.open import (
@@ -356,13 +356,8 @@ class OpenCatalogService:
             raise AppError("price_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
-            offers = list(
-                await session.scalars(
-                    select(ProductOffer).where(
-                        ProductOffer.org_id == org_id, ProductOffer.sku == sku
-                    )
-                )
-            )
+            await lock_catalogue(session, org_id)
+            offers = await _sku_offers(session, org_id, sku)
             if not offers:
                 raise AppError("product_not_found", HTTPStatus.NOT_FOUND)
             products = {offer.product_id for offer in offers}
@@ -389,17 +384,13 @@ class OpenCatalogService:
             raise AppError("stock_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
-            offers = list(
-                await session.scalars(
-                    select(ProductOffer).where(
-                        ProductOffer.org_id == org_id, ProductOffer.sku == sku
-                    )
-                )
-            )
+            await lock_catalogue(session, org_id)
+            offers = await _sku_offers(session, org_id, sku)
             if offers:
                 products = {offer.product_id for offer in offers}
-                for offer in offers:
-                    offer.stock = stock
+                # Остаток артикула — сумма его предложений: число получает лучшее, остальные пусты.
+                for position, offer in enumerate(offers):
+                    offer.stock = 0 if position else stock
                 await session.flush()
                 await recompute_listings(session, org_id, products, now, self._outbox)
             session.expire_all()
@@ -419,6 +410,17 @@ class OpenCatalogService:
                     StockChanged(org_id=org_id, product_id=listing.product_id, stock=listing.stock),
                 )
             return OpenStock(sku, listing.stock, listing.updated_at)
+
+
+async def _sku_offers(session: AsyncSession, org_id: UUID, sku: str) -> list[ProductOffer]:
+    """The SKU's offers from every price list, the cheapest first."""
+    return list(
+        await session.scalars(
+            select(ProductOffer)
+            .where(ProductOffer.org_id == org_id, ProductOffer.sku == sku)
+            .order_by(ProductOffer.price, ProductOffer.uploaded_at, ProductOffer.id)
+        )
+    )
 
 
 def _ranked(kind: str, org_id: UUID, filters: OpenProductFilter) -> Subquery:

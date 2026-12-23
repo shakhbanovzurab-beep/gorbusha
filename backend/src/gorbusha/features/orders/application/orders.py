@@ -1,19 +1,18 @@
 """Order projections and status transitions for both sides (G2.4)."""
 
-from collections.abc import Mapping
 from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, exists, or_, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.search import search_condition, term_condition
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.pagination.page import PageRequest
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.orders.application.bulk_orders import BulkOrderTransition, OrderBulk
@@ -22,21 +21,27 @@ from gorbusha.features.orders.application.facts import (
     OrderFacts,
     live_orders,
     order_facts,
-    order_facts_many,
+)
+from gorbusha.features.orders.application.held_stock import (
+    SETTLED,
+    held_reservations,
+    settle_stock,
+)
+from gorbusha.features.orders.application.order_list import (
+    ORDERS_MAX_PAGE,
+    OrderFilter,
+    OrderLists,
 )
 from gorbusha.features.orders.application.realtime import OrderStatusChange, OrderTopics
 from gorbusha.features.orders.contracts.events import OrderStatusChanged
 from gorbusha.features.orders.domain.orders import (
     ActorSide,
     OrderStatus,
-    ReservationState,
     allows,
 )
 from gorbusha.features.orders.infrastructure.records import (
     Order,
     OrderEvent,
-    OrderItem,
-    OrderReservation,
 )
 from gorbusha.features.workspaces.contracts import AccountKind
 
@@ -55,51 +60,23 @@ class OrdersView:
         self._ports = ports
         self._outbox = outbox
         self._topics = topics
+        self.lists = OrderLists(transactions, ports)
         self._bulk = OrderBulk(transactions, ports, outbox, topics)
 
     async def list_orders(
-        self, actor: ActorContext, *, status: str | None = None, text: str | None = None
+        self,
+        actor: ActorContext,
+        *,
+        status: str | None = None,
+        text: str | None = None,
+        limit: int = ORDERS_MAX_PAGE,
     ) -> tuple[OrderFacts, ...]:
-        """The account's orders, newest first; a store and a supplier see the same rows."""
-        async with self._transactions.begin(
-            TenancyScope(org_id=actor.org_id), read_only=True
-        ) as session:
-            statement = select(Order).where(
-                Order.org_id == actor.org_id
-                if actor.kind is AccountKind.STORE
-                else Order.supplier_org_id == actor.org_id,
-                Order.store_deleted_at.is_(None)
-                if actor.kind is AccountKind.STORE
-                else Order.supplier_deleted_at.is_(None),
-            )
-            if status is not None:
-                statement = statement.where(Order.status == status)
-            if text:
-
-                def match_term(term: str) -> ColumnElement[bool]:
-                    items = exists(
-                        select(OrderItem.id).where(
-                            OrderItem.order_id == Order.id,
-                            or_(
-                                term_condition(OrderItem.name, term),
-                                term_condition(OrderItem.sku, term),
-                            ),
-                        )
-                    )
-                    return or_(
-                        term_condition(Order.number, term),
-                        term_condition(Order.store_name, term),
-                        term_condition(Order.supplier_name, term),
-                        term_condition(Order.comment, term),
-                        items,
-                    )
-
-                statement = statement.where(search_condition(text, match_term))
-            rows = list(
-                await session.scalars(statement.order_by(Order.created_at.desc(), Order.id))
-            )
-            found = await order_facts_many(session, rows)
-            return await live_orders(session, found, self._ports)
+        """The account's newest orders; a store and a supplier see the same rows."""
+        statuses = () if status is None else (OrderStatus(status),)
+        page = await self.lists.page(
+            actor, OrderFilter(statuses, text=text), PageRequest(limit=limit)
+        )
+        return tuple(page.items)
 
     async def get(self, actor: ActorContext, order_id: UUID) -> OrderFacts:
         """One order, visible only on the account's side."""
@@ -123,30 +100,18 @@ class OrdersView:
             current = OrderStatus(order.status)
             if not allows(current, wanted, side):
                 raise AppError("order_transition_invalid", HTTPStatus.CONFLICT)
-            reservations = list(
-                await session.scalars(
-                    select(OrderReservation).where(
-                        OrderReservation.order_id == order.id,
-                        OrderReservation.state == ReservationState.HELD.value,
-                    )
-                )
-            )
-            if wanted is OrderStatus.DELIVERED:
-                await self._consume(reservations, session)
-            if wanted is OrderStatus.CANCELLED:
-                await self._release(reservations, session)
+            now = datetime.now(UTC)
+            settled = SETTLED.get(wanted)
+            if settled is not None:
+                reservations = await held_reservations(session, [order.id])
+                await settle_stock(session, self._ports.get(MARKET_STOCK), reservations, wanted)
+                for reservation in reservations:
+                    reservation.state = settled
+                    reservation.updated_at = now
             order.status = wanted
-            order.updated_at = datetime.now(UTC)
+            order.updated_at = now
             if wanted is OrderStatus.DELIVERED:
                 order.payment = "paid"
-            if wanted in {OrderStatus.DELIVERED, OrderStatus.CANCELLED}:
-                for reservation in reservations:
-                    reservation.state = (
-                        ReservationState.CONSUMED
-                        if wanted is OrderStatus.DELIVERED
-                        else ReservationState.RELEASED
-                    )
-                    reservation.updated_at = datetime.now(UTC)
             session.add(
                 OrderEvent(
                     id=new_id(),
@@ -158,7 +123,7 @@ class OrdersView:
                     actor_user_id=actor.user_id,
                     actor_side=side,
                     note="",
-                    created_at=datetime.now(UTC),
+                    created_at=now,
                 )
             )
             await self._outbox.add(
@@ -189,11 +154,11 @@ class OrdersView:
         return found
 
     async def delete(self, actor: ActorContext, order_id: UUID) -> None:
-        """Delete one of the account's orders and return any held stock."""
+        """Hide one order from the caller's side; the other side keeps it and its held stock."""
         await self._bulk.delete(actor, (order_id,), strict=True)
 
     async def bulk_delete(self, actor: ActorContext, order_ids: tuple[UUID, ...]) -> int:
-        """Delete the found selected orders and return any held stock."""
+        """Hide the found selected orders from the caller's side; their held stock stays held."""
         return await self._bulk.delete(actor, order_ids)
 
     async def bulk_transition(
@@ -201,16 +166,6 @@ class OrdersView:
     ) -> BulkOrderTransition:
         """Move every allowed selected order to the target status and skip the rest."""
         return await self._bulk.transition(actor, order_ids, target)
-
-    async def _consume(self, reservations: list[OrderReservation], session: AsyncSession) -> None:
-        market = self._ports.get(MARKET_STOCK)
-        for supplier_id, lines in _lines_by_supplier(reservations).items():
-            await market.consume(supplier_id, lines, session=session)
-
-    async def _release(self, reservations: list[OrderReservation], session: AsyncSession) -> None:
-        market = self._ports.get(MARKET_STOCK)
-        for supplier_id, lines in _lines_by_supplier(reservations).items():
-            await market.release(supplier_id, lines, session=session)
 
     @staticmethod
     async def _order(
@@ -238,14 +193,3 @@ class OrdersView:
         if order is None:
             raise AppError("order_not_found", HTTPStatus.NOT_FOUND)
         return order
-
-
-def _lines_by_supplier(
-    reservations: list[OrderReservation],
-) -> Mapping[UUID, dict[UUID, int]]:
-    groups: dict[UUID, dict[UUID, int]] = {}
-    for reservation in reservations:
-        groups.setdefault(reservation.supplier_org_id, {})[reservation.product_id] = (
-            reservation.quantity
-        )
-    return groups

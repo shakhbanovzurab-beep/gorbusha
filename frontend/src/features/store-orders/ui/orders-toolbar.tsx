@@ -7,32 +7,36 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { integer } from "@/features/store-portal/domain/format";
 import { Link } from "@/lib/navigation";
 
-import { STORE_ORDER_FILTERS, type StoreOrder, type StoreOrderFilter, storeOrderStats } from "../domain/order";
+import { filterCount, STORE_ORDER_FILTERS, type StoreOrderFilter } from "../domain/order";
+import type { OrdersSummary } from "../model/orders";
 
 /** Search, status tabs and the supplier filter above the purchase orders. */
 export function OrdersToolbar({
-  orders,
+  summary,
+  drafts,
   filter,
   onFilterChange,
   query,
   onQueryChange,
   supplier,
   onSupplierChange,
-  suppliers,
   found,
+  more,
 }: {
-  orders: StoreOrder[];
+  summary: OrdersSummary | undefined;
+  /** Сколько черновиков собрано. */
+  drafts: number;
   filter: StoreOrderFilter;
   onFilterChange: (filter: StoreOrderFilter) => void;
   query: string;
   onQueryChange: (query: string) => void;
   supplier: string | null;
   onSupplierChange: (supplier: string | null) => void;
-  suppliers: string[];
+  /** Сколько строк показано и есть ли за ними ещё. */
   found: number;
+  more: boolean;
 }) {
-  const stats = storeOrderStats(orders);
-  const count = (key: StoreOrderFilter) => (key === "all" ? orders.length : stats[key]);
+  const count = (key: StoreOrderFilter) => (summary ? filterCount(summary.counts, drafts, key) : undefined);
   const active = query.trim() !== "" || filter !== "all" || supplier !== null;
 
   return (
@@ -55,9 +59,9 @@ export function OrdersToolbar({
             <SelectContent>
               <SelectGroup>
                 <SelectItem value="all">Все поставщики</SelectItem>
-                {suppliers.map((name) => (
-                  <SelectItem key={name} value={name}>
-                    {name}
+                {summary?.counterparties.map((account) => (
+                  <SelectItem key={account.id} value={account.id}>
+                    {account.name}
                   </SelectItem>
                 ))}
               </SelectGroup>
@@ -89,7 +93,8 @@ export function OrdersToolbar({
       </Toolbar>
 
       <p className="text-muted-foreground text-xs">
-        Найдено {integer(found)} из {orders.length}
+        {more ? `Показаны первые ${integer(found)}` : `Найдено ${integer(found)}`}
+        {summary ? ` из ${integer(filterCount(summary.counts, drafts, "all"))}` : null}
       </p>
     </div>
   );

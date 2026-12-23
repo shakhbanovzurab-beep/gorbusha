@@ -1,0 +1,86 @@
+# Runbook — load, failure and overload runs
+
+How to repeat the measurements of the platform audit
+([report](../qa/platform-audit-2026-12-23.md)) and to measure the next change. Everything runs on
+the local containers of [compose.dev.yaml](../../compose.dev.yaml) with addresses on loopback only;
+no script can reach production. The limits of memory and CPU are those of the production containers.
+
+**Before a run:** the development machine also serves the site. Look at `free -m` first, keep 1.5 GB
+available, and run one scenario at a time.
+
+## The stand
+
+```bash
+docker compose -f compose.dev.yaml up -d         # once: PostgreSQL, PgBouncer, Valkey, the cache, S3
+scripts/load/stand.sh up                         # database gorbusha_load: migrations and seed.sql
+LOAD_MEMORY=512M scripts/load/stand.sh api       # one API process on 127.0.0.1:18080
+scripts/load/stand.sh workers default            # another terminal, for runs that need the queues
+scripts/load/stand.sh scheduler
+scripts/load/stand.sh down                       # drops the database and the stand's Valkey keys
+```
+
+The seed is 4 suppliers, 200 stores, 3 000 products for each supplier with 3 vendors, 40 000 orders
+and 20 000 sales; `LOAD_STORES`, `LOAD_PRODUCTS`, `LOAD_VENDORS`, `LOAD_ORDERS` and `LOAD_SALES`
+change it. For query plans on a large history add half a million sales:
+`scripts/load/stand.sh psql < scripts/load/volume.sql`.
+
+To compare two versions, export the older one with `git archive`, point `BACKEND_DIR` at its
+`backend/` and run the same commands. An older version needs its own database: run `up` with it.
+
+## Load
+
+From `backend/`; `PID` is the API process (`ss -ltnp | grep 18080`). A step is `people:seconds`.
+
+| Question | Command |
+|---|---|
+| Baseline | `uv run python ../scripts/load/commerce_load.py --scenario reads --steps 10:20 --pid PID` |
+| The limit | `… --scenario reads --steps 10:10,40:10,100:10,200:10 --brief` |
+| A spike and the way back | `… --scenario reads --steps 5:10,150:10,5:10 --brief` |
+| 200 open cabinets with their streams | `… --scenario cabinet --steps 200:60` |
+| A soak | `… --scenario cabinet --steps 200:600` |
+| Every store opens the catalogue after an import | `… --scenario bulk --steps 10:10,50:10,200:10` |
+| Concurrent trade | `… --scenario trade --steps 20:20`, then `scripts/load/stand.sh check` |
+
+`stand.sh check` runs `invariants.sql`: every line but the last must show 0; the last one, units in
+stock and delivered, must be the same before and after a run.
+
+**Reading the result.** One process serves about 45 requests a second of the `reads` mix and is
+bound by its core. Past that the queue grows, and requests that waited 2 s for a database connection
+get 503 with `Retry-After`. That is the intended behaviour. A failure is a timeout, a 500, a process
+that died, or one that stays slow after the load is gone.
+
+## Failures of the services
+
+`failures.py` stands between the API and its services as a TCP proxy, so nothing shared stops. For
+each service it refuses connections, lets them hang and slows them down, with people working before,
+during and after.
+
+```bash
+uv run python ../scripts/load/failures.py --people 10 --seconds 10             # terminal 1, backend/
+LOAD_PGBOUNCER_PORT=26433 LOAD_VALKEY_PORT=26379 LOAD_REDIS_CACHE_PORT=26380 \
+    LOAD_MEMORY=512M scripts/load/stand.sh api                                 # terminal 2
+```
+
+PostgreSQL behind PgBouncer is a separate run: start `scripts/load/stand.sh pooler`, the API with
+`LOAD_PGBOUNCER_PORT=26432`, and the script with `--services postgres`.
+
+Expected: without Valkey or the cache people notice nothing; without the database they get 503, never
+an endless wait, and the API is well within seconds after the service returns.
+
+## Hostile clients
+
+```bash
+backend/.venv/bin/python scripts/load/large_bodies.py --people 40 --megabytes 30   # against the stand
+scripts/load/edge.sh gorbusha-edge:<sha> up 40        # unfinished uploads of 31 MB
+scripts/load/edge.sh gorbusha-edge:<sha> down 300     # clients that do not read a 1.9 MB answer
+```
+
+`edge.sh` starts the release's edge image with the configuration of the working tree and the
+production limits in a network of its own, and removes everything it created. With
+`LOAD_EDGE_CONFIG=image` it tests the image as it is. Expected: `oom=false`, no restarts, and the
+visitor sees 200 within milliseconds all the time.
+
+## After the run
+
+`scripts/load/stand.sh down`, stop the roles with Ctrl+C, and check that `docker ps -a` shows no
+`gorbusha-load-*` container.

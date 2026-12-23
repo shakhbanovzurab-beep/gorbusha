@@ -1,5 +1,6 @@
 """Idempotent sale ingestion (G3.3)."""
 
+import asyncio
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -119,3 +120,16 @@ async def test_a_manual_sale_needs_no_bot_and_counts_as_revenue(
     assert found.sale.bot_username is None
     assert page.totals.revenue == Decimal("1000")
     assert page.items[0].items[0].sku == "A-1"
+
+
+async def test_parallel_repeats_of_one_sale_are_one_sale(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org = uuid.uuid4()
+    found = await asyncio.gather(*(ingest(db).record(org, draft(), "key-1") for _ in range(6)))
+
+    page = await SalesReads(db.transactions).page(org, SalesQuery())
+    assert len({result.sale.id for result in found}) == 1
+    assert [result.created for result in found].count(True) == 1
+    assert len(page.items) == 1

@@ -1,6 +1,6 @@
 "use client";
 
-import { type Dispatch, type SetStateAction, useState } from "react";
+import { useState } from "react";
 
 import { toast } from "sonner";
 
@@ -10,11 +10,7 @@ import type { Order, OrderStatus } from "../domain/orders";
 import { moveOrders, removeOrder, removeOrders } from "./orders";
 
 /** Selection, bulk status, bulk delete and single delete of the supplier's incoming orders. */
-export function useCommerceOrdersBulk(
-  visible: Order[],
-  setOrders: Dispatch<SetStateAction<Order[]>>,
-  refresh: () => Promise<void>,
-) {
+export function useCommerceOrdersBulk(visible: Order[], refresh: () => Promise<void>) {
   const selection = useRowSelection<Order>((order) => order.id);
   const [statusOpen, setStatusOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -24,9 +20,9 @@ export function useCommerceOrdersBulk(
   const removeOne = (order: Order) => {
     setPending(true);
     void removeOrder(order.id)
+      .then(refresh)
       .then(() => {
         selection.toggle(order, false);
-        setOrders((current) => current.filter((item) => item.id !== order.id));
         toast.success(`Заказ ${order.number} удалён`);
       })
       .catch((error: unknown) => toast.error("Не удалось удалить заказ", { description: String(error) }))
@@ -38,9 +34,8 @@ export function useCommerceOrdersBulk(
     const ids = selectedVisible.map((order) => order.id);
     setPending(true);
     void removeOrders(ids)
+      .then((deleted) => refresh().then(() => deleted))
       .then((deleted) => {
-        const removed = new Set(ids);
-        setOrders((current) => current.filter((item) => !removed.has(item.id)));
         selection.clear();
         setDeleteOpen(false);
         toast.success(`Удалено заказов: ${deleted}`);

@@ -1,6 +1,5 @@
 """The store's sales read API (`/v1/sales`, G3.2)."""
 
-import asyncio
 from datetime import datetime
 from decimal import Decimal
 from http import HTTPStatus
@@ -12,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
-from gorbusha.core.pdf.invoice_pdf import build_invoice_pdf
+from gorbusha.core.pdf.rendering import render_invoice
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.web.pdf import pdf_response
 from gorbusha.features.sales.application.ingest import SalesIngest
@@ -230,7 +229,7 @@ def build_sales_router(
     ) -> Response:
         """Render the sale invoice as an inline PDF for a new browser tab."""
         document = await sale_invoice_document(transactions, ports, access.account_id, sale_id)
-        data = await asyncio.to_thread(build_invoice_pdf, document)
+        data = await render_invoice(document)
         return pdf_response(data, f"Накладная {document.number}.pdf")
 
     @router.get("")

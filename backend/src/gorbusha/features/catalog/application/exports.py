@@ -39,6 +39,7 @@ MAX_KEYS = 500
 LIFETIME = timedelta(days=1)
 SUPPORTED = frozenset({"csv", "xlsx", "md"})
 SCOPES = frozenset({"all", "filtered", "selected"})
+UNFINISHED = ("queued", "running")
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,9 +125,10 @@ class CatalogExports:
         )
 
     async def run(self, org_id: UUID, user_id: UUID, export_id: UUID) -> None:
-        """Build the file in the worker and mark the job ready or failed."""
+        """Build the file in the worker and mark the job ready or failed. A job left `running`
+        is a repeated delivery after its worker died: the same file is written again."""
         row = await self._row(org_id, user_id, export_id)
-        if row.state != "queued":
+        if row.state not in UNFINISHED:
             return
         await self._set_state(org_id, export_id, "running")
         try:
@@ -153,6 +155,13 @@ class CatalogExports:
             record.expires_at = now + LIFETIME
             record.error_code = None
 
+    async def abandon(self, org_id: UUID, export_id: UUID) -> None:
+        """Close a job no worker will finish, so that the person waiting for it can repeat it."""
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            record = await session.get(CatalogExport, export_id, with_for_update=True)
+            if record is not None and record.state in UNFINISHED:
+                _close(record, "export_failed")
+
     async def _row(self, org_id: UUID, user_id: UUID, export_id: UUID) -> CatalogExport:
         async with self._transactions.begin(
             TenancyScope(user_id, org_id), read_only=True
@@ -178,9 +187,13 @@ class CatalogExports:
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             record = await session.get(CatalogExport, export_id, with_for_update=True)
             if record is not None:
-                record.state = "failed"
-                record.error_code = code
-                record.finished_at = datetime.now(UTC)
+                _close(record, code)
+
+
+def _close(record: CatalogExport, code: str) -> None:
+    record.state = "failed"
+    record.error_code = code
+    record.finished_at = datetime.now(UTC)
 
 
 def _checked(draft: ExportDraft) -> None:

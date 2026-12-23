@@ -1,5 +1,6 @@
 """Reading the supplier's catalogue: rows, one product and its offers (G1.3)."""
 
+import asyncio
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -16,6 +17,7 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest, page_of
+from gorbusha.features.catalog.application.account_markup import account_markup
 from gorbusha.features.catalog.application.catalog_query import (
     CODEC,
     CatalogFilters,
@@ -26,10 +28,8 @@ from gorbusha.features.catalog.application.catalog_query import (
     position_of,
 )
 from gorbusha.features.catalog.domain.markup import (
-    MarkupKind,
     MarkupOverride,
     MarkupRule,
-    MarkupScope,
     price_with_markup,
     resolve_markup,
 )
@@ -40,10 +40,6 @@ from gorbusha.features.catalog.infrastructure.records import (
     ProductOffer,
     Vendor,
 )
-from gorbusha.features.catalog.infrastructure.records import (
-    MarkupOverride as MarkupOverrideRecord,
-)
-from gorbusha.features.catalog.infrastructure.records import MarkupRule as MarkupRuleRecord
 
 HUNDRED = Decimal("100")
 CENTS = Decimal("0.01")
@@ -269,7 +265,7 @@ class CatalogReads:
             .where(*filters_of(filters, org_id, count))
         )
         async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
-            rules, overrides = await _markup(session, org_id)
+            rules, overrides = await account_markup(session, org_id)
             rows: list[Any] = (
                 await session.execute(
                     page_statement(
@@ -336,7 +332,7 @@ class CatalogReads:
                     .order_by(CatalogProduct.key, ProductOffer.price, ProductOffer.id)
                 )
             ).all()
-            rules, overrides = await _markup(session, org_id)
+            rules, overrides = await account_markup(session, org_id)
         found: dict[str, list[OfferFacts]] = {}
         for offer, product, vendor in rows:
             markup = resolve_markup(
@@ -391,7 +387,7 @@ class CatalogReads:
                     .order_by(ProductOffer.price, ProductOffer.id)
                 )
             )
-            rules, overrides = await _markup(session, org_id)
+            rules, overrides = await account_markup(session, org_id)
         facts = tuple(_offer(row[0], row[1]) for row in offers)
         best = next((item for item in facts if item.id == listing.best_offer_id), None)
         if best is None:
@@ -431,9 +427,22 @@ class CatalogReads:
             select(func.coalesce(func.max(ProductOffer.price), Decimal("0")))
             .where(ProductOffer.org_id == org_id, ProductOffer.product_id == CatalogProduct.id)
             .scalar_subquery()
+            .label("highest")
         )
+        # Весь каталог: только столбцы расчёта, полные объекты ORM стоили втрое дороже запроса.
         statement = (
-            select(CatalogProduct, MarketListing, best, highest)
+            select(
+                CatalogProduct.id,
+                CatalogProduct.key,
+                CatalogProduct.name,
+                CatalogProduct.category,
+                best.vendor_id,
+                best.place_kind,
+                best.place_code,
+                MarketListing.stock,
+                MarketListing.purchase_price,
+                highest,
+            )
             .join(MarketListing, MarketListing.product_id == CatalogProduct.id)
             .join(best, best.id == MarketListing.best_offer_id)
             .where(CatalogProduct.org_id == org_id)
@@ -457,8 +466,9 @@ class CatalogReads:
             rows = (await session.execute(statement)).all()
             vendors = (await session.execute(vendor_offers)).all()
             countries = (await session.execute(country_offers)).all()
-            rules, overrides = await _markup(session, org_id)
-        totals = _catalogue_totals(rows, rules, overrides)
+            rules, overrides = await account_markup(session, org_id)
+        # Проход по тысячам товаров не занимает цикл событий, на котором ждут другие запросы.
+        totals = await asyncio.to_thread(_catalogue_totals, rows, rules, overrides)
         stats = _supplier_stats(vendors, totals.wins)
         opportunities = sorted(totals.opportunities, key=lambda item: item.spread, reverse=True)
         return CatalogAnalyticsFacts(
@@ -479,7 +489,7 @@ class CatalogReads:
 def _catalogue_totals(
     rows: Sequence[Any],
     rules: tuple[MarkupRule, ...],
-    overrides: dict[UUID, MarkupOverride],
+    overrides: Mapping[UUID, MarkupOverride],
 ) -> _CatalogueTotals:
     """One pass over the rows: wins, stock, margins and price spreads."""
     wins: dict[UUID, int] = {}
@@ -487,30 +497,23 @@ def _catalogue_totals(
     opportunities: list[OpportunityFacts] = []
     margins: list[Decimal] = []
     in_stock = 0
-    for product, listing, offer, top in rows:
-        wins[offer.vendor_id] = wins.get(offer.vendor_id, 0) + 1
-        if offer.place_kind == PlaceKind.COUNTRY.value and offer.place_code:
-            code = offer.place_code
-            country_wins[code] = country_wins.get(code, 0) + 1
-        if listing.stock is not None and listing.stock > 0:
+    for row in rows:
+        wins[row.vendor_id] = wins.get(row.vendor_id, 0) + 1
+        if row.place_kind == PlaceKind.COUNTRY.value and row.place_code:
+            country_wins[row.place_code] = country_wins.get(row.place_code, 0) + 1
+        if row.stock is not None and row.stock > 0:
             in_stock += 1
-        markup = resolve_markup(
-            product.key,
-            product.category,
-            offer.vendor_id,
-            rules,
-            overrides.get(product.id),
-        )
-        margin = price_with_markup(listing.purchase_price, markup) - listing.purchase_price
-        margin_percent = _percent(margin, listing.purchase_price)
+        markup = resolve_markup(row.key, row.category, row.vendor_id, rules, overrides.get(row.id))
+        margin = price_with_markup(row.purchase_price, markup) - row.purchase_price
+        margin_percent = _percent(margin, row.purchase_price)
         margins.append(margin_percent)
-        if top > listing.purchase_price:
+        if row.highest > row.purchase_price:
             opportunities.append(
                 OpportunityFacts(
-                    name=product.name,
-                    best=listing.purchase_price,
-                    highest=top,
-                    spread=top - listing.purchase_price,
+                    name=row.name,
+                    best=row.purchase_price,
+                    highest=row.highest,
+                    spread=row.highest - row.purchase_price,
                     margin_percent=margin_percent,
                 )
             )
@@ -554,7 +557,7 @@ def _average_margin(margins: Sequence[Decimal]) -> Decimal:
 def _row(
     row: Sequence[Any],
     rules: tuple[MarkupRule, ...],
-    overrides: dict[UUID, MarkupOverride],
+    overrides: Mapping[UUID, MarkupOverride],
 ) -> CatalogRowFacts:
     product, listing, vendor_name, best, offers, overlaps = (
         row[0],
@@ -641,32 +644,6 @@ def _percent(margin: Decimal, purchase: Decimal) -> Decimal:
     if purchase <= 0:
         return Decimal("0")
     return (margin / purchase * HUNDRED).quantize(CENTS, rounding=ROUND_HALF_UP)
-
-
-async def _markup(
-    session: AsyncSession, org_id: UUID
-) -> tuple[tuple[MarkupRule, ...], dict[UUID, MarkupOverride]]:
-    rules = tuple(
-        MarkupRule(
-            id=row.id,
-            scope=MarkupScope(row.scope),
-            target=row.target,
-            kind=MarkupKind(row.kind),
-            value=row.value,
-            active=row.active,
-            priority=row.priority,
-        )
-        for row in await session.scalars(
-            select(MarkupRuleRecord).where(MarkupRuleRecord.org_id == org_id)
-        )
-    )
-    overrides = {
-        row.product_id: MarkupOverride(MarkupKind(row.kind), row.value)
-        for row in await session.scalars(
-            select(MarkupOverrideRecord).where(MarkupOverrideRecord.org_id == org_id)
-        )
-    }
-    return rules, overrides
 
 
 async def _totals(

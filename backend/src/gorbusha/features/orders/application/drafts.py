@@ -5,7 +5,8 @@ from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select, text, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import Transactions
@@ -59,15 +60,21 @@ class Drafts:
     async def create(self, org_id: UUID, user_id: UUID) -> DraftFacts:
         """The open draft, creating it once."""
         async with self._transactions.begin(TenancyScope(user_id, org_id)) as session:
-            found = await session.scalar(
-                select(OrderDraft).where(
-                    OrderDraft.org_id == org_id, OrderDraft.status == DraftStatus.OPEN
-                )
-            )
+            is_open = OrderDraft.status == DraftStatus.OPEN
+            opened = select(OrderDraft).where(OrderDraft.org_id == org_id, is_open)
+            found = await session.scalar(opened)
             if found is None:
-                found = OrderDraft(id=new_id(), org_id=org_id, user_id=user_id)
-                session.add(found)
-                await session.flush()
+                # Две вкладки открывают черновик разом: вторая ждёт первую и берёт её черновик.
+                await session.execute(
+                    insert(OrderDraft)
+                    .values(id=new_id(), org_id=org_id, user_id=user_id)
+                    .on_conflict_do_nothing(
+                        index_elements=["org_id"], index_where=text("status = 'open'")
+                    )
+                )
+                found = await session.scalar(opened)
+            if found is None:
+                raise AppError("draft_in_progress", HTTPStatus.CONFLICT)
             return await self._facts(session, found)
 
     async def patch(self, org_id: UUID, draft_id: UUID, patch: DraftPatch) -> DraftFacts:

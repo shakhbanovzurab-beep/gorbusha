@@ -2,14 +2,19 @@
 
 A statement is one `SELECT`/`WITH`, or — where the caller allows writes — one `INSERT`,
 `UPDATE`, `DELETE` or `TRUNCATE`. No comment, quoted identifier, dollar quote or second
-statement may mask a keyword. Forbidden words, functions and schemas are refused, and a
-statement's plan may touch only the tables its caller allows. Row-level security runs in the
-transaction, so the account predicate is still the database's, never the statement's.
+statement may mask a keyword. Forbidden words and schemas are refused, only the functions of
+a closed list may be called (`core.db.sql_functions`), and a statement's plan may touch only
+the tables its caller allows. Row-level security runs in the transaction, so the account
+predicate is still the database's, never the statement's.
 """
 
 import re
 from collections.abc import Iterable
 from typing import Any, Final
+
+from sqlalchemy import TextClause, text
+
+from gorbusha.core.db.sql_functions import NAME, unlisted_call
 
 ALLOWED_SCHEMAS: Final = frozenset({"public"})
 FORBIDDEN_WORDS: Final = frozenset(
@@ -28,25 +33,19 @@ TRUNCATE: Final = re.compile(
     re.IGNORECASE,
 )
 ALLOWED_TABLE_FUNCTIONS: Final = frozenset({"generate_series"})
-FORBIDDEN_FUNCTIONS: Final = frozenset(
-    {
-        "set_config", "current_setting", "nextval", "setval", "lo_import", "lo_export",
-        "lo_unlink", "dblink", "dblink_connect", "query_to_xml", "database_to_xml",
-        "table_to_xml", "cursor_to_xml", "pg_sleep", "pg_read_file", "pg_ls_dir",
-        "pg_stat_file", "pg_advisory_lock", "pg_advisory_xact_lock",
-        # SECURITY DEFINER helpers meant for their owning slice, never for arbitrary SQL.
-        "complaints_account_members", "api_access_telegram_by_account", "meetings_live_facts",
-        "workspaces_public_owners", "files_keys_in_use", "tasks_keep_sticker_values",
-        "workspaces_public_account", "workspaces_public_stores",
-    }
-)  # fmt: skip
 FORBIDDEN_SCHEMAS: Final = frozenset({"pg_catalog", "information_schema", "pg_toast"})
-WORD: Final = re.compile(r"[A-Za-z_][A-Za-z0-9_$]*")
+# `E` вплотную к кавычке, если это не конец более длинного имени (`date '2026-01-01'`).
+NAME_BEFORE_QUOTE: Final = re.compile(r"(?<![A-Za-z0-9_$\u0080-\U0010ffff])[eE]\Z")
 FOR_UPDATE: Final = re.compile(r"\bfor\s+(?:no\s+key\s+update|key\s+share|update|share)\b")
 
 
 class SqlRefusalError(ValueError):
-    """The statement is outside the safe subset; the route renders the code."""
+    """The statement is outside the safe subset; the route renders the code, `detail` names
+    what was refused where the statement's author can use it."""
+
+    def __init__(self, code: str, detail: str | None = None) -> None:
+        super().__init__(code)
+        self.detail = detail
 
 
 def validated(sql: str, max_length: int, *, allow_writes: bool) -> str:
@@ -121,14 +120,16 @@ def _check_words(lowered: str) -> None:
 
 
 def _check_functions(masked: str) -> None:
-    for match in WORD.finditer(masked):
-        name = match.group(0).casefold()
-        if name in FORBIDDEN_SCHEMAS:
-            raise SqlRefusalError("schema_not_allowed")
-        if (name in FORBIDDEN_FUNCTIONS or name.startswith("pg_")) and _followed_by_call(
-            masked, match.end()
-        ):
-            raise SqlRefusalError("function_not_allowed")
+    if any(match.group(0).lower() in FORBIDDEN_SCHEMAS for match in NAME.finditer(masked)):
+        raise SqlRefusalError("schema_not_allowed")
+    refused = unlisted_call(masked)
+    if refused is not None:
+        raise SqlRefusalError("function_not_allowed", refused[:80])
+
+
+def literal(statement: str) -> TextClause:
+    """A checked statement as it is written: a colon in it is text, not a parameter's name."""
+    return text(statement.replace(":", "\\:"))  # nosec B608 — validated by this guard
 
 
 def mask(sql: str) -> str:
@@ -137,12 +138,20 @@ def mask(sql: str) -> str:
     position = 0
     while position < len(sql):
         if sql[position] == "'":
+            _check_string_start(sql, position)
             position = _skip_string(sql, position, found)
             continue
         _check_char(sql, position)
         found.append(sql[position])
         position += 1
     return "".join(found)
+
+
+def _check_string_start(sql: str, position: int) -> None:
+    """Refuse an escape string, `E'…'`: a backslash there may escape the closing quote, so a
+    reader that does not follow the escapes takes the code after it for text."""
+    if NAME_BEFORE_QUOTE.search(sql, 0, position):
+        raise SqlRefusalError("token_unexpected")
 
 
 def _skip_string(sql: str, position: int, found: list[str]) -> int:
@@ -171,12 +180,6 @@ def _check_char(sql: str, position: int) -> None:
         raise SqlRefusalError("token_unexpected")
     if sql[position : position + 2] in {"--", "/*"}:
         raise SqlRefusalError("comments_not_allowed")
-
-
-def _followed_by_call(sql: str, position: int) -> bool:
-    while position < len(sql) and sql[position].isspace():
-        position += 1
-    return position < len(sql) and sql[position] == "("
 
 
 def check_plan(plan: Any, allowed_tables: frozenset[str]) -> None:  # noqa: ANN401 — EXPLAIN JSON

@@ -15,7 +15,7 @@ function row(key: string): CatalogRow {
 
 describe("the catalogue store", () => {
   beforeEach(() => {
-    useCatalogStore.setState({ rows: [], loaded: false });
+    useCatalogStore.setState({ rows: [], loaded: false, failed: false });
     listCatalogMock.mockReset();
   });
 
@@ -56,5 +56,25 @@ describe("the catalogue store", () => {
     await stale;
 
     expect(useCatalogStore.getState().rows.map((item) => item.product.key)).toEqual(["fresh-one", "fresh-two"]);
+  });
+
+  it("says that the first load failed instead of showing an empty catalogue", async () => {
+    listCatalogMock.mockRejectedValueOnce(new Error("offline"));
+    await expect(useCatalogStore.getState().load()).rejects.toThrow("offline");
+    expect(useCatalogStore.getState()).toMatchObject({ loaded: false, failed: true });
+    listCatalogMock.mockImplementation(async (_limit, onPage) => {
+      onPage?.([row("one")]);
+      return [row("one")];
+    });
+    await useCatalogStore.getState().refresh();
+    expect(useCatalogStore.getState()).toMatchObject({ loaded: true, failed: false });
+  });
+
+  it("keeps the loaded rows when a background reading fails", async () => {
+    useCatalogStore.setState({ rows: [row("one")], loaded: true });
+    listCatalogMock.mockRejectedValueOnce(new Error("offline"));
+    await expect(useCatalogStore.getState().sync()).rejects.toThrow("offline");
+    expect(useCatalogStore.getState()).toMatchObject({ loaded: true, failed: false });
+    expect(useCatalogStore.getState().rows).toHaveLength(1);
   });
 });

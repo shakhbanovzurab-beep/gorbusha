@@ -13,7 +13,9 @@ from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from prometheus_client import CollectorRegistry
+from psycopg.errors import ForeignKeyViolation, UniqueViolation
 from pydantic import BaseModel, Field
+from sqlalchemy.exc import IntegrityError
 
 from gorbusha.core.config.sections import WebSettings
 from gorbusha.core.kernel.errors import AppError
@@ -102,6 +104,16 @@ def add_framework_routes(router: APIRouter) -> None:
     async def submit(credentials: Credentials) -> dict[str, str]:
         """A body validated by Pydantic."""
         return {"email": credentials.email}
+
+    @router.get("/same-row-twice")
+    async def same_row_twice() -> None:
+        """The loser of two equal inserts."""
+        raise IntegrityError("INSERT", {}, UniqueViolation(f"повтор с {SECRET}"))
+
+    @router.get("/broken-reference")
+    async def broken_reference() -> None:
+        """A broken constraint that is a mistake of the code, not a race."""
+        raise IntegrityError("INSERT", {}, ForeignKeyViolation(f"ссылка с {SECRET}"))
 
     @router.get("/crash")
     async def crash() -> None:

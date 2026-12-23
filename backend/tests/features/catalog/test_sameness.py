@@ -35,6 +35,8 @@ def test_differently_written_names_of_one_product_share_the_key(
         ("iPhone 16 128GB Black", "iPhone 16 256GB Black"),
         ("iPhone 16 128GB Black", "iPhone 16 Pro 128GB Black"),
         ("iPhone 17 Pro 256GB Deep Blue", "iPhone 17 Pro 256GB Blue"),
+        ("MacBook Pro 14 M5 24/1024 Silver", "MacBook Pro 14 M5 Pro 24/1024 Silver"),
+        ("Пылесос вертикальный", "Фен для волос"),
     ],
 )
 def test_a_different_characteristic_is_a_different_product(left: str, right: str) -> None:

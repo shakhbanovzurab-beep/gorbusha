@@ -178,18 +178,53 @@ async def test_a_delivery_is_signed_and_retried(db: DatabaseAccess, run_slot: Ru
         first = await _delivery(db, org, delivery.id)
         await deliveries.deliver(org, delivery.id)
         second = await _delivery(db, org, delivery.id)
+        # Брокер доставляет задачу «хотя бы раз»: повтор после успеха ничего не отправляет.
+        await deliveries.deliver(org, delivery.id)
     finally:
         await client.aclose()
 
     assert first is not None
     assert second is not None
     assert (first.status, first.attempts, first.response_status) == ("pending", 1, 500)
+    assert attempts == 2, "a repeated task for a settled delivery must not call the client again"
     assert (second.status, second.attempts, second.response_status) == (
         "delivered",
         2,
         200,
     )
     assert seen[0][0] == "order.created"
+
+
+async def test_a_delivery_that_failed_for_good_is_not_tried_a_fourth_time(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org, user = uuid.uuid4(), uuid.uuid4()
+    secrets = box()
+    guard = WebhookGuard(resolver=public)
+    service = webhooks(db, guard, secrets)
+    created = await service.create(
+        access(org, user),
+        url="https://hooks.example.com/gorbusha",
+        description="",
+        events=[WebhookEvent.ORDER_CREATED],
+    )
+    delivery = await service.test(access(org, user), created.id)
+    calls: list[httpx.Request] = []
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(500)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(refuse)) as client:
+        parts = DeliveryParts(db.transactions, guard, secrets, client, cast("TaskSender", Tasks()))
+        deliveries = WebhookDeliveries(parts, clock=lambda: NOW)
+        for _ in range(4):
+            await deliveries.deliver(org, delivery.id)
+
+    settled = await _delivery(db, org, delivery.id)
+    assert settled is not None
+    assert (settled.status, settled.attempts, len(calls)) == ("failed", 3, 3)
 
 
 class Tasks:

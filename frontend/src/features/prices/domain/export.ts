@@ -1,3 +1,5 @@
+import { csvCell } from "@/lib/csv-cell";
+
 export interface ExportTable {
   headers: string[];
   rows: (string | number | null)[][];
@@ -5,13 +7,8 @@ export interface ExportTable {
 
 const cell = (value: string | number | null) => (value === null ? "" : String(value));
 
-const escapeCsv = (value: string | number | null) => {
-  const text = cell(value);
-  return /[";\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-};
-
 export function toCsv(table: ExportTable): string {
-  const lines = [table.headers.map(escapeCsv).join(";"), ...table.rows.map((row) => row.map(escapeCsv).join(";"))];
+  const lines = [table.headers.map(csvCell).join(";"), ...table.rows.map((row) => row.map(csvCell).join(";"))];
   return `\uFEFF${lines.join("\r\n")}`;
 }
 

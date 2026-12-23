@@ -1,9 +1,10 @@
 """Order projections shared by send and the order routes (G2.3)."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 from datetime import datetime
 from decimal import Decimal
+from typing import Final
 from uuid import UUID
 
 from sqlalchemy import select
@@ -80,6 +81,12 @@ class OrderFacts:
         return sum(item.quantity for item in self.items)
 
 
+# Только столбцы фактов и в порядке их полей: страница заказов — это сотни строк, а полный объект
+# ORM на каждую стоил больше процессора, чем сам запрос.
+ITEM_COLUMNS: Final = tuple(getattr(OrderItem, item.name) for item in fields(OrderItemFacts))
+EVENT_COLUMNS: Final = tuple(getattr(OrderEvent, event.name) for event in fields(OrderEventFacts))
+
+
 async def order_facts(session: AsyncSession, order: Order) -> OrderFacts:
     """Load one order's lines and timeline."""
     return (await order_facts_many(session, (order,)))[0]
@@ -92,32 +99,28 @@ async def order_facts_many(
     if not orders:
         return ()
     ids = [order.id for order in orders]
-    item_rows = list(
-        await session.scalars(
-            select(OrderItem)
-            .where(OrderItem.order_id.in_(ids))
-            .order_by(OrderItem.order_id, OrderItem.created_at, OrderItem.id)
-        )
-    )
-    event_rows = list(
-        await session.scalars(
-            select(OrderEvent)
-            .where(OrderEvent.order_id.in_(ids))
-            .order_by(OrderEvent.order_id, OrderEvent.created_at, OrderEvent.id)
-        )
-    )
-    items: dict[UUID, list[OrderItem]] = {}
-    for item in item_rows:
-        items.setdefault(item.order_id, []).append(item)
-    events: dict[UUID, list[OrderEvent]] = {}
-    for event in event_rows:
-        events.setdefault(event.order_id, []).append(event)
+    items: dict[UUID, list[OrderItemFacts]] = {}
+    for order_id, *line in await session.execute(
+        select(OrderItem.order_id, *ITEM_COLUMNS)
+        .where(OrderItem.order_id.in_(ids))
+        .order_by(OrderItem.order_id, OrderItem.created_at, OrderItem.id)
+    ):
+        items.setdefault(order_id, []).append(OrderItemFacts(*line))
+    events: dict[UUID, list[OrderEventFacts]] = {}
+    for order_id, *event in await session.execute(
+        select(OrderEvent.order_id, *EVENT_COLUMNS)
+        .where(OrderEvent.order_id.in_(ids))
+        .order_by(OrderEvent.order_id, OrderEvent.created_at, OrderEvent.id)
+    ):
+        events.setdefault(order_id, []).append(OrderEventFacts(*event))
     return tuple(
         _facts_of(order, items.get(order.id, ()), events.get(order.id, ())) for order in orders
     )
 
 
-def _facts_of(order: Order, items: Sequence[OrderItem], events: Sequence[OrderEvent]) -> OrderFacts:
+def _facts_of(
+    order: Order, items: Sequence[OrderItemFacts], events: Sequence[OrderEventFacts]
+) -> OrderFacts:
     return OrderFacts(
         id=order.id,
         number=order.number,
@@ -144,30 +147,8 @@ def _facts_of(order: Order, items: Sequence[OrderItem], events: Sequence[OrderEv
         expected_at=order.expected_at,
         created_at=order.created_at,
         updated_at=order.updated_at,
-        items=tuple(
-            OrderItemFacts(
-                id=item.id,
-                product_id=item.product_id,
-                name=item.name,
-                sku=item.sku,
-                quantity=item.quantity,
-                price=item.price,
-                currency=item.currency,
-            )
-            for item in items
-        ),
-        events=tuple(
-            OrderEventFacts(
-                id=event.id,
-                from_status=event.from_status,
-                to_status=event.to_status,
-                actor_user_id=event.actor_user_id,
-                actor_side=event.actor_side,
-                note=event.note,
-                created_at=event.created_at,
-            )
-            for event in events
-        ),
+        items=tuple(items),
+        events=tuple(events),
     )
 
 

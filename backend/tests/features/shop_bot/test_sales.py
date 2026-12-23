@@ -2,15 +2,20 @@
 
 from decimal import Decimal
 
+import pytest
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.inventory.contracts.prices import ProductPriceChange
 from gorbusha.features.orders.infrastructure.records import Order as PurchaseOrder
 from gorbusha.features.sales.application.reads import SalesQuery, SalesReads
+from gorbusha.features.shop_bot.application.catalog import ShopProduct
+from gorbusha.features.shop_bot.application.order_facts import Checkout
 from gorbusha.features.shop_bot.application.order_prices import OrderPriceSync
 from gorbusha.features.shop_bot.contracts.bot import BotUser
 from gorbusha.features.shop_bot.infrastructure.records import ShopOrder, ShopOrderItem
+from gorbusha.features.workspaces.contracts import AccountKind
 from tests.features.shop_bot.support import Step, onboard, showcase, submit
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -128,3 +133,55 @@ async def test_a_cancelled_request_becomes_a_refunded_sale(
     assert len(page.items) == 1
     assert page.items[0].status == "refunded"
     assert page.items[0].external_id == f"shop-order:{order.id}"
+
+
+async def test_a_request_longer_than_an_api_sale_still_reaches_the_sales(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    sc = await showcase(db, with_sales=True)
+    buyer = await sc.customers.touch(sc.account, BotUser(774, "buyer4", "Олег"))
+    for index in range(130):
+        product = ShopProduct(
+            ref=f"p{index}",
+            sku=f"S-{index}",
+            name=f"Item {index}",
+            brand="",
+            category="phones",
+            price=Decimal("10"),
+            stock=5,
+            currency="RUB",
+            cost=Decimal("7"),
+        )
+        await sc.carts.add(sc.account, buyer.id, product)
+
+    order = await sc.orders.place(sc.account, buyer, Checkout("Олег", "+79990000000", "Москва"))
+
+    sale = (await SalesReads(db.transactions).page(sc.account, SalesQuery())).items[0]
+    assert (sale.external_id, sale.total) == (f"shop-order:{order.id}", Decimal("1300"))
+
+
+async def test_a_request_and_its_sale_are_written_together_or_not_at_all(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    sc = await showcase(db, with_sales=True)
+    buyer = BotUser(775, "buyer5", "Нина")
+    facts = await sc.customers.touch(sc.account, buyer)
+    product = await sc.catalog.product(sc.account, AccountKind.STORE, "p1")
+    assert product is not None
+    await sc.carts.add(sc.account, facts.id, product)
+    connection = run_slot.claimed.connection
+    # Сбой базы на записи продажи: раньше заявка оставалась, а продажа терялась навсегда.
+    await connection.execute(
+        "ALTER TABLE sales ADD CONSTRAINT sales_unavailable CHECK (channel <> 'telegram') NOT VALID"
+    )
+    try:
+        with pytest.raises(IntegrityError):
+            await sc.orders.place(sc.account, facts, Checkout("Нина", "+79990000000", "Москва"))
+    finally:
+        await connection.execute("ALTER TABLE sales DROP CONSTRAINT sales_unavailable")
+
+    assert (await sc.orders.list(sc.account)).items == ()
+    order = await sc.orders.place(sc.account, facts, Checkout("Нина", "+79990000000", "Москва"))
+    sales = (await SalesReads(db.transactions).page(sc.account, SalesQuery())).items
+    assert [sale.external_id for sale in sales] == [f"shop-order:{order.id}"]

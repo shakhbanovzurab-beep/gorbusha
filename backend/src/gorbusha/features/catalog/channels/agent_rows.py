@@ -31,16 +31,12 @@ from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
 from gorbusha.core.db.sql_guard import SqlRefusalError
 from gorbusha.core.db.sql_writes import SqlWrites
 from gorbusha.core.db.transactions import Transactions
+from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.core.tasks.errors import TaskQueueUnavailableError
+from gorbusha.features.catalog.application.markup_events import announce_markup
 from gorbusha.features.catalog.application.sql_query import catalog_writes
-from gorbusha.features.catalog.application.tasks import (
-    RECOMPUTE_LISTINGS,
-    CatalogTaskSender,
-    RecomputePayload,
-)
 from gorbusha.features.catalog.channels.agent_rows_words import ROWS_WORDING
 from gorbusha.features.catalog.domain.markup import MarkupScope
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
@@ -107,11 +103,11 @@ class _Rows:
         self,
         transactions: Transactions,
         ports: PortDirectory,
-        parts: tuple[ActionItems, CatalogTaskSender],
+        parts: tuple[ActionItems, EventOutbox],
     ) -> None:
         self._transactions = transactions
         self._ports = ports
-        self._items, self._tasks = parts
+        self._items, self._outbox = parts
         self._writes: SqlWrites = catalog_writes(transactions)
 
     async def plan(self, arguments: ChangeRows, context: ToolContext) -> PlannedEffect | ToolError:
@@ -156,13 +152,14 @@ class _Rows:
                         raise _RefusedError(ToolErrorCode.FAILED) from error
                     if changed != rows:
                         raise _RefusedError(ToolErrorCode.CONFLICT)
+                    # Пересборка витрины фиксируется вместе с правкой: потерять её нельзя.
+                    await announce_markup(session, self._outbox, org, MarkupScope.ALL, "all")
                     return RowsChanged(rows=changed)
 
                 outcome = await self._items.once(session, (key, TOOL, rows), RowsChanged, effect)
         except _RefusedError as refused:
             log.info("Правка строк каталога отклонена", code=refused.code.value)
             return ToolResult.failed(refused.code)
-        await self._rebuild(org)
         return ToolResult(outcome)
 
     async def _supplier(self, org: UUID) -> bool:
@@ -170,20 +167,11 @@ class _Rows:
             facts = await self._ports.get(ACCOUNT_READER).account(session, org)
         return facts is not None and facts.kind is AccountKind.SUPPLIER
 
-    async def _rebuild(self, org: UUID) -> None:
-        """Queue the rebuild of the account's listings; the change stands without it, and the
-        next recompute catches up."""
-        payload = RecomputePayload(org_id=org, markup_scope=MarkupScope.ALL.value, target=None)
-        try:
-            await self._tasks.send(RECOMPUTE_LISTINGS, payload)
-        except TaskQueueUnavailableError:
-            log.warning("Пересборка витрины после правки строк не поставлена в очередь")
-
 
 def rows_tool(
     transactions: Transactions,
     ports: PortDirectory,
-    parts: tuple[ActionItems, CatalogTaskSender],
+    parts: tuple[ActionItems, EventOutbox],
 ) -> WriteTool[ChangeRows, RowsChanged]:
     """The bound row change of Leo's `catalog_sql` toolset."""
     rows = _Rows(transactions, ports, parts)

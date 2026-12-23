@@ -17,8 +17,9 @@ from gorbusha.features.catalog.infrastructure.records import CatalogProduct, Mar
 from gorbusha.features.orders.application.drafts import AddLine, Drafts
 from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.realtime import OrderTopics
-from gorbusha.features.orders.application.send import DraftSender, OrderOrigin
+from gorbusha.features.orders.application.send import DraftSender
 from gorbusha.features.orders.application.send_live import draft_sender
+from gorbusha.features.orders.application.sent_orders import OrderOrigin
 from gorbusha.features.orders.contracts.events import ORDERS_EVENTS
 from gorbusha.features.orders.domain.orders import OrderSource
 from gorbusha.features.orders.infrastructure.records import Order, OrderDraft, OrderReservation

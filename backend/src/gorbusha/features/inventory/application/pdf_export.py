@@ -3,9 +3,10 @@
 from dataclasses import dataclass
 from decimal import Decimal
 from importlib.resources import as_file, files  # nosemgrep
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
-from fpdf import FPDF
+if TYPE_CHECKING:
+    from fpdf import FPDF
 
 PdfField = Literal[
     "sku",
@@ -151,6 +152,8 @@ def build_catalog_pdf(
     title: str, rows: list[PdfRow], fields: list[PdfField] | None = None
 ) -> bytes:
     """An A4 landscape table with every row; the font travels with the backend image."""
+    from fpdf import FPDF  # noqa: PLC0415 — библиотека грузится с первой выгрузкой
+
     selected = fields or list(DEFAULT_FIELDS)
     columns = _columns(selected)
     pdf = FPDF(orientation="L", unit="mm", format="A4")

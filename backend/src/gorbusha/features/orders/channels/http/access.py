@@ -13,6 +13,7 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal, bearer_principal
+from gorbusha.features.orders.application.context import ActorContext
 from gorbusha.features.workspaces.contracts import (
     ACCOUNT_READER,
     AccountKind,
@@ -30,6 +31,11 @@ class OrderAccess:
     user_id: UUID
     kind: AccountKind
     viewer: Viewer
+
+    @property
+    def actor(self) -> ActorContext:
+        """The person and the side of the order they act for."""
+        return ActorContext(self.account_id, self.user_id, self.kind)
 
 
 AccountDependency = Callable[..., Awaitable[OrderAccess]]

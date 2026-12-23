@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { ListLoadFailed, ListLoading } from "@/components/list-load-state";
 import { usePricesStore } from "@/features/prices/model/prices-store";
 import { UploadDialog } from "@/features/prices/ui/upload-dialog";
 import { useLiveData } from "@/hooks/use-live-data";
@@ -14,6 +15,8 @@ import { ImportDialog } from "./import-dialog";
 export function ProductsScreen() {
   const load = usePricesStore((state) => state.load);
   const rows = useCatalogStore((state) => state.rows);
+  const loaded = useCatalogStore((state) => state.loaded);
+  const failed = useCatalogStore((state) => state.failed);
   const loadCatalog = useCatalogStore((state) => state.load);
   const refreshRows = useCatalogStore((state) => state.refresh);
   const updateRow = useCatalogStore((state) => state.updateRow);
@@ -47,14 +50,20 @@ export function ProductsScreen() {
     <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6">
       <h1 className="sr-only">Товары</h1>
 
-      <CatalogTab
-        key={focusList ? `${focusList.id}:${focusList.nonce}` : "all"}
-        rows={rows}
-        focusListId={focusList?.id ?? null}
-        onImport={() => setImporting(true)}
-        onUpload={() => setUploading(true)}
-        onRowUpdated={updateRow}
-      />
+      {!loaded && failed && (
+        <ListLoadFailed title="Не удалось загрузить каталог" onRetry={() => refreshRows().catch(() => undefined)} />
+      )}
+      {!loaded && !failed && <ListLoading label="Загружаем каталог…" />}
+      {loaded && (
+        <CatalogTab
+          key={focusList ? `${focusList.id}:${focusList.nonce}` : "all"}
+          rows={rows}
+          focusListId={focusList?.id ?? null}
+          onImport={() => setImporting(true)}
+          onUpload={() => setUploading(true)}
+          onRowUpdated={updateRow}
+        />
+      )}
 
       <ImportDialog
         open={importing}

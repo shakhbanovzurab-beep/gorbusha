@@ -5,11 +5,13 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { DeleteConfirmDialog } from "@/components/delete-confirm-dialog";
-import { LIVE_REFRESH_MS, useLiveData } from "@/hooks/use-live-data";
+import { OrdersListEmpty, OrdersListMore } from "@/components/orders-list-state";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { LIVE_FALLBACK_MS, useLiveData } from "@/hooks/use-live-data";
 import { useRouter } from "@/lib/navigation";
 
 import {
-  matchesStoreOrderFilter,
+  itemSupplierId,
   matchesStoreOrderQuery,
   STORE_ORDER_STATUS_LABELS,
   type StoreOrder,
@@ -17,61 +19,58 @@ import {
   type StoreOrderStatus,
   sortStoreOrderResults,
 } from "../domain/order";
-import { useStoreOrdersStore } from "../model/store";
+import { movePurchase, usePurchases, usePurchasesSummary, useRefreshPurchases } from "../model/orders";
+import { useStoreDraftsStore } from "../model/store";
 import { useStoreOrdersBulk } from "../model/use-orders-bulk";
 import { OrderDraftSheet } from "./order-draft-sheet";
 import { OrderSheet } from "./order-sheet";
 import { StoreOrdersBulkBar } from "./orders-bulk-bar";
 import { StoreOrdersBulkDialog } from "./orders-bulk-dialog";
-import { StoreOrdersResults } from "./orders-results";
 import { OrdersStats } from "./orders-stats";
+import { OrdersTable } from "./orders-table";
 import { OrdersToolbar } from "./orders-toolbar";
 
 /** The shop's purchase orders: supplier orders, drafts collected from the market, and their route to receipt. */
 export function OrdersScreen() {
-  const orders = useStoreOrdersStore((state) => state.orders);
-  const setStatus = useStoreOrdersStore((state) => state.setStatus);
-  const selectDraft = useStoreOrdersStore((state) => state.selectDraft);
-  const load = useStoreOrdersStore((state) => state.load);
+  const drafts = useStoreDraftsStore((state) => state.drafts);
+  const selectDraft = useStoreDraftsStore((state) => state.selectDraft);
+  const loadDrafts = useStoreDraftsStore((state) => state.load);
   const router = useRouter();
 
   const [filter, setFilter] = useState<StoreOrderFilter>("all");
   const [query, setQuery] = useState("");
   const [supplier, setSupplier] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [opened, setOpened] = useState<StoreOrder | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<StoreOrder | null>(null);
 
   useEffect(() => {
-    void load().catch((error: unknown) => toast.error("Не удалось загрузить заказы", { description: String(error) }));
-  }, [load]);
-  useLiveData(["orders"], load, { intervalMs: LIVE_REFRESH_MS });
+    void loadDrafts().catch((error: unknown) =>
+      toast.error("Не удалось загрузить черновики", { description: String(error) }),
+    );
+  }, [loadDrafts]);
+  useLiveData(["orders"], loadDrafts, { intervalMs: LIVE_FALLBACK_MS });
 
-  const visible = useMemo(
-    () =>
-      sortStoreOrderResults(
-        orders.filter(
-          (order) =>
-            matchesStoreOrderFilter(order, filter) &&
-            matchesStoreOrderQuery(order, query) &&
-            (!supplier || order.supplierName === supplier),
-        ),
-        query,
-      ),
-    [orders, filter, query, supplier],
-  );
-  const suppliers = useMemo(
-    () =>
-      [...new Set(orders.map((order) => order.supplierName))].sort((left, right) => left.localeCompare(right, "ru")),
-    [orders],
-  );
-  const selected = orders.find((order) => order.id === selectedId) ?? null;
-  const bulk = useStoreOrdersBulk(visible, (id) => {
-    if (selectedId === id) setSelectedId(null);
-  });
+  const text = useDebouncedValue(query.trim());
+  const purchases = usePurchases(filter, supplier, text);
+  const summary = usePurchasesSummary().data;
+  const refresh = useRefreshPurchases();
+  const visible = useMemo(() => {
+    const collected = drafts.filter(
+      (draft) =>
+        (filter === "all" || filter === "draft") &&
+        matchesStoreOrderQuery(draft, text) &&
+        (!supplier || draft.items.some((item) => itemSupplierId(draft, item) === supplier)),
+    );
+    return sortStoreOrderResults([...collected, ...purchases.orders], text);
+  }, [drafts, purchases.orders, filter, text, supplier]);
+  // Отправленный черновик закрывается, а заказ остаётся открытым, даже если стадия увела его с вкладки.
+  const current = opened && visible.concat(drafts).find((order) => order.id === opened.id);
+  const selected = opened?.status === "draft" ? (current ?? null) : (current ?? opened);
+  const bulk = useStoreOrdersBulk(visible, (id) => setOpened((order) => (order?.id === id ? null : order)));
 
   const openOrder = (order: StoreOrder) => {
     if (order.status === "draft") selectDraft(order.id);
-    setSelectedId(order.id);
+    setOpened(order);
   };
 
   const reset = () => {
@@ -81,11 +80,13 @@ export function OrdersScreen() {
   };
 
   const updateStatus = (id: string, status: StoreOrderStatus) => {
-    const order = orders.find((item) => item.id === id);
-    void setStatus(id, status)
-      .then(() => {
-        toast.success(`Заказ ${order?.number ?? ""} — ${STORE_ORDER_STATUS_LABELS[status].toLocaleLowerCase()}`);
-        if (status === "delivered") setSelectedId(null);
+    if (status === "draft") return;
+    void movePurchase(id, status)
+      .then(async (moved) => {
+        setOpened((order) => (order?.id === id ? moved : order));
+        await refresh();
+        toast.success(`Заказ ${moved.number} — ${STORE_ORDER_STATUS_LABELS[status].toLocaleLowerCase()}`);
+        if (status === "delivered") setOpened(null);
       })
       .catch((error: unknown) => toast.error("Не удалось изменить заказ", { description: String(error) }));
   };
@@ -94,30 +95,35 @@ export function OrdersScreen() {
     <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6">
       <h1 className="sr-only">Закупки</h1>
 
-      <OrdersStats orders={orders} />
+      <OrdersStats summary={summary} drafts={drafts} />
 
       <div className="flex flex-col gap-3">
         <OrdersToolbar
-          orders={orders}
+          summary={summary}
+          drafts={drafts.length}
           filter={filter}
           onFilterChange={setFilter}
           query={query}
           onQueryChange={setQuery}
           supplier={supplier}
           onSupplierChange={setSupplier}
-          suppliers={suppliers}
           found={visible.length}
+          more={purchases.hasNextPage}
         />
 
-        <StoreOrdersResults
-          orders={visible}
-          selected={bulk.selection.selectedKeys}
-          onOpen={openOrder}
-          onDelete={setDeleteTarget}
-          onToggle={bulk.selection.toggle}
-          onToggleAll={(checked) => bulk.selection.toggleAll(visible, checked)}
-          onReset={reset}
-        />
+        {visible.length === 0 ? (
+          <OrdersListEmpty query={purchases} onReset={reset} />
+        ) : (
+          <OrdersTable
+            orders={visible}
+            selected={bulk.selection.selectedKeys}
+            onOpen={openOrder}
+            onDelete={setDeleteTarget}
+            onToggle={bulk.selection.toggle}
+            onToggleAll={(checked) => bulk.selection.toggleAll(visible, checked)}
+          />
+        )}
+        <OrdersListMore query={purchases} />
       </div>
 
       {bulk.selectedVisible.length > 0 ? (
@@ -163,15 +169,14 @@ export function OrdersScreen() {
       <OrderDraftSheet
         key={selected?.id ?? "none"}
         order={selected?.status === "draft" ? selected : null}
-        onOpenChange={(open) => (open ? undefined : setSelectedId(null))}
+        onOpenChange={(open) => (open ? undefined : setOpened(null))}
       />
       <OrderSheet
         order={selected && selected.status !== "draft" ? selected : null}
-        onOpenChange={(open) => (open ? undefined : setSelectedId(null))}
+        onOpenChange={(open) => (open ? undefined : setOpened(null))}
         onStatusChange={updateStatus}
-        onRemove={(id) => {
-          const order = orders.find((item) => item.id === id);
-          if (order) bulk.removeOne(order);
+        onRemove={() => {
+          if (selected) bulk.removeOne(selected);
         }}
         onMessage={(order: StoreOrder) => router.push(`/store/messages?chat=${order.supplierId}`)}
       />

@@ -111,7 +111,7 @@
 | From → To | Kind | Deadline | Retry owner | Bound |
 |---|---|---|---|---|
 | Clients → Edge | HTTPS, WSS | handshake 5 s | client, reconnect with jitter | 50 req/s and 1 000 connections per IP; hashed build files (`/app/assets/`, `/app/wb/`) are not counted |
-| Edge → API | HTTP | connect 2 s; response 30 s | edge, one retry for idempotent methods | 64 requests in flight per process |
+| Edge → API | HTTP | connect 2 s; response 30 s | edge, one retry for idempotent methods | 64 requests in flight per process; bodies ≤ 4 MB, larger ones only on listed routes; bodies above 256 KB share 32 MB per process, then 503 after 5 s ([ADR 0115](../adr/0115-every-wait-and-buffer-is-bounded.md)) |
 | Edge → WS gateway | WSS, least_conn | handshake 5 s | client | 250 meetings per process; full → 1013 |
 | Clients → LiveKit | WebRTC | connect 10 s | LiveKit client | participants per room: the owner's plan entitlement, at most 50 (4 on staging); video only for the speakers and the pinned, at most 6 tiles ([ADR 0072](../adr/0072-meetings-slice.md)) |
 | LiveKit egress → bucket | each participant's audio track as a file in the bucket | from the participant's first unmute to their leaving | the sweep reconciles egress; a lost track marks the run partial | one job per speaking participant |
@@ -119,12 +119,12 @@
 | WS gateway → AI | audio stream | connect 3 s; phrase max(15 s, 2 × duration) | WS gateway, one reconnect | provider session pool below the provider quota; over → `retry_later` |
 | WS gateway → Valkey | transcript queue, resume state | 20 ms | none; without Redis the line is shown marked "not saved" and written to the DB directly | queue bounded by meeting length |
 | WS gateway → PostgreSQL | transcript batch | 500 ms per batch | queue drain worker, keyed by (session_id, seq) | one batch in flight per process |
-| API → PostgreSQL | SQL via PgBouncer | pool wait 2 s; statement 10 s | none for writes; one retry for reads | pool 10 per process per database |
+| API → PostgreSQL | SQL via PgBouncer | pool wait 2 s; statement 10 s, kept by the server and 2 s later by the client | none for writes; one retry for reads | pool 10 per process per database |
 | API → directory | SQL | 300 ms; cached 60 s | none; cache on failure | sign-in, account opening, deletion only |
 | API → Valkey | enqueue | 50 ms | outbox for money and email; 503 otherwise | stream ≤ 500 000; alert at depth 500 |
 | Scheduler → Valkey | ticks | 50 ms | next tick | one tick per job in flight |
 | Valkey → Workers | task stream | task deadline; lease 120 s with extension | broker: 5 deliveries, then dead-letter with alert | provider semaphore: 292 runs in flight |
-| Workers → PostgreSQL | SQL | statement 60 s | sweep of unfinished runs; ≤ 3 attempts per stage on every path | pool 5 per process per database |
+| Workers → PostgreSQL | SQL | statement 60 s, and 2 s later the client | sweep of unfinished runs; ≤ 3 attempts per stage on every path | pool 5 per process per database |
 | API, Workers → AI | chat, Leo, search, analysis | connect 10 s; stream stall 45 s; 120 s per analysis call | one retry before the first byte; breaker per (provider, model) with fallback along the caller's route (F6-C16); stage ≤ 3 attempts with effect key | provider-wide semaphore in Redis; retry budget 20% |
 | API, Workers → connected providers | HTTPS, IMAP/SMTP, CalDAV with the person's grant (`connectors`' `ProviderSession`, [ADR 0075](../adr/0075-connections-on-own-oauth-core-without-nango.md)) | connect 3 s; read 15 s (downloads 60 s); token endpoint 10 s; outside any transaction | reads once with jitter; writes never, unless the provider takes an idempotency key; the provider's `Retry-After` shared by every process | the provider's quotas as GCRA limits per application, account or connection; a semaphore per provider; a breaker per provider counting only 5xx and timeouts |
 | API, Workers → Qdrant | search, indexing | search 2 s; write 60 s | search: none (fallback to PostgreSQL keyword search); indexing: cursor sweep | 32 queries per process, 4 per tenant |
@@ -285,6 +285,7 @@
 | inv-15 | A workspace and every member's account live in the one database |
 | inv-16 | Active members ≤ paid seats |
 | inv-17 | An administrative action or access change does not happen without an audit event in the same transaction |
+| inv-18 | A listing's stock is the sum of its offers, its reserved stock the sum of held reservations; an order is sent whole or not at all ([ADR 0114](../adr/0114-trade-integrity.md)) |
 
 ## 10. Interfaces
 
@@ -385,10 +386,11 @@
 
 | Failure | Behaviour |
 |---|---|
-| Database link lost | 503 on cabinet, payment, Leo. Live meetings continue; the queue drains after recovery |
+| Database link lost or silent | 503 with `Retry-After` on cabinet, payment, Leo, at the latest 2 s after the statement limit of each exchange. Live meetings continue; the queue drains after recovery |
 | The DB slow | Held connections grow; the API sheds load past the pool wait |
 | AI provider slow or down | Breaker opens; retries within a 20% budget; the meeting continues without recognition, marked in the UI |
 | Plane full | Handshake 1013; clients retry with jitter |
+| Slow or hostile clients at the edge | Their bodies wait on disk within connection limits; everybody else is served as usual |
 | Directory unavailable | Sign-in by cache, running sessions by token, account opening 503 |
 | Redis unavailable | Capture continues; lines are shown marked "not saved" and written to the DB directly; expensive AI operations fail closed (kill switch treated as engaged); unlimited meetings unaffected |
 | LiveKit egress down | The call goes on; live notes stop; the track files written so far are analysed after the meeting, and a participant without a file is missing from the notes, which say so |
@@ -465,6 +467,7 @@
 - Refresh sessions are revocable by version bump.
 - Rights are not cached.
 - RLS on company-scoped tables.
+- SQL written by a person or by Leo calls only functions of a closed list; a function with its owner's rights fixes its `search_path` with `pg_temp` last ([ADR 0116](../adr/0116-sql-console-closed-function-list.md)).
 - The application role cannot modify the audit log.
 - Secrets only from the environment. Tokens, passwords and keys are never logged.
 - Connections leaving the plane are encrypted: the database with `sslmode=verify-full` or a private-network address, the bucket over HTTPS, the managed Valkey over TLS (`rediss://`), or in plain text only at a private-network IP address while Timeweb offers no TLS ([ADR 0042](../adr/0042-valkey-without-tls-inside-the-private-network.md)); staging and production refuse to start otherwise, under one gate that also keeps the API docs off (F1 audit OD-7). The Redis cache stays inside the plane.

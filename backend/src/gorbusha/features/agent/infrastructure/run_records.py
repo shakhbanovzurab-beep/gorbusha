@@ -130,6 +130,11 @@ class AgentActionRecord(ModelBase):
         ),
         Index("ix_agent_actions_due", "status", "expires_at"),
         Index("ix_agent_actions_resolved", "resolved_at"),
+        Index(
+            "ix_agent_actions_thread",
+            "thread_id",
+            postgresql_where=sql_text("thread_id IS NOT NULL"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)

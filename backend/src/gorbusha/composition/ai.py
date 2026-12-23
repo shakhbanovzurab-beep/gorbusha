@@ -20,7 +20,7 @@ from pydantic import HttpUrl, SecretStr
 from redis.asyncio import Redis
 
 from gorbusha.composition.ai_spend import spend_control, user_guards
-from gorbusha.core.ai.adapters.gemini_live import GEMINI_API, GeminiLive, gemini_client
+from gorbusha.core.ai.adapters.gemini_live import GEMINI_API, GeminiLive
 from gorbusha.core.ai.adapters.mistral_ocr import MISTRAL_API, MistralOcr, mistral_client
 from gorbusha.core.ai.adapters.openai_realtime import OPENAI_REALTIME, OpenAiRealtime
 from gorbusha.core.ai.adapters.openrouter import (
@@ -186,15 +186,14 @@ def realtime_client(ai: AiSettings) -> OpenAiRealtime | None:
 
 
 def gemini_live(ai: AiSettings, stack: AsyncExitStack) -> GeminiLive | None:
-    """Gemini Live with its key; its client closes with the stack."""
+    """Gemini Live with its key; the client its first session opens closes with the stack."""
     if ai.google_live_api_key is None:
         log.warning("Провайдер ИИ выключен: нет ключа", provider="google")
         return None
     base_url = GEMINI_API if ai.google_live_base_url is None else str(ai.google_live_base_url)
-    client = gemini_client(ai.google_live_api_key.get_secret_value(), base_url)
-    stack.callback(client.close)
-    stack.push_async_callback(client.aio.aclose)
-    return GeminiLive(client)
+    live = GeminiLive(ai.google_live_api_key.get_secret_value(), base_url)
+    stack.push_async_callback(live.aclose)
+    return live
 
 
 async def open_ai(

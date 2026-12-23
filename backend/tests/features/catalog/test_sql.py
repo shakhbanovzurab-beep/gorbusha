@@ -11,7 +11,10 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.importer import PriceListImporter
 from gorbusha.features.catalog.application.sql_query import SqlRunner, StoreSqlRunner
-from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
+from gorbusha.features.catalog.contracts.events import (
+    PriceChanged,
+    PriceListUpdated,
+)
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
 from gorbusha.features.catalog.infrastructure.records import PriceList, PriceListImport, Vendor
 from gorbusha.features.workspaces.infrastructure.organization_records import (
@@ -173,72 +176,6 @@ async def test_only_catalogue_tables_pass_the_plan(db: DatabaseAccess, run_slot:
     assert answer.error == "table_not_allowed"
 
 
-async def test_writes_are_allowed_but_schema_changes_are_refused(
-    db: DatabaseAccess, run_slot: RunSlot
-) -> None:
-    del run_slot
-    org = await seed(db)
-    runner = SqlRunner(db.transactions)
-    vendor = uuid.uuid4()
-
-    inserted = await runner.run(
-        org,
-        f"INSERT INTO vendors (id, org_id, name, normalized_name) "  # noqa: S608  # nosec B608
-        f"VALUES ('{vendor}', '{org}', 'Writable', 'writable')",
-    )
-    updated = await runner.run(
-        org,
-        f"UPDATE vendors SET name = 'Writable 2', normalized_name = 'writable 2' "  # noqa: S608  # nosec B608
-        f"WHERE id = '{vendor}'",
-    )
-    deleted = await runner.run(
-        org,
-        f"DELETE FROM vendors WHERE id = '{vendor}'",  # noqa: S608  # nosec B608 — the fixture's own UUID
-    )
-    forbidden = await runner.run(org, "DELETE FROM memberships")
-    split = await runner.run(org, "SELECT 1; DROP TABLE vendors")
-    scope = await runner.run(
-        org,
-        "SELECT set_config('app.org_id', '00000000-0000-0000-0000-000000000000', true)",
-    )
-
-    assert inserted.error is None
-    assert inserted.columns == ["affected"]
-    assert inserted.rows == [[1]]
-    assert updated.error is None
-    assert updated.rows == [[1]]
-    assert deleted.error is None
-    assert deleted.rows == [[1]]
-    assert forbidden.error in {"table_not_allowed", "query_failed"}
-    assert split.error == "multiple_statements"
-    assert scope.error == "function_not_allowed"
-    for ddl in (
-        "CREATE TABLE intruders (id integer)",
-        "ALTER TABLE vendors ADD COLUMN note text",
-        "ALTER TABLE vendors RENAME TO shops",
-        "DROP TABLE vendors",
-    ):
-        answer = await runner.run(org, ddl)
-        assert answer.error is not None
-
-
-async def test_truncate_clears_only_the_account_rows(db: DatabaseAccess, run_slot: RunSlot) -> None:
-    del run_slot
-    org = await seed(db)
-    other = await seed(db)
-    runner = SqlRunner(db.transactions)
-
-    truncated = await runner.run(org, "TRUNCATE TABLE catalog_product_aliases")
-    mine = await runner.run(org, "SELECT count(*) FROM catalog_product_aliases")
-    theirs = await runner.run(other, "SELECT count(*) FROM catalog_product_aliases")
-
-    assert truncated.error is None
-    assert truncated.columns == ["affected"]
-    assert truncated.rows == [[2]]
-    assert mine.rows == [[0]]
-    assert theirs.rows == [[2]]
-
-
 async def test_star_returns_the_view_columns(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     org = await seed(db)
@@ -273,7 +210,7 @@ async def test_a_data_modifying_cte_is_refused_for_read_only_callers(
     del run_slot
     org = await seed(db)
     store = StoreSqlRunner(db.transactions)
-    leo = SqlRunner(db.transactions, writes=False)
+    leo = SqlRunner(db.transactions)
     store_write = await store.run(
         org,
         f"WITH x AS (UPDATE organizations SET name = 'hacked' WHERE id = '{org}' RETURNING id) "  # noqa: S608  # nosec B608

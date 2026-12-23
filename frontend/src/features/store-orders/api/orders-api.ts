@@ -7,6 +7,16 @@ import type { StoreOrderStatus } from "../domain/order";
 export type DraftOut = components["schemas"]["DraftOut"];
 export type DraftItemOut = components["schemas"]["DraftItemOut"];
 export type OrderOut = components["schemas"]["OrderOut"];
+export type OrderCounts = components["schemas"]["OrderCountsOut"];
+export type OrderSummaryOut = components["schemas"]["OrderSummaryOut"];
+
+/** Чем сужен список: любая из стадий, вторая сторона, текст; `cursor` — продолжение прошлой страницы. */
+export interface OrdersQuery {
+  readonly statuses?: readonly components["schemas"]["OrderStatus"][];
+  readonly counterparty?: string | null;
+  readonly text?: string;
+  readonly cursor?: string | null;
+}
 
 const STORE = { "X-Portal-Role": "store" } as const;
 
@@ -91,20 +101,36 @@ export async function sendDraft(draftId: string): Promise<OrderOut[]> {
   return page.items;
 }
 
-export async function listOrders(): Promise<OrderOut[]> {
-  const page = await dataOf(apiClient.GET("/v1/orders", { headers: STORE }));
-  return page.items;
-}
-
-/** The account's orders, narrowed by the server to a number, a company or a comment. */
-export async function searchOrders(q: string): Promise<OrderOut[]> {
-  const page = await dataOf(
+/** Страница заказов, свежие первыми: вся история читается только по мере надобности. */
+export async function listOrders(query: OrdersQuery = {}): Promise<components["schemas"]["OrderPageOut"]> {
+  return dataOf(
     apiClient.GET("/v1/orders", {
       headers: STORE,
-      params: { query: { q: q.trim() } },
+      params: {
+        query: {
+          status: query.statuses?.length ? [...query.statuses] : undefined,
+          counterparty: query.counterparty ?? undefined,
+          q: query.text?.trim() || undefined,
+          cursor: query.cursor ?? undefined,
+        },
+      },
     }),
   );
-  return page.items;
+}
+
+/** Сколько заказов на каждой стадии: для счётчика в меню. */
+export async function countOrders(): Promise<OrderCounts> {
+  return dataOf(apiClient.GET("/v1/orders/counts", { headers: STORE }));
+}
+
+/** Вся история в числах: стадии, сумма и вторые стороны для фильтра. */
+export async function orderSummary(): Promise<OrderSummaryOut> {
+  return dataOf(apiClient.GET("/v1/orders/summary", { headers: STORE }));
+}
+
+/** The account's newest orders with this text, for the global search. */
+export async function searchOrders(q: string): Promise<OrderOut[]> {
+  return (await listOrders({ text: q })).items;
 }
 
 export async function transitionOrder(orderId: string, status: Exclude<StoreOrderStatus, "draft">): Promise<OrderOut> {

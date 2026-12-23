@@ -1,5 +1,6 @@
 """Markup rules and per-product overrides, with the listing rebuild (G1.4)."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -7,6 +8,7 @@ from http import HTTPStatus
 from uuid import UUID
 
 from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import Transactions
@@ -14,13 +16,8 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.core.tasks.errors import TaskQueueUnavailableError
-from gorbusha.features.catalog.application.importer import recompute_listings
-from gorbusha.features.catalog.application.tasks import (
-    RECOMPUTE_LISTINGS,
-    CatalogTaskSender,
-    RecomputePayload,
-)
+from gorbusha.features.catalog.application.listing_rebuild import lock_catalogue, recompute_listings
+from gorbusha.features.catalog.application.markup_events import announce_markup
 from gorbusha.features.catalog.domain.markup import MarkupKind, MarkupScope
 from gorbusha.features.catalog.infrastructure.records import CatalogProduct
 from gorbusha.features.catalog.infrastructure.records import (
@@ -77,16 +74,10 @@ class OverrideValue:
 
 
 class Markup:
-    """CRUD over rules and overrides, and the rebuild each change schedules."""
+    """CRUD over rules and overrides; a change of a rule announces the rebuild it needs."""
 
-    def __init__(
-        self,
-        transactions: Transactions,
-        tasks: CatalogTaskSender,
-        outbox: EventOutbox | None = None,
-    ) -> None:
+    def __init__(self, transactions: Transactions, outbox: EventOutbox) -> None:
         self._transactions = transactions
-        self._tasks = tasks
         self._outbox = outbox
 
     async def rules(self, org_id: UUID) -> tuple[MarkupRuleFacts, ...]:
@@ -100,7 +91,7 @@ class Markup:
             return tuple(_facts(row) for row in rows)
 
     async def create_rule(self, org_id: UUID, draft: MarkupRuleDraft) -> MarkupRuleFacts:
-        """Create a rule and schedule the listings of its scope."""
+        """Create a rule and announce the listings of its scope."""
         scope, kind = _checked(draft.scope, draft.kind, draft.target, draft.value, draft.priority)
         row = MarkupRuleRecord(
             id=new_id(),
@@ -115,7 +106,7 @@ class Markup:
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             session.add(row)
             facts = _facts(row)
-        await self._schedule(org_id, scope, draft.target)
+            await announce_markup(session, self._outbox, org_id, scope, draft.target)
         return facts
 
     async def update_rule(
@@ -138,9 +129,9 @@ class Markup:
             if patch.active is not None:
                 row.active = patch.active
             facts = _facts(row)
-        await self._schedule(org_id, old[0], old[1])
-        if (scope, target) != old:
-            await self._schedule(org_id, scope, target)
+            await announce_markup(session, self._outbox, org_id, *old)
+            if (scope, target) != old:
+                await announce_markup(session, self._outbox, org_id, scope, target)
         return facts
 
     async def toggle_rule(self, org_id: UUID, rule_id: UUID) -> MarkupRuleFacts:
@@ -152,7 +143,7 @@ class Markup:
             row.active = not row.active
             facts = _facts(row)
             scope, target = MarkupScope(row.scope), row.target
-        await self._schedule(org_id, scope, target)
+            await announce_markup(session, self._outbox, org_id, scope, target)
         return facts
 
     async def delete_rule(self, org_id: UUID, rule_id: UUID) -> None:
@@ -163,7 +154,7 @@ class Markup:
                 raise AppError("markup_rule_not_found", HTTPStatus.NOT_FOUND)
             scope, target = MarkupScope(row.scope), row.target
             await session.delete(row)
-        await self._schedule(org_id, scope, target)
+            await announce_markup(session, self._outbox, org_id, scope, target)
 
     async def override(self, org_id: UUID, key: str, value: OverrideValue) -> None:
         """Set one product's markup and rebuild its listing now."""
@@ -171,14 +162,15 @@ class Markup:
         if value.value < 0:
             raise AppError("markup_value_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            await lock_catalogue(session, org_id)
             product_id = await _product(session, org_id, key)
-            await _upsert_override(session, org_id, product_id, kind, value.value)
-            await session.flush()
+            await _upsert_overrides(session, org_id, (product_id,), kind, value.value)
             await recompute_listings(session, org_id, {product_id}, outbox=self._outbox)
 
     async def clear_override(self, org_id: UUID, key: str) -> None:
         """Remove a product's override and rebuild its listing now."""
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            await lock_catalogue(session, org_id)
             product_id = await _product(session, org_id, key)
             await session.execute(
                 delete(MarkupOverrideRecord).where(
@@ -196,20 +188,17 @@ class Markup:
         if value.value < 0:
             raise AppError("markup_value_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
-            found = {
-                key: product_id
-                for key, product_id in (
-                    await session.execute(
-                        select(CatalogProduct.key, CatalogProduct.id).where(
-                            CatalogProduct.org_id == org_id, CatalogProduct.key.in_(keys)
-                        )
+            await lock_catalogue(session, org_id)
+            found = set(
+                await session.scalars(
+                    select(CatalogProduct.id).where(
+                        CatalogProduct.org_id == org_id, CatalogProduct.key.in_(keys)
                     )
-                ).all()
-            }
-            for product_id in found.values():
-                await _upsert_override(session, org_id, product_id, kind, value.value)
-            await session.flush()
-            await recompute_listings(session, org_id, set(found.values()), outbox=self._outbox)
+                )
+            )
+            if found:
+                await _upsert_overrides(session, org_id, sorted(found), kind, value.value)
+                await recompute_listings(session, org_id, found, outbox=self._outbox)
             return len(found)
 
     async def clear_all(self, org_id: UUID) -> None:
@@ -218,20 +207,7 @@ class Markup:
             await session.execute(
                 delete(MarkupOverrideRecord).where(MarkupOverrideRecord.org_id == org_id)
             )
-        await self._schedule(org_id, MarkupScope.ALL, "all")
-
-    async def _schedule(self, org_id: UUID, scope: MarkupScope, target: str) -> None:
-        try:
-            await self._tasks.send(
-                RECOMPUTE_LISTINGS,
-                RecomputePayload(
-                    org_id=org_id,
-                    markup_scope=scope.value,
-                    target=None if scope is MarkupScope.ALL else target,
-                ),
-            )
-        except TaskQueueUnavailableError:
-            raise AppError("recompute_unavailable", HTTPStatus.SERVICE_UNAVAILABLE) from None
+            await announce_markup(session, self._outbox, org_id, MarkupScope.ALL, "all")
 
 
 def _checked(
@@ -267,28 +243,21 @@ async def _product(session: AsyncSession, org_id: UUID, key: str) -> UUID:
     return product_id
 
 
-async def _upsert_override(
+async def _upsert_overrides(
     session: AsyncSession,
     org_id: UUID,
-    product_id: UUID,
+    product_ids: Sequence[UUID],
     kind: MarkupKind,
     value: Decimal,
 ) -> None:
-    row = await session.get(MarkupOverrideRecord, (org_id, product_id))
-    if row is None:
-        session.add(
-            MarkupOverrideRecord(
-                org_id=org_id,
-                product_id=product_id,
-                kind=kind.value,
-                value=value,
-                updated_at=datetime.now(UTC),
-            )
-        )
-    else:
-        row.kind = kind.value
-        row.value = value
-        row.updated_at = datetime.now(UTC)
+    """Give these products the same markup of their own, in one statement."""
+    shared = {"kind": kind.value, "value": value, "updated_at": datetime.now(UTC)}
+    statement = pg_insert(MarkupOverrideRecord).values(
+        [{"org_id": org_id, "product_id": product_id, **shared} for product_id in product_ids]
+    )
+    await session.execute(
+        statement.on_conflict_do_update(index_elements=["org_id", "product_id"], set_=shared)
+    )
 
 
 def _facts(row: MarkupRuleRecord) -> MarkupRuleFacts:

@@ -2,6 +2,7 @@ import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 import { catalogCategoryCode, type ProductCategory } from "@/features/prices/domain/categories";
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
+import { isNotFound } from "@/lib/api/errors";
 import type { components } from "@/lib/api/generated/schema";
 
 import { catalogDetailOf, catalogRowOf } from "./catalog-mappers";
@@ -11,7 +12,7 @@ type CatalogOfferEditIn = components["schemas"]["CatalogOfferEditIn"];
 
 /**
  * The whole catalogue: one bulk request when the backend serves it, the page loop otherwise.
- * The interface stays the same for callers; the fallback keeps older deployments working.
+ * The interface stays the same for callers; the fallback serves only a backend without the snapshot.
  */
 export async function listCatalog(limit = 100, onPage?: (rows: CatalogRow[]) => void): Promise<CatalogRow[]> {
   try {
@@ -19,7 +20,9 @@ export async function listCatalog(limit = 100, onPage?: (rows: CatalogRow[]) => 
     const rows = bulk.items.map(catalogRowOf);
     onPage?.(rows);
     return rows;
-  } catch {
+  } catch (error) {
+    // На перегрузке обход превратил бы один запрос в сотню.
+    if (!isNotFound(error)) throw error;
     return listCatalogPages(limit, onPage);
   }
 }

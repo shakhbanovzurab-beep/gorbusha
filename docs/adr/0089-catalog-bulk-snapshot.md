@@ -1,6 +1,7 @@
 # 0089 — The whole catalogue as one prepared, versioned response
 
-- **Status:** accepted in the owner's task on 2026-12-06.
+- **Status:** accepted in the owner's task on 2026-12-06; amended by
+  [ADR 0115](0115-every-wait-and-buffer-is-bounded.md) (one build at a time, the fingerprint).
 - **Context:** the cabinet's supplier catalogue and the store market loaded their full
   data by walking `/v1/catalog/products` and `/v1/catalog/market` in pages of 100. On the
   2 929-product test catalogue that was 30 sequential HTTP requests and 180–210 SQL

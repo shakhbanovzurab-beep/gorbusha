@@ -1,9 +1,15 @@
 """Resolving parsed rows to one catalogue product (G1.2).
 
-Exact key, a known alias, a vendor SKU, then a guarded fuzzy comparison of the names. The
-matcher reads the account's products and aliases once per import and keeps newly made
-products in the same pool, so two rows of one file can join each other. A produced alias is
-stored for the next import; an uncertain pair stays a new product instead of being merged.
+Exact key, a known alias, the vendor's SKU, then the same characteristics written
+differently (`domain.matching.same_product`). The matcher reads the account's products and
+aliases once per import. A produced alias is stored for the next import; an uncertain pair
+stays a new product instead of being merged.
+
+A supplier lists each product once, so two rows of one file with different names are two
+products unless their characteristics are equal to the last word. Rows are therefore resolved
+in three passes over the file — keys, then aliases and SKUs, then spellings — and a product
+one row has taken is given to another only under that condition. Otherwise the second row
+would vanish from the catalogue and its price with it.
 """
 
 import asyncio
@@ -12,19 +18,20 @@ from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import Text, any_, literal, select
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.features.catalog.domain.categories import category_of
 from gorbusha.features.catalog.domain.imports import ParsedRow
+from gorbusha.features.catalog.domain.known_products import KnownProducts
 from gorbusha.features.catalog.domain.matching import (
-    CONFIDENCE,
-    MARGIN,
     Identity,
-    compare,
+    disagrees,
     identity,
     normalize,
+    same_product,
 )
 from gorbusha.features.catalog.domain.products import product_key
 from gorbusha.features.catalog.infrastructure.records import (
@@ -68,16 +75,81 @@ class _MatchInput:
     create: bool
 
 
-@dataclass(slots=True)
-class _CatalogIndex:
-    """The account's products, aliases and SKUs, read once for the file."""
+@dataclass(frozen=True, slots=True)
+class _Found:
+    """The product a row was given and how it was recognised."""
 
-    by_key: dict[str, UUID]
-    aliases: dict[str, UUID]
-    by_sku: dict[str, UUID]
-    known: set[UUID]
-    pool: list[tuple[UUID, str, str | None]]
-    cache: dict[UUID, Identity]
+    product_id: UUID
+    method: str
+    confidence: Decimal = Decimal(1)
+
+
+@dataclass(frozen=True, slots=True)
+class _Line:
+    """A row with what the matcher reads off its name."""
+
+    row: ParsedRow
+    key: str
+    alias: str
+    facts: Identity
+
+
+class _CatalogIndex:
+    """The account's products, aliases and SKUs, with the products this file has taken."""
+
+    def __init__(self, data: _MatchInput) -> None:
+        self._by_key = {item.key: item.id for item in data.products}
+        self._aliases = data.aliases
+        self._by_sku = data.skus
+        self._facts = {item.id: identity(item.name, item.brand) for item in data.products}
+        self._known = KnownProducts()
+        for product_id, facts in self._facts.items():
+            self._known.add(product_id, facts)
+        self._taken: set[UUID] = set()
+
+    def by_key(self, line: _Line) -> _Found | None:
+        """The product with this brand and name."""
+        product_id = self._by_key.get(line.key)
+        return None if product_id is None else self._take(_Found(product_id, "exact"))
+
+    def by_alias_or_sku(self, line: _Line) -> _Found | None:
+        """The product an earlier import joined this name to, or the vendor's SKU names."""
+        product_id = self._aliases.get(line.alias)
+        if product_id in self._facts and self._free(product_id, line.facts):
+            return self._take(_Found(product_id, "alias"))
+        product_id = self._by_sku.get(line.row.sku) if line.row.sku else None
+        if (
+            product_id in self._facts
+            and self._free(product_id, line.facts)
+            and not disagrees(line.facts, self._facts[product_id])
+        ):
+            return self._take(_Found(product_id, "sku"))
+        return None
+
+    def by_spelling(self, line: _Line) -> _Found | None:
+        """The product with the same characteristics under another spelling."""
+        found = self._known.find(line.facts)
+        if found is None or not self._free(found[0], line.facts):
+            return None
+        return self._take(_Found(found[0], "fuzzy", found[1].confidence))
+
+    def add(self, line: _Line, product_id: UUID) -> _Found:
+        """A new product; a later row of the same file may join it."""
+        self._by_key[line.key] = product_id
+        self._facts[product_id] = line.facts
+        self._known.add(product_id, line.facts)
+        return self._take(_Found(product_id, "new"))
+
+    def _take(self, found: _Found) -> _Found:
+        self._taken.add(found.product_id)
+        return found
+
+    def _free(self, product_id: UUID, facts: Identity) -> bool:
+        """Whether a row may have this product: untaken, or the row is the same to a word."""
+        if product_id not in self._taken:
+            return True
+        match = same_product(facts, self._facts[product_id])
+        return match is not None and match.score == 1.0
 
 
 def _new_product(row: ParsedRow, org_id: UUID) -> tuple[UUID, dict[str, object]]:
@@ -93,31 +165,6 @@ def _new_product(row: ParsedRow, org_id: UUID) -> tuple[UUID, dict[str, object]]
         "color": row.color or next(iter(facts.colors), None),
         "category": category_of(row.name, row.brand).value,
     }
-
-
-def _best(
-    wanted: Identity,
-    pool: list[tuple[UUID, str, str | None]],
-    cache: dict[UUID, Identity],
-    brand: str,
-) -> tuple[UUID, float] | None:
-    """The closest product in the pool, with the second-best score for the margin."""
-    best_score, best_id, second = 0.0, None, 0.0
-    for product_id, name, product_brand in pool:
-        if brand and product_brand and brand.casefold() != product_brand.casefold():
-            continue
-        facts = cache.get(product_id) or identity(name, product_brand)
-        cache[product_id] = facts
-        match = compare(wanted, facts)
-        if match is None:
-            continue
-        if match.score > best_score:
-            second, best_score, best_id = best_score, match.score, product_id
-        elif match.score > second:
-            second = match.score
-    if best_id is None or best_score < float(CONFIDENCE) or best_score - second < MARGIN:
-        return None
-    return best_id, best_score
 
 
 async def _load_products(session: AsyncSession, org_id: UUID) -> tuple[_ProductSeed, ...]:
@@ -138,96 +185,65 @@ async def _load_aliases(session: AsyncSession, org_id: UUID) -> dict[str, UUID]:
     }
 
 
-async def _load_skus(session: AsyncSession, org_id: UUID, skus: set[str]) -> dict[str, UUID]:
-    """The offers' SKUs of this account, when the file has any."""
+async def _load_skus(
+    session: AsyncSession, org_id: UUID, vendor_id: UUID, skus: set[str]
+) -> dict[str, UUID]:
+    """The SKUs of this vendor's offers, when the file has any; each vendor numbers its own."""
     if not skus:
         return {}
     offers = (
         await session.execute(
             select(ProductOffer.sku, ProductOffer.product_id).where(
-                ProductOffer.org_id == org_id, ProductOffer.sku.in_(skus)
+                ProductOffer.org_id == org_id,
+                ProductOffer.vendor_id == vendor_id,
+                ProductOffer.sku == any_(literal(sorted(skus), ARRAY(Text))),
             )
         )
     ).all()
     return {sku: product_id for sku, product_id in offers if sku is not None}
 
 
-def _known(
-    row: ParsedRow, key: str, alias: str, index: _CatalogIndex
-) -> tuple[UUID, str, Decimal] | None:
-    """The product a key, alias or SKU names, when the file may still use it."""
-    product_id = (
-        index.by_key.get(key)
-        or index.aliases.get(alias)
-        or (index.by_sku.get(row.sku) if row.sku else None)
-    )
-    if product_id is None or product_id not in index.known:
-        return None
-    method = "exact" if index.by_key.get(key) else "alias" if index.aliases.get(alias) else "sku"
-    return product_id, method, Decimal("1")
-
-
-def _fuzzy(row: ParsedRow, index: _CatalogIndex) -> tuple[UUID, str, Decimal] | None:
-    """The closest product, when the fuzzy match is confident enough."""
-    best = _best(identity(row.name, row.brand), index.pool, index.cache, row.brand)
-    if best is None:
-        return None
-    product_id, score = best
-    return product_id, "fuzzy", Decimal(str(round(score, 4)))
-
-
-def _create(
-    row: ParsedRow,
-    org_id: UUID,
-    key: str,
-    index: _CatalogIndex,
-    fresh: dict[UUID, dict[str, object]],
-) -> tuple[UUID, str, Decimal]:
-    """A new product, kept in the pool so a later row of the same file can join it."""
-    product_id, created = _new_product(row, org_id)
-    fresh[product_id] = created
-    index.known.add(product_id)
-    index.by_key[key] = product_id
-    index.pool.append((product_id, row.name, row.brand))
-    return product_id, "new", Decimal("1")
-
-
 def _resolve_sync(data: _MatchInput) -> list[ResolvedRow]:
     """The CPU part of matching, off the event loop over the loaded index."""
-    index = _CatalogIndex(
-        by_key={item.key: item.id for item in data.products},
-        aliases=data.aliases,
-        by_sku=data.skus,
-        known={item.id for item in data.products},
-        pool=[(item.id, item.name, item.brand) for item in data.products],
-        cache={item.id: identity(item.name, item.brand) for item in data.products},
-    )
+    index = _CatalogIndex(data)
+    lines = [
+        _Line(
+            row,
+            product_key(row.brand, row.name),
+            normalize(row.name),
+            identity(row.name, row.brand),
+        )
+        for row in data.rows
+    ]
+    found = [index.by_key(line) for line in lines]
+    found = [known or index.by_alias_or_sku(line) for line, known in zip(lines, found, strict=True)]
     resolved: list[ResolvedRow] = []
-    fresh: dict[UUID, dict[str, object]] = {}
-    emitted: set[UUID] = set()
-    for row in data.rows:
-        key = product_key(row.brand, row.name)
-        alias = normalize(row.name)
-        found = _known(row, key, alias, index)
-        if found is None:
-            found = _fuzzy(row, index)
-        if found is None and data.create:
-            found = _create(row, data.org_id, key, index, fresh)
-        if found is None:
-            continue
-        product_id, method, confidence = found
-        new_product = None
-        if method == "new" and product_id not in emitted:
-            emitted.add(product_id)
-            new_product = fresh.get(product_id)
-        resolved.append(ResolvedRow(row, product_id, method, confidence, new_product, alias))
+    for line, known in zip(lines, found, strict=True):
+        # Ключ проверяется ещё раз: такой товар могла создать предыдущая строка файла.
+        given = known or index.by_key(line) or index.by_spelling(line)
+        created: dict[str, object] | None = None
+        if given is None:
+            if not data.create:
+                continue
+            product_id, created = _new_product(line.row, data.org_id)
+            given = index.add(line, product_id)
+        resolved.append(
+            ResolvedRow(
+                line.row, given.product_id, given.method, given.confidence, created, line.alias
+            )
+        )
     return resolved
 
 
 async def resolve_rows(
-    session: AsyncSession, org_id: UUID, rows: tuple[ParsedRow, ...], *, create: bool = True
+    session: AsyncSession,
+    org_id: UUID,
+    vendor_id: UUID,
+    rows: tuple[ParsedRow, ...],
+    *,
+    create: bool = True,
 ) -> list[ResolvedRow]:
-    """The product of every row, by key, alias, SKU or a guarded fuzzy match."""
+    """The product of every row, by key, alias, the vendor's SKU or another spelling."""
     products = await _load_products(session, org_id)
     aliases = await _load_aliases(session, org_id)
     skus = {row.sku for row in rows if row.sku is not None}
@@ -236,7 +252,7 @@ async def resolve_rows(
         rows=rows,
         products=products,
         aliases=aliases,
-        skus=await _load_skus(session, org_id, skus),
+        skus=await _load_skus(session, org_id, vendor_id, skus),
         create=create,
     )
     return await asyncio.to_thread(_resolve_sync, data)

@@ -13,6 +13,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.worksheet.worksheet import Worksheet
 
+from gorbusha.core.documents.spreadsheets import append_row
 from gorbusha.features.shop_bot.application.brands import brand_of
 from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.domain.countries import country_label
@@ -91,7 +92,8 @@ def _fill_sheet(sheet: Worksheet, brand: str, products: Sequence[ShopProduct]) -
     sheet.add_data_validation(mark)
     sheet.add_data_validation(quantity)
     for product in sorted(products, key=lambda item: (item.name.casefold(), item.sku.casefold())):
-        sheet.append(
+        append_row(
+            sheet,
             [
                 "",
                 "",
@@ -104,7 +106,7 @@ def _fill_sheet(sheet: Worksheet, brand: str, products: Sequence[ShopProduct]) -
                 product.color,
                 float(product.price),
                 product.stock,
-            ]
+            ],
         )
         row = sheet.max_row
         mark.add(f"A{row}")

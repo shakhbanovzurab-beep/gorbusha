@@ -4,6 +4,8 @@ The importer uses the same matcher; this tool lets Leo resolve a line a person p
 a workbook, see the best offer of each candidate, and explain why it chose one.
 """
 
+import asyncio
+from collections.abc import Sequence
 from datetime import timedelta
 from decimal import Decimal
 from typing import Final
@@ -19,7 +21,7 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.catalog_query import CatalogFilters
-from gorbusha.features.catalog.application.catalog_reads import CatalogReads
+from gorbusha.features.catalog.application.catalog_reads import CatalogReads, CatalogRowFacts
 from gorbusha.features.catalog.domain.matching import compare, identity
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
 
@@ -77,6 +79,32 @@ async def _kind(transactions: Transactions, ports: PortDirectory, org: UUID) -> 
     return None if facts is None else facts.kind
 
 
+def _closest(arguments: MatchArgs, rows: Sequence[CatalogRowFacts]) -> list[Candidate]:
+    """The products the line may mean, best score first."""
+    wanted = identity(arguments.name, arguments.brand)
+    found: list[tuple[float, CatalogRowFacts]] = []
+    for row in rows:
+        result = compare(wanted, identity(row.name, row.brand))
+        if result is not None:
+            found.append((result.score, row))
+    found.sort(key=lambda item: item[0], reverse=True)
+    return [_candidate(row, score) for score, row in found[: arguments.limit]]
+
+
+def _candidate(row: CatalogRowFacts, score: float) -> Candidate:
+    return Candidate(
+        key=row.key,
+        name=row.name,
+        brand=row.brand,
+        storage=row.storage,
+        score=score,
+        offers=row.offers_count,
+        best_price=row.best_offer.price,
+        best_supplier=row.best_offer.vendor,
+        country=row.best_offer.country,
+    )
+
+
 def match_tool(
     transactions: Transactions, ports: PortDirectory
 ) -> ReadTool[MatchArgs, MatchOutput]:
@@ -89,30 +117,9 @@ def match_tool(
         kind = await _kind(transactions, ports, org)
         if kind is not AccountKind.SUPPLIER:
             return ToolResult.failed(ToolErrorCode.NOT_FOUND)
-        wanted = identity(arguments.name, arguments.brand)
         rows = await reads.all_rows(org, CatalogFilters(), limit=10_000)
-        found: list[tuple[float, Candidate]] = []
-        for row in rows:
-            result = compare(wanted, identity(row.name, row.brand))
-            if result is None:
-                continue
-            found.append(
-                (
-                    result.score,
-                    Candidate(
-                        key=row.key,
-                        name=row.name,
-                        brand=row.brand,
-                        storage=row.storage,
-                        score=result.score,
-                        offers=row.offers_count,
-                        best_price=row.best_offer.price,
-                        best_supplier=row.best_offer.vendor,
-                        country=row.best_offer.country,
-                    ),
-                )
-            )
-        found.sort(key=lambda item: item[0], reverse=True)
-        return ToolResult(MatchOutput(candidates=[item[1] for item in found[: arguments.limit]]))
+        # Сравнение с тысячами названий занимает процессор: поток не держит event loop.
+        found = await asyncio.to_thread(_closest, arguments, rows)
+        return ToolResult(MatchOutput(candidates=found))
 
     return ReadTool(MATCH, match)

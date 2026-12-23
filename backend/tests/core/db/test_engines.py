@@ -57,7 +57,10 @@ def test_a_pool_is_bounded_fails_fast_and_prepares_nothing() -> None:
     assert options["pool_recycle"] == POOL_RECYCLE_SECONDS
     assert options["pool_pre_ping"] is False
     assert options["hide_parameters"] is True
-    assert options["connect_args"] == {
+    connect_args = options["connect_args"]
+    assert isinstance(connect_args, dict)
+    assert callable(connect_args.pop("async_creator_fn"))
+    assert connect_args == {
         "prepare_threshold": None,
         "connect_timeout": 5,
         "application_name": "gorbusha-workers",
@@ -65,6 +68,7 @@ def test_a_pool_is_bounded_fails_fast_and_prepares_nothing() -> None:
         "keepalives_idle": 30,
         "keepalives_interval": 10,
         "keepalives_count": 3,
+        "tcp_user_timeout": 15_000,
     }
 
 

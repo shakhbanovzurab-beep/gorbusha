@@ -6,7 +6,6 @@ from decimal import Decimal
 from typing import cast
 
 from openpyxl import Workbook, load_workbook
-from openpyxl.workbook.workbook import Workbook as WorkbookType
 from openpyxl.worksheet.worksheet import Worksheet
 
 from gorbusha.features.inventory.contracts.assortment import StorefrontProduct
@@ -15,6 +14,7 @@ from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.application.excel_export import HEADERS, build_export_workbook
 from gorbusha.features.shop_bot.application.excel_import import parse_workbook
 from gorbusha.features.shop_bot.contracts.bot import BotDocument, BotUser
+from tests.features.shop_bot.excel_books import find_row, mark, save, skus_by_sheet
 from tests.features.shop_bot.support import (
     Step,
     labels,
@@ -53,20 +53,6 @@ def _product(ref: str, name: str, sku: str, brand: str, price: str) -> ShopProdu
     )
 
 
-def _find_row(book: WorkbookType, sku: str) -> tuple[Worksheet, int]:
-    for sheet in book.worksheets:
-        for row in range(2, sheet.max_row + 1):
-            if sheet.cell(row, 3).value == sku:
-                return sheet, row
-    raise AssertionError(f"SKU {sku} not found in workbook")
-
-
-def _save(book: WorkbookType) -> bytes:
-    buffer = io.BytesIO()
-    book.save(buffer)
-    return buffer.getvalue()
-
-
 def test_export_splits_products_by_brand_and_import_reads_selected_rows() -> None:
     products = (
         _product("p1", "iPhone 15 128Gb Black", "A-1", "Apple", "1000"),
@@ -84,15 +70,15 @@ def test_export_splits_products_by_brand_and_import_reads_selected_rows() -> Non
     assert set(book.sheetnames) == {"Apple", "Samsung", "Другое"}
     for sheet in book.worksheets:
         assert tuple(cell.value for cell in sheet[1]) == HEADERS
-    apple = _skus_by_sheet(book, "Apple")
+    apple = skus_by_sheet(book, "Apple")
     assert apple == {"A-1", "A-2"}
-    assert _skus_by_sheet(book, "Samsung") == {"A-3", "A-4"}
-    assert _skus_by_sheet(book, "Другое") == {"A-5"}
+    assert skus_by_sheet(book, "Samsung") == {"A-3", "A-4"}
+    assert skus_by_sheet(book, "Другое") == {"A-5"}
 
-    _mark(book, "A-1", "✓", 2)
-    _mark(book, "A-3", "x", 3)
-    _mark(book, "A-5", "✕", 4)
-    rows = parse_workbook(_save(book))
+    mark(book, "A-1", "✓", 2)
+    mark(book, "A-3", "x", 3)
+    mark(book, "A-5", "✕", 4)
+    rows = parse_workbook(save(book))
     assert [(row.sku, row.quantity) for row in rows] == [
         ("A-1", 2),
         ("A-3", 3),
@@ -118,23 +104,12 @@ def test_export_gives_every_known_brand_its_sheet_and_shows_countries_with_flags
 
     assert HEADERS.index("Страна") == HEADERS.index("Название") + 1
     assert set(book.sheetnames) == {"Apple", "Dyson", "JBL", "Samsung", "Sony"}
-    apple, row = _find_row(book, "B-4")
+    apple, row = find_row(book, "B-4")
     assert apple.cell(row, country).value == "🇦🇪 ОАЭ, 🇭🇰 Гонконг"
-    samsung, row = _find_row(book, "B-5")
+    samsung, row = find_row(book, "B-5")
     assert samsung.cell(row, country).value == "🇦🇪 ОАЭ"
-    dyson, row = _find_row(book, "B-1")
+    dyson, row = find_row(book, "B-1")
     assert dyson.cell(row, country).value in (None, "")
-
-
-def _skus_by_sheet(book: WorkbookType, name: str) -> set[str]:
-    sheet = book[name]
-    return {str(sheet.cell(row, 3).value) for row in range(2, sheet.max_row + 1)}
-
-
-def _mark(book: WorkbookType, sku: str, mark: str, quantity: int | str) -> None:
-    sheet, row = _find_row(book, sku)
-    sheet.cell(row, 1).value = mark
-    sheet.cell(row, 2).value = quantity
 
 
 async def test_download_sends_the_brand_workbook_and_upload_asks_for_it(
@@ -151,9 +126,9 @@ async def test_download_sends_the_brand_workbook_and_upload_asks_for_it(
     assert "по брендам" in caption
     book = load_workbook(io.BytesIO(content))
     assert set(book.sheetnames) == {"Apple", "Samsung", "Другое"}
-    assert _skus_by_sheet(book, "Apple") == {"A-1"}
-    assert _skus_by_sheet(book, "Samsung") == {"A-2"}
-    assert _skus_by_sheet(book, "Другое") == {"A-3"}
+    assert skus_by_sheet(book, "Apple") == {"A-1"}
+    assert skus_by_sheet(book, "Samsung") == {"A-2"}
+    assert skus_by_sheet(book, "Другое") == {"A-3"}
 
     await submit(sc, Step(621, buyer, next_id + 1, callback="upload", message_id=1))
     assert "отправьте файл" in sc.sender.edited[-1][1].lower()
@@ -170,17 +145,17 @@ async def test_import_adds_valid_items_and_reports_all_invalid_rows(
     await submit(sc, Step(622, buyer, next_id, callback="download", message_id=1))
     content = sc.sender.documents[-1][2]
     book = load_workbook(io.BytesIO(content))
-    _mark(book, "A-1", "✓", 2)
-    sheet, row = _find_row(book, "A-1")
+    mark(book, "A-1", "✓", 2)
+    sheet, row = find_row(book, "A-1")
     sheet.cell(row, HEADERS.index("Цена, ₽") + 1).value = 900
-    _mark(book, "A-2", "x", 4)
-    _mark(book, "A-3", "✓", "abc")
+    mark(book, "A-2", "x", 4)
+    mark(book, "A-3", "✓", "abc")
     other = book["Другое"]
     other.append(["", "", "NOPE", "Исчезнувший товар", "", "Другое", "", "", "", 100, 1])
     marked_row = other.max_row
     other.cell(marked_row, 1).value = "✓"
     other.cell(marked_row, 2).value = 1
-    data = _save(book)
+    data = save(book)
     sc.sender.downloads["file-1"] = data
 
     await submit(
@@ -220,8 +195,8 @@ async def test_import_accounts_for_items_already_in_the_cart(
     content = sc.sender.documents[-1][2]
 
     too_many = load_workbook(io.BytesIO(content))
-    _mark(too_many, "A-1", "✓", 5)
-    sc.sender.downloads["file-2"] = _save(too_many)
+    mark(too_many, "A-1", "✓", 5)
+    sc.sender.downloads["file-2"] = save(too_many)
     await submit(
         sc,
         Step(
@@ -237,8 +212,8 @@ async def test_import_accounts_for_items_already_in_the_cart(
     assert [line.quantity for line in await sc.carts.lines(sc.account, customer.id)] == [1]
 
     valid = load_workbook(io.BytesIO(content))
-    _mark(valid, "A-1", "✓", 4)
-    sc.sender.downloads["file-3"] = _save(valid)
+    mark(valid, "A-1", "✓", 4)
+    sc.sender.downloads["file-3"] = save(valid)
     await submit(
         sc,
         Step(
@@ -306,7 +281,7 @@ async def test_import_refuses_wrong_files_missing_downloads_and_empty_selection(
 
     no_marks = Workbook()
     cast("Worksheet", no_marks.active).append(["foo", "bar"])
-    sc.sender.downloads["no-header"] = _save(no_marks)
+    sc.sender.downloads["no-header"] = save(no_marks)
     await submit(
         sc,
         Step(

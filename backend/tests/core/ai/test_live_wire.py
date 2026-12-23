@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 from google.genai import errors
 
-from gorbusha.core.ai.adapters.gemini_live import failure_of, live_config
+from gorbusha.core.ai.adapters.gemini_session import failure_of, live_config
 from gorbusha.core.ai.adapters.openai_realtime import event_of, realtime_usage, session_update
 from gorbusha.core.ai.errors import AiFailure
 from gorbusha.core.ai.requests import LiveTranscriptionSetup, NativeTranslationSetup, VoiceSetup

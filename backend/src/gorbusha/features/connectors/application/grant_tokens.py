@@ -25,6 +25,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.crypto.key_ring import FernetKeyRing, UndecryptableCiphertextError
+from gorbusha.core.db.errors import DatabaseUnavailableError
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -52,7 +53,7 @@ POLL: Final = timedelta(milliseconds=200)
 WRITE_ATTEMPTS: Final = 3
 KEEPALIVE_RETRY: Final = timedelta(hours=1)
 # Сбои записи, после которых повтор внутри аренды имеет смысл: база или связь с ней.
-WRITE_FAILURES: Final = (SQLAlchemyError, OSError, TimeoutError)
+WRITE_FAILURES: Final = (SQLAlchemyError, DatabaseUnavailableError, OSError, TimeoutError)
 log = structlog.stdlib.get_logger(__name__)
 
 
@@ -264,6 +265,7 @@ class GrantTokens:
                 return
             except WRITE_FAILURES as error:
                 log.warning("Новые токены не записаны", attempt=attempt, error=type(error).__name__)
+                await self._sleep(attempt * POLL.total_seconds())
         self._tools.metrics.refresh_lost()
         log.error("Повёрнутый токен потерян: грант ждёт человека при следующем вызове")
         raise ProviderUnavailableError

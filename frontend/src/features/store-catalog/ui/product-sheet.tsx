@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { CATEGORY_LABELS, money, shortDate } from "@/features/products/ui/format";
-import { useStoreOrdersStore } from "@/features/store-orders/model/store";
+import { useStoreDraftsStore } from "@/features/store-orders/model/store";
 import { QuantityStepper } from "@/features/store-orders/ui/quantity-stepper";
 import { integer } from "@/features/store-portal/domain/format";
 
@@ -71,7 +71,7 @@ export function ProductSheet({
 
 /** Quantity and price-aware add button for the sheet; the draft stays open behind it. */
 function ProductAddControls({ row }: { row: StoreProductRow }) {
-  const addItems = useStoreOrdersStore((state) => state.addItems);
+  const addItems = useStoreDraftsStore((state) => state.addItems);
   const [quantity, setQuantity] = useState(1);
   const total = row.price * quantity;
   const orderable = availableForOrder(row);

@@ -17,6 +17,7 @@ from gorbusha.features.catalog.application.bulk_snapshot import CatalogSnapshots
 from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.exports import CatalogExports
 from gorbusha.features.catalog.application.importer import PriceListImporter
+from gorbusha.features.catalog.application.job_recovery import CatalogJobRecovery
 from gorbusha.features.catalog.application.market_offer_search import MarketOfferSearch
 from gorbusha.features.catalog.application.market_reads import MarketReads
 from gorbusha.features.catalog.application.market_stock import MarketStockService
@@ -49,7 +50,8 @@ from gorbusha.features.catalog.channels.http.query import (
     build_store_query_router,
 )
 from gorbusha.features.catalog.channels.http.views import build_views_router
-from gorbusha.features.catalog.channels.tasks import task_handlers
+from gorbusha.features.catalog.channels.subscriptions import subscriptions
+from gorbusha.features.catalog.channels.tasks import PERIODIC_JOBS, task_handlers
 from gorbusha.features.catalog.contracts.analytics import CATALOG_ANALYTICS
 from gorbusha.features.catalog.contracts.events import CATALOG_EVENTS
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
@@ -77,7 +79,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     reads = CatalogReads(services.transactions)
     exports = CatalogExports(services.transactions, services.objects, services.tasks)
     automation = Automation(services.transactions, services.tasks)
-    markup = Markup(services.transactions, services.tasks, services.outbox)
+    markup = Markup(services.transactions, services.outbox)
     snapshots = CatalogSnapshots(
         services.transactions,
         services.cache,
@@ -100,7 +102,9 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 services.ports,
             ),
             build_query_router(
-                SqlRunner(services.transactions), services.transactions, services.ports
+                SqlRunner(services.transactions, outbox=services.outbox),
+                services.transactions,
+                services.ports,
             ),
             build_store_query_router(
                 StoreSqlRunner(services.transactions), services.transactions, services.ports
@@ -125,7 +129,10 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             RecomputeListings(services.transactions, services.outbox),
             exports,
             snapshots,
+            CatalogJobRecovery(services.transactions, (importer, exports), services.tasks),
         ),
+        periodic_jobs=PERIODIC_JOBS,
+        subscriptions=subscriptions(services.tasks),
         agent_tools=_agent_tools(services, markup, automation),
         provides=(
             ACCOUNT_DATA_HANDLERS.bind(CatalogAccountData(services.transactions, services.objects)),
@@ -145,7 +152,7 @@ def _agent_tools(
     items = ActionItems(services.effects, services.outbox)
     return (
         *catalog_tools(services.transactions, services.ports, markup, automation, items),
-        rows_tool(services.transactions, services.ports, (items, services.tasks)),
+        rows_tool(services.transactions, services.ports, (items, services.outbox)),
         compare_tool(services.transactions, services.ports),
         edit_tool(
             services.transactions,

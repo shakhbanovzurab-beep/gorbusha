@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.db.connection import connecting_within
 from gorbusha.core.db.tracing import trace_statements
 
 DRIVER: Final = "postgresql+psycopg"
@@ -31,9 +32,16 @@ CONNECT_TIMEOUT_SECONDS: Final = 5
 # Меньше idle-таймаута серверов и пулеров провайдеров: соединение обновляется раньше,
 # чем его закроют на той стороне (урок черновика: pre-ping стоил 45 мс на каждое взятие).
 POOL_RECYCLE_SECONDS: Final = 600
-# Мёртвое соединение по частной сети обнаруживается за ≈ 60 с, а не после таймаута ОС.
-TCP_KEEPALIVES: Final = MappingProxyType(
-    {"keepalives": 1, "keepalives_idle": 30, "keepalives_interval": 10, "keepalives_count": 3}
+# Мёртвое соединение по частной сети обнаруживается за ≈ 60 с, а не после таймаута ОС. Пока свои
+# данные не подтверждены, ядро keepalive не шлёт: их предел — tcp_user_timeout (в миллисекундах).
+TCP_LIMITS: Final = MappingProxyType(
+    {
+        "keepalives": 1,
+        "keepalives_idle": 30,
+        "keepalives_interval": 10,
+        "keepalives_count": 3,
+        "tcp_user_timeout": 15_000,
+    }
 )
 
 
@@ -112,7 +120,9 @@ def engine_options(role: ProcessRole, profile: DatabaseProfile) -> dict[str, obj
             "prepare_threshold": None,
             "connect_timeout": CONNECT_TIMEOUT_SECONDS,
             "application_name": f"gorbusha-{role.value}",
-            **TCP_KEEPALIVES,
+            **TCP_LIMITS,
+            # Дедлайн на стороне клиента: замолчавшая база не держит соединение пула бесконечно.
+            "async_creator_fn": connecting_within(profile.statement_timeout),
         },
     }
 

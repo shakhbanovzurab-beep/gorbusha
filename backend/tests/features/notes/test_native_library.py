@@ -115,7 +115,9 @@ async def test_the_list_is_the_newest_two_hundred_that_match(native_bench: Nativ
     assert first[0]["id"] == str(live)
     assert first[1]["title"] == "Sync 204"
     assert (past, len(edge)) == ([], 10)
-    assert [row["id"] for row in percent] == [str(special)]
+    # Поиск идёт по словам: «100%» — это слово «100», а не «всё, что начинается со 100».
+    assert [row["title"] for row in percent] == ["Sync 100", "Q4: 100% plan"]
+    assert percent[1]["id"] == str(special)
     assert [(row["id"], row["status"], row["ended_at"]) for row in active] == [
         (str(live), "active", None)
     ]

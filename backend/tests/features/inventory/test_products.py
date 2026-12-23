@@ -125,25 +125,31 @@ async def test_a_bought_product_can_be_hidden_while_its_order_stays(
         assert await session.scalar(sa.select(sa.func.count()).select_from(Order)) == 1
 
 
-async def test_a_store_hidden_order_leaves_the_store_assortment_only(
-    db: DatabaseAccess,
-) -> None:
-    store, _, _product = await seed(db)
-    service = products(db)
+async def test_an_order_the_store_hid_leaves_its_assortment(db: DatabaseAccess) -> None:
+    store, _, _ = await seed(db)
+    # Время базы, как у самого удаления: политика видимости узнаёт по нему свою же запись.
     async with db.transactions.begin(TenancyScope(org_id=store)) as session:
-        order = await session.scalar(sa.select(Order))
-        assert order is not None
-        order.store_deleted_at = datetime.now(UTC)
+        order = (await session.scalars(sa.select(Order))).one()
+        order.store_deleted_at = sa.func.now()
 
-    page = await service.list(store, AssortmentFilters())
+    page = await products(db).list(store, AssortmentFilters())
+
     assert page.items == ()
 
-    async with db.transactions.begin(TenancyScope(org_id=store)) as session:
-        order = await session.scalar(sa.select(Order))
-        assert order is not None
-        order.store_deleted_at = None
-        order.supplier_deleted_at = datetime.now(UTC)
-    assert len((await service.list(store, AssortmentFilters())).items) == 1
+
+async def test_an_order_the_supplier_hid_stays_in_the_stores_assortment(
+    db: DatabaseAccess,
+) -> None:
+    store, _, _ = await seed(db)
+    async with db.transactions.begin(TenancyScope(org_id=store), read_only=True) as session:
+        supplier = (await session.scalars(sa.select(Order.supplier_org_id))).one()
+    async with db.transactions.begin(TenancyScope(org_id=supplier)) as session:
+        order = (await session.scalars(sa.select(Order))).one()
+        order.supplier_deleted_at = sa.func.now()
+
+    page = await products(db).list(store, AssortmentFilters())
+
+    assert len(page.items) == 1
 
 
 async def test_a_manual_item_can_be_edited_and_deleted(db: DatabaseAccess) -> None:

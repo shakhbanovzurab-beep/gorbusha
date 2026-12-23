@@ -33,6 +33,7 @@ from gorbusha.features.inventory.application.price_list_store import (
     PriceListDetail,
     PriceListFacts,
     facts_of,
+    is_imported,
     load_price_list_detail,
     load_price_lists,
     mark_price_list_failed,
@@ -192,6 +193,9 @@ class StoreProductImports:
         if payload.org_id is None:
             return
         org_id = payload.org_id
+        listed = payload.price_list_id
+        if listed is not None and await is_imported(self._transactions, org_id, listed):
+            return
         try:
             data = await _bytes_of(self._objects, payload.object_key)
         except ObjectNotFoundError:

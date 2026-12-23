@@ -6,10 +6,10 @@ subquery runs per product. The fingerprint is taken in the same repeatable-read
 transaction as the rows, so a published snapshot is one consistent state.
 """
 
+import asyncio
 from collections import Counter, defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, cast
 from uuid import UUID
@@ -20,6 +20,7 @@ from sqlalchemy.orm import aliased
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.catalog.application.account_markup import account_markup
 from gorbusha.features.catalog.application.catalog_reads import (
     BestOfferFacts,
     CatalogFacets,
@@ -28,7 +29,11 @@ from gorbusha.features.catalog.application.catalog_reads import (
     CatalogTotals,
     CategoryFacet,
     VendorFacet,
-    _markup,
+)
+from gorbusha.features.catalog.application.snapshot_state import (
+    change_total,
+    read_in_batches,
+    state_fingerprint,
 )
 from gorbusha.features.catalog.domain.markup import (
     Markup,
@@ -100,6 +105,7 @@ def supplier_fingerprint_statement(org_id: UUID) -> Select[Any]:
         select(
             func.count(MarketListing.id),
             func.max(MarketListing.updated_at),
+            change_total(MarketListing.updated_at),
             vendors,
         ).where(MarketListing.org_id == org_id),
     )
@@ -110,8 +116,11 @@ async def supplier_fingerprint(transactions: Transactions, org_id: UUID) -> str:
     async with transactions.begin(
         TenancyScope(org_id=org_id), read_only=True, repeatable=True
     ) as session:
-        values = (await session.execute(supplier_fingerprint_statement(org_id))).one()
-    return _fingerprint(values[0], values[1], values[2])
+        return await _supplier_state(session, org_id)
+
+
+async def _supplier_state(session: AsyncSession, org_id: UUID) -> str:
+    return state_fingerprint((await session.execute(supplier_fingerprint_statement(org_id))).all())
 
 
 async def supplier_source(transactions: Transactions, org_id: UUID) -> SupplierSource:
@@ -122,22 +131,19 @@ async def supplier_source(transactions: Transactions, org_id: UUID) -> SupplierS
         # bulk-чтение соединяет тысячи строк: вложенный цикл на них квадратичен, а оценки
         # планировщика после импорта ещё не обновлены, поэтому хеш-соединение задаётся явно.
         await session.execute(text("SET LOCAL enable_nestloop = off"))
-        rows = (await session.execute(supplier_rows_statement(org_id))).all()
-        offers = (await session.execute(supplier_offers_statement(org_id))).all()
-        rules, overrides = await _markup(session, org_id)
+        rows = await read_in_batches(session, supplier_rows_statement(org_id))
+        offers = await read_in_batches(session, supplier_offers_statement(org_id))
+        rules, overrides = await account_markup(session, org_id)
         vendors = await _vendor_facets(session, org_id)
-        values = (await session.execute(supplier_fingerprint_statement(org_id))).one()
-    counts, overlaps = _offer_stats(offers)
-    facts = _supplier_facts(rows, counts, overlaps, rules, overrides)
-    return SupplierSource(
-        CatalogPageFacts(
-            facts,
-            None,
-            _supplier_totals(facts),
-            CatalogFacets(_category_facets(facts), vendors),
-        ),
-        _fingerprint(values[0], values[1], values[2]),
-    )
+        fingerprint = await _supplier_state(session, org_id)
+
+    def page() -> CatalogPageFacts:
+        facts = _supplier_facts(rows, *_offer_stats(offers), rules, overrides)
+        facets = CatalogFacets(_category_facets(facts), vendors)
+        return CatalogPageFacts(facts, None, _supplier_totals(facts), facets)
+
+    # Соединение уже отдано, а сборка тысяч строк не занимает event loop.
+    return SupplierSource(await asyncio.to_thread(page), fingerprint)
 
 
 async def _vendor_facets(session: AsyncSession, org_id: UUID) -> tuple[VendorFacet, ...]:
@@ -174,7 +180,7 @@ def _supplier_facts(
     counts: dict[UUID, int],
     overlaps: dict[UUID, int],
     rules: tuple[MarkupRule, ...],
-    overrides: dict[UUID, MarkupOverride],
+    overrides: Mapping[UUID, MarkupOverride],
 ) -> tuple[CatalogRowFacts, ...]:
     """Build the facts while resolving a shared category/vendor markup only once."""
     product_targets = {
@@ -265,9 +271,3 @@ def _supplier_totals(facts: Sequence[CatalogRowFacts]) -> CatalogTotals:
         in_stock=in_stock,
         out_of_stock=len(facts) - in_stock,
     )
-
-
-def _fingerprint(rows: object, changed: object, scope: object) -> str:
-    """One string that changes whenever the supplier catalogue state changes."""
-    moment = changed.isoformat() if isinstance(changed, datetime) else "-"
-    return f"{rows}:{moment}:{scope}"

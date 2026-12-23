@@ -4,10 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
+import { ListLoadFailed } from "@/components/list-load-state";
 import { useLiveData } from "@/hooks/use-live-data";
 
 import type { SupplierProfile } from "../domain/supplier";
-import { listMarket, listMarketSuppliers } from "../model/market-api";
+import { listMarket, listMarketSuppliers, marketChanged } from "../model/market-api";
 import type { StoreProductRow } from "../model/products";
 import { SupplierDirectoryBody } from "./supplier-directory-body";
 import { SupplierSheet } from "./supplier-sheet";
@@ -22,29 +23,39 @@ async function loadDirectory(): Promise<{ directory: SupplierProfile[]; market: 
 export function SuppliersScreen() {
   const [suppliers, setSuppliers] = useState<SupplierProfile[]>([]);
   const [rows, setRows] = useState<StoreProductRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [state, setState] = useState<"loading" | "failed" | "ready">("loading");
   const [selected, setSelected] = useState<SupplierProfile | null>(null);
 
-  const load = useCallback((showSpinner: boolean) => {
-    if (showSpinner) setLoading(true);
+  const load = useCallback(() => {
     return loadDirectory()
       .then(({ directory, market }) => {
         setSuppliers(directory);
         setRows(market);
         setSelected((current) => (current ? (directory.find((item) => item.id === current.id) ?? null) : null));
+        setState("ready");
       })
-      .catch(() => toast.error("Не удалось загрузить поставщиков"))
-      .finally(() => setLoading(false));
+      .catch(() => {
+        // Загруженный раньше справочник остаётся на экране, о сбое сверки говорит тост.
+        setState((current) => (current === "ready" ? current : "failed"));
+        toast.error("Не удалось загрузить поставщиков");
+      });
   }, []);
 
   useEffect(() => {
     // Начальная загрузка: состояние приходит из сети, а не вычисляется из props.
     // react-doctor-disable-next-line react-hooks-js/set-state-in-effect
-    void load(false);
+    void load();
   }, [load]);
 
   // Свежие прайсы и новые поставщики приходят на место старых без спиннера: справочник не мигает.
-  useLiveData(["catalog"], () => load(false));
+  useLiveData(["catalog"], () => {
+    marketChanged();
+    return load();
+  });
+  const retry = () => {
+    setState("loading");
+    return load();
+  };
 
   const sheetProducts = selected
     ? [
@@ -70,7 +81,11 @@ export function SuppliersScreen() {
     <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6">
       <h1 className="sr-only">Поставщики</h1>
 
-      <SupplierDirectoryBody loading={loading} suppliers={suppliers} onOpen={setSelected} />
+      {state === "failed" ? (
+        <ListLoadFailed title="Не удалось загрузить поставщиков" onRetry={retry} />
+      ) : (
+        <SupplierDirectoryBody loading={state === "loading"} suppliers={suppliers} onOpen={setSelected} />
+      )}
 
       <SupplierSheet supplier={selected} products={sheetProducts} onClose={() => setSelected(null)} />
     </div>

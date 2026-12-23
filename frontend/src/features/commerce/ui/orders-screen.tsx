@@ -1,17 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 
-import { PackageSearch } from "lucide-react";
 import { toast } from "sonner";
 
 import { DeleteConfirmDialog } from "@/components/delete-confirm-dialog";
-import { Button } from "@/components/ui/button";
-import { LIVE_REFRESH_MS, useLiveData } from "@/hooks/use-live-data";
+import { OrdersListEmpty, OrdersListMore } from "@/components/orders-list-state";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 import { ORDER_STATUS_LABELS, type Order, type OrderStatus } from "../domain/orders";
-import { matchesOrderFilter, matchesOrderQuery, type OrderFilter, sortOrderResults } from "../model/order-filters";
-import { loadOrders, moveOrder } from "../model/orders";
+import { type OrderFilter, sortOrderResults } from "../model/order-filters";
+import { moveOrder, useIncomingOrders, useIncomingSummary, useRefreshIncoming } from "../model/orders";
 import { useCommerceOrdersBulk } from "../model/use-orders-bulk";
 import { OrderSheet } from "./order-sheet";
 import { OrdersBulkBar } from "./orders-bulk-bar";
@@ -22,62 +21,20 @@ import { OrdersToolbar } from "./orders-toolbar";
 
 /** Orders from shops: a live queue with stages, filters and a detail panel. */
 export function OrdersScreen() {
-  const [orders, setOrders] = useState<Order[]>([]);
   const [filter, setFilter] = useState<OrderFilter>("all");
   const [query, setQuery] = useState("");
   const [store, setStore] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [opened, setOpened] = useState<Order | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Order | null>(null);
-  const latestRequest = useRef(0);
 
-  const refresh = (announce = false) => {
-    const request = ++latestRequest.current;
-    return loadOrders()
-      .then((rows) => {
-        if (request === latestRequest.current) setOrders(rows);
-      })
-      .catch((error: unknown) => {
-        if (announce && request === latestRequest.current)
-          toast.error("Не удалось загрузить заказы", { description: String(error) });
-      });
-  };
-
-  useEffect(() => {
-    let active = true;
-    const request = ++latestRequest.current;
-    void loadOrders()
-      .then((rows) => {
-        if (active && request === latestRequest.current) setOrders(rows);
-      })
-      .catch((error: unknown) => {
-        if (active && request === latestRequest.current)
-          toast.error("Не удалось загрузить заказы", { description: String(error) });
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-  useLiveData(["orders"], refresh, { intervalMs: LIVE_REFRESH_MS });
-
-  const visible = useMemo(
-    () =>
-      sortOrderResults(
-        orders.filter(
-          (order) =>
-            matchesOrderFilter(order, filter) &&
-            matchesOrderQuery(order, query) &&
-            (!store || order.storeName === store),
-        ),
-        query,
-      ),
-    [orders, filter, query, store],
-  );
-  const stores = useMemo(
-    () => [...new Set(orders.map((order) => order.storeName))].sort((left, right) => left.localeCompare(right, "ru")),
-    [orders],
-  );
-  const selected = orders.find((order) => order.id === selectedId) ?? null;
-  const bulk = useCommerceOrdersBulk(visible, setOrders, refresh);
+  const text = useDebouncedValue(query.trim());
+  const incoming = useIncomingOrders(filter, store, text);
+  const summary = useIncomingSummary().data;
+  const refresh = useRefreshIncoming();
+  const visible = useMemo(() => sortOrderResults(incoming.orders, text), [incoming.orders, text]);
+  // Открытый заказ остаётся открытым, даже если новая стадия увела его с этой вкладки.
+  const selected = opened && (visible.find((order) => order.id === opened.id) ?? opened);
+  const bulk = useCommerceOrdersBulk(visible, refresh);
 
   const reset = () => {
     setFilter("all");
@@ -86,12 +43,11 @@ export function OrdersScreen() {
   };
 
   const updateStatus = (id: string, status: OrderStatus) => {
-    const order = orders.find((item) => item.id === id);
     void moveOrder(id, status)
-      .then((mapped) => {
-        latestRequest.current += 1;
-        setOrders((current) => current.map((item) => (item.id === id ? mapped : item)));
-        toast.success(`Заказ ${order?.number ?? ""} — ${ORDER_STATUS_LABELS[status].toLocaleLowerCase()}`);
+      .then(async (moved) => {
+        setOpened((current) => (current?.id === id ? moved : current));
+        await refresh();
+        toast.success(`Заказ ${moved.number} — ${ORDER_STATUS_LABELS[status].toLocaleLowerCase()}`);
       })
       .catch((error: unknown) => toast.error("Не удалось изменить заказ", { description: String(error) }));
   };
@@ -100,42 +56,34 @@ export function OrdersScreen() {
     <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6">
       <h1 className="sr-only">Продажи</h1>
 
-      <OrdersStats orders={orders} />
+      <OrdersStats summary={summary} />
 
       <div className="flex flex-col gap-3">
         <OrdersToolbar
-          orders={orders}
+          summary={summary}
           filter={filter}
           onFilterChange={setFilter}
           query={query}
           onQueryChange={setQuery}
           store={store}
           onStoreChange={setStore}
-          stores={stores}
           found={visible.length}
+          more={incoming.hasNextPage}
         />
 
         {visible.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-16 text-center">
-            <PackageSearch className="size-8 text-muted-foreground" aria-hidden="true" />
-            <div>
-              <p className="font-medium">Заказов не найдено</p>
-              <p className="text-muted-foreground text-sm">Измените запрос или сбросьте фильтры.</p>
-            </div>
-            <Button type="button" variant="outline" onClick={reset}>
-              Сбросить фильтры
-            </Button>
-          </div>
+          <OrdersListEmpty query={incoming} onReset={reset} />
         ) : (
           <OrdersTable
             orders={visible}
             selected={bulk.selection.selectedKeys}
-            onOpen={(order) => setSelectedId(order.id)}
+            onOpen={setOpened}
             onDelete={setDeleteTarget}
             onToggle={bulk.selection.toggle}
             onToggleAll={(checked) => bulk.selection.toggleAll(visible, checked)}
           />
         )}
+        <OrdersListMore query={incoming} />
       </div>
 
       {bulk.selectedVisible.length > 0 ? (
@@ -176,7 +124,7 @@ export function OrdersScreen() {
       />
       <OrderSheet
         order={selected}
-        onOpenChange={(open) => (open ? undefined : setSelectedId(null))}
+        onOpenChange={(open) => (open ? undefined : setOpened(null))}
         onStatusChange={updateStatus}
       />
     </div>

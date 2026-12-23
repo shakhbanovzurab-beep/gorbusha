@@ -115,6 +115,14 @@ async def test_a_store_queries_its_assortment_and_market_views_only(
     assert store_goods.output is not None
     assert store_goods.output.error == "table_not_allowed"
 
+    # SQL, спрятанный в тексте для функции, читал бы любые таблицы мимо списка (ADR 0116).
+    hidden = await tool.run(
+        QueryArgs(sql="SELECT query_to_xml_and_xmlschema('TABLE users', true, false, '')"),
+        supplier_ctx,
+    )
+    assert hidden.output is not None
+    assert hidden.output.error == "function_not_allowed"
+
 
 async def test_the_handbook_is_tailored_to_the_account_side(db: DatabaseAccess) -> None:
     store, user, offers = await seed_store(db)

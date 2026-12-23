@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from gorbusha.core.ai.adapters.gemini_live import GeminiLive, gemini_client
+from gorbusha.core.ai.adapters.gemini_live import GeminiLive
 from gorbusha.core.ai.adapters.openai_realtime import OpenAiRealtime
 from gorbusha.core.ai.calls import ModelRef, Provider
 from gorbusha.core.ai.errors import AiCallError, AiFailure
@@ -78,7 +78,7 @@ async def speaking(db: DatabaseAccess, server: LiveServer) -> AiBench:
         output_token="0.0000045", output_audio_token="0.000012",
     )  # fmt: skip
     base_url = server.url.replace("wss://", "https://")
-    gemini = GeminiLive(gemini_client("probe-key", base_url, tls=client_tls()))
+    gemini = GeminiLive("probe-key", base_url, tls=client_tls())
     return ai_bench(db.transactions, doubles=Doubles(gemini=gemini))
 
 

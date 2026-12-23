@@ -102,7 +102,6 @@ class StoreProductCategory(ModelBase):
         CheckConstraint("length(name) BETWEEN 1 AND 120", name="name_length"),
         CheckConstraint("parent_id IS NULL OR parent_id <> id", name="no_self_parent"),
         UniqueConstraint("org_id", "name", name="uq_store_product_categories_org_name"),
-        Index("ix_store_product_categories_org_name", "org_id", "name"),
         Index("ix_store_product_categories_org_parent", "org_id", "parent_id"),
     )
 

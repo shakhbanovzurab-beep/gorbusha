@@ -11,6 +11,7 @@ from starlette.responses import Response
 from gorbusha.core.web.error_handlers import (
     render_app_error,
     render_http_exception,
+    render_unique_conflict,
     render_validation_error,
 )
 from gorbusha.core.web.request_ids import REQUEST_ID_HEADER
@@ -25,6 +26,8 @@ ERROR_PATHS = [
     ("GET", "/v1/probe/http-sentence", 403),
     ("GET", "/v1/probe/under-yield-dependency", 422),
     ("POST", "/v1/probe/credentials", 422),
+    ("GET", "/v1/probe/same-row-twice", 409),
+    ("GET", "/v1/probe/broken-reference", 500),
     ("GET", "/v1/probe/crash", 500),
     ("GET", "/v1/unknown/path", 404),
     ("DELETE", "/v1/health", 405),
@@ -162,7 +165,8 @@ async def test_an_unhandled_error_is_one_500_without_internals_and_one_log_line(
 
 
 @pytest.mark.parametrize(
-    "handler", [render_app_error, render_http_exception, render_validation_error]
+    "handler",
+    [render_app_error, render_http_exception, render_validation_error, render_unique_conflict],
 )
 async def test_a_handler_given_a_foreign_exception_raises_it_again(
     handler: Callable[[Request, Exception], Awaitable[Response]],

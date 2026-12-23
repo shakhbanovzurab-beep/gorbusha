@@ -41,8 +41,25 @@ class PriceChanged(DomainEvent):
     new_sale: Decimal
 
 
+class MarkupChanged(DomainEvent):
+    """A markup rule changed: the listings of this scope are to be rebuilt.
+
+    The scope is `all`, `category`, `vendor` or `product`; the field of the same name holds
+    its target. The event commits with the rule, so a saved rule always reaches the listings.
+    """
+
+    event_type: ClassVar[str] = "catalog.markup.changed"
+    version: ClassVar[int] = 1
+    org_id: UUID
+    markup_scope: EventCode
+    category: EventCode | None = None
+    vendor_id: UUID | None = None
+    product_id: UUID | None = None
+
+
 CATALOG_EVENTS: tuple[type[DomainEvent], ...] = (
     PriceListUpdated,
     PriceChanged,
     StockChanged,
+    MarkupChanged,
 )

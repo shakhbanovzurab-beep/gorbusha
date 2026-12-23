@@ -8,6 +8,9 @@ import { onDomainChange } from "@/lib/resource-domains";
 /** Как часто экран с живой очередью (заказы, продажи) сверяется с сервером, пока вкладка видна. */
 export const LIVE_REFRESH_MS = 5_000;
 
+/** Как часто сверяется список, о переменах в котором сервер сообщает сам (живой поток): опрос — на случай обрыва. */
+export const LIVE_FALLBACK_MS = 30_000;
+
 export interface LiveDataOptions {
   /** Сверяться с сервером ещё и с этим периодом, пока вкладка видна; без него — только по поводам. */
   readonly intervalMs?: number;

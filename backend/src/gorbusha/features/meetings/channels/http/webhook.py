@@ -8,11 +8,12 @@ kind, or of a room Gorbusha does not know, is accepted and ignored. A repeat cha
 The answer is the draft's: 200 with `{"ok": true}` (the external contract, A16).
 """
 
-from typing import Annotated
+from typing import Annotated, Final
 
 from fastapi import APIRouter, Header, Request
 from pydantic import BaseModel
 
+from gorbusha.core.web.body_limit import read_body
 from gorbusha.features.meetings.application.calls import Calls
 from gorbusha.features.meetings.application.joining import FoundRoom
 from gorbusha.features.meetings.application.recording import Recordings
@@ -23,6 +24,8 @@ from gorbusha.features.meetings.application.video_server import (
 )
 from gorbusha.features.meetings.infrastructure.meetings_metrics import MeetingsMetrics
 
+# Подпись считается по всему телу, поэтому тело читается до проверки отправителя.
+MAX_WEBHOOK_BYTES: Final = 1024 * 1024
 # A call records itself for notes as soon as someone is in the room; the room's notes flag
 # is the consent switch. Other webhook kinds cannot start a recording.
 AUTO_RECORDING = frozenset({WebhookKind.PARTICIPANT_JOINED})
@@ -61,7 +64,8 @@ def build_webhook_router(
         request: Request, authorization: Annotated[str | None, Header()] = None
     ) -> LiveKitWebhookOut:
         """Accept a signed event of the call server."""
-        webhook = server.verify_webhook(await request.body(), authorization)
+        body = await read_body(request, MAX_WEBHOOK_BYTES)
+        webhook = server.verify_webhook(body, authorization)
         metrics.received(webhook.kind)
         await calls.on_webhook(webhook)
         found = await calls.find(webhook.room_name) if webhook.room_name else None

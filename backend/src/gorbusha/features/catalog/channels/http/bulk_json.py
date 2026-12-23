@@ -6,9 +6,10 @@ follow the same field names; a test validates the output against the documented 
 """
 
 import json
+from collections.abc import Iterable, Mapping
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, Final
 from uuid import UUID
 
 from gorbusha.features.catalog.application.catalog_reads import (
@@ -26,8 +27,7 @@ from gorbusha.features.catalog.application.market_reads import (
 
 def supplier_body(facts: CatalogPageFacts) -> bytes:
     """The supplier catalogue in one compact JSON body."""
-    payload = {
-        "items": [_row(item) for item in facts.items],
+    summary = {
         "totals": {
             "products": facts.totals.products,
             "offers": facts.totals.offers,
@@ -44,13 +44,12 @@ def supplier_body(facts: CatalogPageFacts) -> bytes:
             ],
         },
     }
-    return _encode(payload)
+    return _body(map(_row, facts.items), summary)
 
 
 def market_body(facts: MarketPageFacts) -> bytes:
     """The whole store market in one compact JSON body."""
-    payload = {
-        "items": [_market_row(item) for item in facts.items],
+    summary = {
         "totals": {
             "products": facts.totals.products,
             "suppliers": facts.totals.suppliers,
@@ -69,7 +68,7 @@ def market_body(facts: MarketPageFacts) -> bytes:
             "max_price": facts.facets.max_price,
         },
     }
-    return _encode(payload)
+    return _body(map(_market_row, facts.items), summary)
 
 
 def _row(fact: CatalogRowFacts) -> dict[str, Any]:
@@ -160,13 +159,15 @@ def _offer(fact: MarketOfferFacts) -> dict[str, Any]:
     }
 
 
+def _body(items: Iterable[dict[str, Any]], summary: Mapping[str, object]) -> bytes:
+    """`{"items": […], …summary}`; a row is encoded as it comes, so the rows' dictionaries
+    never exist all at once: for 12 000 products they take tens of megabytes."""
+    rows = b",".join(_encode(item) for item in items)
+    return b'{"items":[' + rows + b"]," + _encode(summary).removeprefix(b"{")
+
+
 def _encode(payload: object) -> bytes:
-    return json.dumps(
-        payload,
-        default=_default,
-        ensure_ascii=False,
-        separators=(",", ":"),
-    ).encode()
+    return _ENCODER.encode(payload).encode()
 
 
 def _default(value: object) -> str:
@@ -180,3 +181,6 @@ def _default(value: object) -> str:
         return f"{text[:-6]}Z" if text.endswith("+00:00") else text
     message = f"тип {type(value).__name__} не сериализуется в снимок каталога"
     raise TypeError(message)
+
+
+_ENCODER: Final = json.JSONEncoder(default=_default, ensure_ascii=False, separators=(",", ":"))

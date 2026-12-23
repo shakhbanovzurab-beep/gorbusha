@@ -144,6 +144,7 @@ services:
       GORBUSHA_OTEL_TRACE: "on"
     volumes:
       - ./tls:/run/gorbusha-edge-tls:ro
+      - edge-buffers:/var/cache/nginx
     ports:
       - "127.0.0.1:18443:8443"
     logging:
@@ -166,3 +167,6 @@ networks:
   local:
     name: gorbusha-local_default
     external: true
+
+volumes:
+  edge-buffers:

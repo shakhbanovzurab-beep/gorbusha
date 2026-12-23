@@ -1,10 +1,10 @@
-"""The catalog task: parse one uploaded price list on the bulk queue (G1.2)."""
+"""The catalog tasks: price lists, listings and exports on the bulk queue (G1.2)."""
 
 from datetime import timedelta
 from typing import Final, Protocol
 from uuid import UUID
 
-from gorbusha.core.tasks.declaration import RETRY_TRANSIENT, TaskDeclaration
+from gorbusha.core.tasks.declaration import NO_RETRY, RETRY_TRANSIENT, TaskDeclaration, TaskKind
 from gorbusha.core.tasks.payloads import ScopedTaskPayload, TaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 
@@ -53,6 +53,16 @@ BUILD_EXPORT: Final = TaskDeclaration(
     payload=BuildExportPayload,
     deadline=timedelta(minutes=30),
     retry=RETRY_TRANSIENT,
+)
+
+
+RECOVER_JOBS: Final = TaskDeclaration(
+    name="catalog.recover_jobs",
+    queue=TaskQueue.BULK,
+    payload=ScopedTaskPayload,
+    deadline=timedelta(minutes=2),
+    retry=NO_RETRY,
+    kind=TaskKind.TICK,
 )
 
 

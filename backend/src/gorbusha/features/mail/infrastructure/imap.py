@@ -23,6 +23,7 @@ from gorbusha.features.mail.infrastructure.imap_replies import (
     folder_of,
     quote,
 )
+from gorbusha.features.mail.infrastructure.tls import mail_tls
 
 TIMEOUT: Final = 30
 FETCH_BATCH: Final = 25
@@ -177,7 +178,9 @@ class ImapClient:
         """The same session in the calling thread: for the IDLE watcher's own thread."""
         target = self._credentials
         try:
-            with imaplib.IMAP4_SSL(target.host, target.port, timeout=TIMEOUT) as connection:
+            with imaplib.IMAP4_SSL(
+                target.host, target.port, ssl_context=mail_tls(), timeout=TIMEOUT
+            ) as connection:
                 try:
                     connection.login(target.address, target.password)
                 except imaplib.IMAP4.abort:

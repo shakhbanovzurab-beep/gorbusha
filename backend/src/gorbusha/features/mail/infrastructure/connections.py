@@ -6,6 +6,8 @@ import smtplib
 from dataclasses import dataclass
 from typing import Final
 
+from gorbusha.features.mail.infrastructure.tls import mail_tls
+
 TIMEOUT: Final = 10
 IMAP_UNREACHABLE: Final = "imap_unreachable"
 SMTP_UNREACHABLE: Final = "smtp_unreachable"
@@ -47,7 +49,7 @@ async def check_transports(target: MailboxTransport) -> str | None:
 
 def _imap(address: str, password: str, host: str, port: int) -> None:
     try:
-        with imaplib.IMAP4_SSL(host, port, timeout=TIMEOUT) as mailbox:
+        with imaplib.IMAP4_SSL(host, port, ssl_context=mail_tls(), timeout=TIMEOUT) as mailbox:
             mailbox.login(address, password)
             mailbox.logout()
     except (OSError, imaplib.IMAP4.error, smtplib.SMTPException) as error:
@@ -56,7 +58,7 @@ def _imap(address: str, password: str, host: str, port: int) -> None:
 
 def _smtp(address: str, password: str, host: str, port: int) -> None:
     try:
-        with smtplib.SMTP_SSL(host, port, timeout=TIMEOUT) as smtp:
+        with smtplib.SMTP_SSL(host, port, timeout=TIMEOUT, context=mail_tls()) as smtp:
             smtp.login(address, password)
     except (OSError, smtplib.SMTPException) as error:
         raise MailboxUnreachableError(SMTP_UNREACHABLE) from error

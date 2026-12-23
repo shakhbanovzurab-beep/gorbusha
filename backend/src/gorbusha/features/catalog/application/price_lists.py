@@ -13,8 +13,9 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.tasks.errors import TaskQueueUnavailableError
-from gorbusha.features.catalog.application.importer import (
+from gorbusha.features.catalog.application.listing_rebuild import (
     drop_orphan_products,
+    lock_catalogue,
     recompute_listings,
 )
 from gorbusha.features.catalog.application.tasks import (
@@ -25,7 +26,6 @@ from gorbusha.features.catalog.application.tasks import (
 from gorbusha.features.catalog.application.vendors import vendor_name
 from gorbusha.features.catalog.domain.imports import PriceListKind
 from gorbusha.features.catalog.infrastructure.records import (
-    MarketListing,
     PriceList,
     PriceListImport,
     ProductOffer,
@@ -168,6 +168,7 @@ class PriceLists:
         """Move the list and its offers to another vendor; a running import is refused."""
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(user_id, org_id)) as session:
+            await lock_catalogue(session, org_id)
             record = await session.get(PriceList, price_list_id, with_for_update=True)
             if record is None:
                 raise AppError("price_list_not_found", HTTPStatus.NOT_FOUND)
@@ -285,6 +286,7 @@ class PriceLists:
         """Remove the list, its offers and listings; products left without offers go too."""
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            await lock_catalogue(session, org_id)
             record = await session.get(PriceList, price_list_id, with_for_update=True)
             if record is None:
                 raise AppError("price_list_not_found", HTTPStatus.NOT_FOUND)
@@ -298,12 +300,6 @@ class PriceLists:
             )
             await session.execute(
                 delete(PriceList).where(PriceList.id == price_list_id, PriceList.org_id == org_id)
-            )
-            await session.execute(
-                delete(MarketListing).where(
-                    MarketListing.org_id == org_id,
-                    MarketListing.product_id.in_(product_ids),
-                )
             )
             await drop_orphan_products(session, org_id, product_ids)
             await recompute_listings(session, org_id, product_ids, now)

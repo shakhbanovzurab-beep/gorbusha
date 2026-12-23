@@ -202,7 +202,7 @@ async def test_compaction_survives_segment_handoffs_without_duplicate_results(
                 json.dumps({"query": f"s-{index}"}),
             )
         )
-        for index in range(10)
+        for index in range(12)
     ]
     turn_bench.model.scripts = [*rounds, saying("Across segments.")]
 
@@ -217,7 +217,7 @@ async def test_compaction_survives_segment_handoffs_without_duplicate_results(
         "SELECT id FROM agent_tool_results WHERE user_id = %s",
         (person,),
     )
-    assert 0 < len(stored) <= 10
+    assert 0 < len(stored) <= 12
     last_text = "\n".join(text_of(message) for message in turn_bench.model.calls[-1].messages)
     assert "earlier steps of this turn were compressed" in last_text
 

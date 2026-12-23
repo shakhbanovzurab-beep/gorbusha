@@ -20,7 +20,7 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.catalog.application.importer import recompute_listings
+from gorbusha.features.catalog.application.listing_rebuild import lock_catalogue, recompute_listings
 from gorbusha.features.catalog.application.offer_values import OFFER_FIELDS, apply_offer_changes
 from gorbusha.features.catalog.domain.categories import ProductCategory
 from gorbusha.features.catalog.domain.markup import MarkupKind
@@ -71,6 +71,7 @@ class ProductEdits:
             raise ValueError(message)
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            await lock_catalogue(session, org_id)
             product = await session.scalar(
                 select(CatalogProduct)
                 .where(CatalogProduct.org_id == org_id, CatalogProduct.key == key)
@@ -115,6 +116,7 @@ class ProductEdits:
             raise ValueError(message)
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            await lock_catalogue(session, org_id)
             offer = await session.scalar(
                 select(ProductOffer)
                 .where(ProductOffer.org_id == org_id, ProductOffer.id == offer_id)

@@ -49,7 +49,7 @@ prices, stock and the supplier profile.
 
 `GET /api/v2/catalog/bulk` and `GET /api/v2/catalog/market/bulk` return the whole view
 in one gzipped body. The body is prepared from one `REPEATABLE READ` transaction and kept
-in the LRU cache under `catalog.bulk.v1`, with a version, generation time and a fingerprint
+in the LRU cache under `catalog.bulk.v2`, with a version, generation time and a fingerprint
 of PostgreSQL in a header line. Every read checks the fingerprint; a mismatch, a miss or
 a cache outage rebuilds from PostgreSQL, and the response reports `cache` or `database`.
 A single `SET` switches the complete version atomically. The price-list parse task

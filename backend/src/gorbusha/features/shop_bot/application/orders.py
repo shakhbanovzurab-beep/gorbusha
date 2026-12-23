@@ -52,7 +52,7 @@ class ShopOrders:
     ) -> None:
         self._transactions = transactions
         self._outbox = outbox
-        self._sales = SaleSync(transactions, ports)
+        self._sales = SaleSync(ports)
 
     async def place(
         self,
@@ -84,9 +84,8 @@ class ShopOrders:
                         total=Decimal(order.total),
                     ),
                 )
-            facts = await order_facts(session, order)
-        await self._sales.record_for(account_id, order.id)
-        return facts
+            await self._sales.record(session, order)
+            return await order_facts(session, order)
 
     async def list(
         self,
@@ -154,8 +153,6 @@ class ShopOrders:
     async def change_status(self, account_id: UUID, order_id: UUID, target: str) -> OrderFacts:
         if target not in {item.value for item in OrderStatus}:
             raise AppError("shop_order_status_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-        changed = False
-        facts: OrderFacts
         async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             row = await session.get(ShopOrder, order_id, with_for_update=True)
             if row is None or row.account_id != account_id:
@@ -174,8 +171,5 @@ class ShopOrders:
                         session,
                         ShopOrderStatusChanged(org_id=account_id, order_id=row.id, status=target),
                     )
-                changed = True
-            facts = await order_facts(session, row)
-        if changed:
-            await self._sales.record_for(account_id, order_id)
-        return facts
+                await self._sales.record(session, row)
+            return await order_facts(session, row)
