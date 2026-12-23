@@ -43,7 +43,6 @@ export function ProductsScreen() {
     products,
     items,
     totals,
-    totalCount,
     categories: categoryItems,
     refresh: refreshInventory,
   } = useProductList({ query, stock, category, origin });
@@ -72,7 +71,6 @@ export function ProductsScreen() {
           categories={categoryItems}
           onCategoryChange={setCategory}
           onManageCategories={() => setManagingCategories(true)}
-          total={totalCount}
           onAdd={() => setAdding(true)}
         >
           {supply ? <OriginSelect value={origin} onChange={setOrigin} /> : null}

@@ -7,7 +7,6 @@ import { Toolbar, ToolbarSearch, ToolbarStrip } from "@/components/toolbar";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StoreMarkupControl } from "@/features/store-catalog/ui/markup-control";
-import { integer } from "@/features/store-portal/domain/format";
 
 import { categoryOptions } from "../domain/category-tree";
 import { STOCK_FILTERS, type StockFilter } from "../domain/product";
@@ -23,7 +22,6 @@ export function ProductsToolbar({
   categories,
   onCategoryChange,
   onManageCategories,
-  total,
   onAdd,
   children,
 }: {
@@ -35,7 +33,6 @@ export function ProductsToolbar({
   categories: ProductCategory[];
   onCategoryChange: (category: string) => void;
   onManageCategories: () => void;
-  total: number;
   onAdd: () => void;
   /** Дополнительные фильтры экрана. */
   children?: ReactNode;
@@ -43,11 +40,7 @@ export function ProductsToolbar({
   const options = categoryOptions(categories);
   return (
     <Toolbar>
-      <ToolbarSearch
-        value={query}
-        onChange={onQueryChange}
-        label={`Всего ${integer(total)}: название, артикул или поставщик`}
-      />
+      <ToolbarSearch value={query} onChange={onQueryChange} label="Название, артикул или поставщик" />
 
       <ToolbarStrip>
         <Select value={category || "all"} onValueChange={(value) => onCategoryChange(value === "all" ? "" : value)}>
