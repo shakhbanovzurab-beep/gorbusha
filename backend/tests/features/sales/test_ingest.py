@@ -2,7 +2,7 @@
 
 import asyncio
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -18,6 +18,9 @@ from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
+# Страница продаж показывает последние 30 дней: день продажи считается от сегодняшнего.
+SOLD_AT = datetime.now(UTC) - timedelta(days=3)
+
 
 def draft(price: str = "1000", status: SaleStatus = SaleStatus.PAID) -> SaleDraft:
     return SaleDraft(
@@ -27,7 +30,7 @@ def draft(price: str = "1000", status: SaleStatus = SaleStatus.PAID) -> SaleDraf
         customer="Анна",
         lines=(SaleLine("A-1", "Phone", 2, Decimal(price), Decimal("700")),),
         bot_username="shop_bot",
-        occurred_at=datetime(2026, 11, 23, 9, tzinfo=UTC),
+        occurred_at=SOLD_AT,
     )
 
 
