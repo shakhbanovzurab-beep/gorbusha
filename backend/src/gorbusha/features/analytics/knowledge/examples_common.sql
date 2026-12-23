@@ -39,8 +39,7 @@ WITH bounds AS (
 SELECT oi.name,
        oi.sku,
        SUM(oi.quantity)::int AS units,
-       SUM(oi.price * oi.quantity)::numeric(16, 2) AS revenue,
-       SUM(oi.price * oi.quantity - oi.cost * oi.quantity)::numeric(16, 2) AS margin
+       SUM(oi.price * oi.quantity)::numeric(16, 2) AS amount
 FROM order_items oi
 JOIN orders o ON o.id = oi.order_id
 CROSS JOIN bounds b
@@ -48,7 +47,7 @@ WHERE o.status <> 'cancelled'
   AND o.created_at >= (b.today - 29)::timestamp AT TIME ZONE 'Europe/Moscow'
   AND o.created_at < (b.today + 1)::timestamp AT TIME ZONE 'Europe/Moscow'
 GROUP BY oi.name, oi.sku
-ORDER BY revenue DESC
+ORDER BY amount DESC
 LIMIT 10;
 
 WITH bounds AS (

@@ -6,6 +6,9 @@ comment or a quoted identifier mask a keyword, and checks the statement's plan a
 tables the caller allows. Row-level security runs in the transaction, so the account
 predicate is still the database's, never the statement's.
 
+Row-level security chooses rows, not columns. A caller whose readers may see only some columns
+of a table names them, and the statement reads a query of those columns in the table's place.
+
 An answer has a limit in bytes as well as in rows, and the database applies it: one cell may
 be hundreds of megabytes, more than the process that would have to receive it.
 """
@@ -14,6 +17,7 @@ import hashlib
 import json
 import re
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -24,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.sql_guard import (
     SqlRefusalError,
+    check_enclosed,
     check_function_scan,
     check_plan,
     is_write,
@@ -50,7 +55,7 @@ SQLSTATE_ERRORS: Final[dict[str, str]] = {
 }
 # Безопасное имя недостающего объекта из сообщения базы: только буквы, цифры, точка и подчёркивание.
 DETAIL_PATTERNS: Final[dict[str, re.Pattern[str]]] = {
-    "42703": re.compile(r"^column ([A-Za-z_][A-Za-z0-9_$.]{0,79}) does not exist$"),
+    "42703": re.compile(r'^column "?([A-Za-z_][A-Za-z0-9_$.]{0,79})"? does not exist$'),
     "42P01": re.compile(r'^relation "?([A-Za-z_][A-Za-z0-9_$.]{0,79})"? does not exist$'),
     "42883": re.compile(r"^function ([A-Za-z_][A-Za-z0-9_$.]{0,79})\("),
 }
@@ -96,6 +101,8 @@ class SqlRunner:
         allow_writes: bool = False,
     ) -> None:
         self._transactions = transactions
+        # Запросы вместо таблиц, у которых читателю видны не все столбцы; пусто — видны все.
+        self._narrowed = ""
         self._allowed_tables = allowed_tables
         self._max_rows = max_rows
         self._max_length = max_length
@@ -120,8 +127,12 @@ class SqlRunner:
                     if not self._allow_writes:
                         raise SqlRefusalError("statement_not_allowed")
                     return _Prepared(f"DELETE FROM public.{truncate}", write=True)  # noqa: S608  # nosec B608 — allowlisted
+                explained = statement
+                if self._narrowed:
+                    check_enclosed(statement)
+                    explained = f"WITH {self._narrowed} SELECT * FROM ({statement}) AS q"  # noqa: S608  # nosec B608 — the guard checked it
                 plan = await session.scalar(
-                    literal(f"EXPLAIN (FORMAT JSON, VERBOSE true) {statement}")
+                    literal(f"EXPLAIN (FORMAT JSON, VERBOSE true) {explained}")
                 )
                 check_plan(plan, self._allowed_tables)
                 check_function_scan(plan)
@@ -145,7 +156,9 @@ class SqlRunner:
                 if prepared.write:
                     keys, values = await _written(session, prepared.execution)
                 else:
-                    keys, values = await _read(session, prepared.execution, self._max_rows + 1)
+                    keys, values = await _read(
+                        session, prepared.execution, self._max_rows + 1, self._narrowed
+                    )
                 truncated = len(values) > self._max_rows
                 rows = [[_cell(value) for value in row] for row in values[: self._max_rows]]
             except SqlRefusalError as refusal:
@@ -161,6 +174,22 @@ class SqlRunner:
         """What a caller adds to the transaction of a write that succeeded; nothing here."""
 
 
+class NarrowedSqlRunner(SqlRunner):
+    """A reader that sees only the named columns of some tables: a statement reads a query of
+    those columns in the table's place and cannot name the table past it."""
+
+    def __init__(
+        self,
+        transactions: Transactions,
+        *,
+        allowed_tables: frozenset[str],
+        visible_columns: Mapping[str, tuple[str, ...]],
+        max_rows: int = DEFAULT_MAX_ROWS,
+    ) -> None:
+        super().__init__(transactions, allowed_tables=allowed_tables, max_rows=max_rows)
+        self._narrowed = _narrowed(visible_columns)
+
+
 async def _written(session: AsyncSession, statement: str) -> tuple[list[str], list[Any]]:
     result = await session.execute(literal(statement))
     if re.search(r"\breturning\b", mask(statement).casefold()):
@@ -168,11 +197,23 @@ async def _written(session: AsyncSession, statement: str) -> tuple[list[str], li
     return ["affected"], [[max(0, getattr(result, "rowcount", 0))]]
 
 
-async def _read(session: AsyncSession, statement: str, limit: int) -> tuple[list[str], list[Any]]:
+def _narrowed(visible: Mapping[str, tuple[str, ...]]) -> str:
+    """The tables with only their visible columns, as queries that take the tables' names."""
+    return ", ".join(
+        f"{table} AS NOT MATERIALIZED (SELECT {', '.join(columns)} FROM public.{table})"  # noqa: S608  # nosec B608 — the caller's constants
+        for table, columns in sorted(visible.items())
+    )
+
+
+async def _read(
+    session: AsyncSession, statement: str, limit: int, narrowed: str
+) -> tuple[list[str], list[Any]]:
     """The first rows of the statement; an answer over the byte limit stays in the database."""
+    before = f"{narrowed}, " if narrowed else ""
     result = await session.execute(
         literal(
-            f"WITH answer_rows AS MATERIALIZED (SELECT * FROM ({statement}) AS q LIMIT {limit}), "  # noqa: S608  # nosec B608
+            f"WITH {before}answer_rows AS MATERIALIZED "  # noqa: S608  # nosec B608
+            f"(SELECT * FROM ({statement}) AS q LIMIT {limit}), "
             "answer_size AS (SELECT count(*) AS total, "
             "coalesce(sum(octet_length((answer_rows.*)::text)), 0) AS bytes FROM answer_rows) "
             "SELECT answer_size.total, answer_size.bytes, answer_rows.* FROM answer_size "

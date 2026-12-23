@@ -36,6 +36,7 @@ ALLOWED_TABLE_FUNCTIONS: Final = frozenset({"generate_series"})
 FORBIDDEN_SCHEMAS: Final = frozenset({"pg_catalog", "information_schema", "pg_toast"})
 # `E` вплотную к кавычке, если это не конец более длинного имени (`date '2026-01-01'`).
 NAME_BEFORE_QUOTE: Final = re.compile(r"(?<![A-Za-z0-9_$\u0080-\U0010ffff])[eE]\Z")
+QUALIFIED: Final = re.compile(r"\bpublic\s*\.", re.IGNORECASE)
 FOR_UPDATE: Final = re.compile(r"\bfor\s+(?:no\s+key\s+update|key\s+share|update|share)\b")
 
 
@@ -63,6 +64,21 @@ def validated(sql: str, max_length: int, *, allow_writes: bool) -> str:
     _check_words(lowered)
     _check_functions(masked)
     return clean
+
+
+def check_enclosed(statement: str) -> None:
+    """Refuse a statement that could leave the query it is placed in, or name a table past it:
+    a bracket that closes more than it opened, or a table named with its schema."""
+    masked = mask(statement)
+    depth = 0
+    for char in masked:
+        depth += {"(": 1, ")": -1}.get(char, 0)
+        if depth < 0:
+            raise SqlRefusalError("syntax_error")
+    if depth:
+        raise SqlRefusalError("syntax_error")
+    if QUALIFIED.search(masked):
+        raise SqlRefusalError("schema_not_allowed", "public")
 
 
 def check_function_scan(plan: Any) -> None:  # noqa: ANN401 — EXPLAIN JSON

@@ -4,6 +4,10 @@ A store reads its own assortment, the public supplier market views, its orders a
 a supplier reads its catalogue, listings, price lists, orders and projections. The SQL
 runner refuses every table of the other side, so a model cannot waste rounds on tables
 that row-level security would return empty.
+
+An order's rows belong to both of its sides, its columns do not: the supplier's purchase cost
+of a line, when the other side put the order out of its list and the keys of an API call stay
+with their owner, so each side's statements read only the columns named here.
 """
 
 from importlib.resources import files
@@ -56,6 +60,23 @@ SUPPLIER_TABLES: Final = COMMON_TABLES | frozenset(
         "analytics_catalog_health",
     }
 )
+ORDER_COLUMNS: Final = (
+    "id", "number", "draft_id", "org_id", "supplier_org_id", "store_name", "store_city",
+    "store_contact", "store_phone", "supplier_name", "supplier_city", "supplier_contact",
+    "supplier_phone", "status", "payment", "delivery", "comment", "expected_at", "created_at",
+    "updated_at",
+)  # fmt: skip
+ORDER_LINE_COLUMNS: Final = (
+    "id", "order_id", "org_id", "supplier_org_id", "product_id", "name", "sku", "quantity",
+    "price", "currency", "created_at",
+)  # fmt: skip
+VISIBLE_COLUMNS: Final[dict[AccountKind, dict[str, tuple[str, ...]]]] = {
+    AccountKind.STORE: {"orders": ORDER_COLUMNS, "order_items": ORDER_LINE_COLUMNS},
+    AccountKind.SUPPLIER: {
+        "orders": ORDER_COLUMNS,
+        "order_items": (*ORDER_LINE_COLUMNS, "cost"),
+    },
+}
 ANALYTICS_TABLES: Final = STORE_TABLES | SUPPLIER_TABLES
 TABLES: Final[dict[AccountKind, frozenset[str]]] = {
     AccountKind.STORE: STORE_TABLES,

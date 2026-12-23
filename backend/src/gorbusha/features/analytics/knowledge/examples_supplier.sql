@@ -36,3 +36,20 @@ FROM products
 WHERE stock > 0
 ORDER BY sale_price DESC
 LIMIT 10;
+
+WITH bounds AS (
+  SELECT date_trunc('day', now() AT TIME ZONE 'Europe/Moscow')::date AS today
+)
+SELECT oi.name,
+       SUM(oi.quantity)::int AS units,
+       SUM(oi.price * oi.quantity)::numeric(16, 2) AS revenue,
+       SUM((oi.price - oi.cost) * oi.quantity)::numeric(16, 2) AS margin
+FROM order_items oi
+JOIN orders o ON o.id = oi.order_id
+CROSS JOIN bounds b
+WHERE o.status <> 'cancelled'
+  AND o.created_at >= (b.today - 29)::timestamp AT TIME ZONE 'Europe/Moscow'
+  AND o.created_at < (b.today + 1)::timestamp AT TIME ZONE 'Europe/Moscow'
+GROUP BY oi.name
+ORDER BY margin DESC
+LIMIT 10;

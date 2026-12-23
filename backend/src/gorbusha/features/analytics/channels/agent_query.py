@@ -18,15 +18,15 @@ from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.sources import ArtifactRef
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
-from gorbusha.core.db.sql_query import SqlAnswer, SqlRunner
+from gorbusha.core.db.sql_query import NarrowedSqlRunner, SqlAnswer
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.channels.agent_account import account_kind
 from gorbusha.features.analytics.channels.agent_charts import ChartArgs, chart, chart_problem
 from gorbusha.features.analytics.channels.agent_query_tables import (
     ANALYTICS_TABLES,
-    STORE_TABLES,
-    SUPPLIER_TABLES,
+    TABLES,
+    VISIBLE_COLUMNS,
     GuideTopic,
     handbook,
 )
@@ -199,12 +199,13 @@ def guide_tool(transactions: Transactions, ports: PortDirectory) -> ReadTool[Gui
 def query_tool(transactions: Transactions, ports: PortDirectory) -> ReadTool[QueryArgs, QueryOut]:
     """The bound SQL query of Leo's analytics toolset, scoped to the account's side."""
     runners = {
-        AccountKind.STORE: SqlRunner(
-            transactions, allowed_tables=STORE_TABLES, max_rows=QUERY_ROWS
-        ),
-        AccountKind.SUPPLIER: SqlRunner(
-            transactions, allowed_tables=SUPPLIER_TABLES, max_rows=QUERY_ROWS
-        ),
+        kind: NarrowedSqlRunner(
+            transactions,
+            allowed_tables=tables,
+            max_rows=QUERY_ROWS,
+            visible_columns=VISIBLE_COLUMNS[kind],
+        )
+        for kind, tables in TABLES.items()
     }
 
     async def ask(arguments: QueryArgs, context: ToolContext) -> ToolResult[QueryOut]:

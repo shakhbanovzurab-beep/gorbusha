@@ -52,12 +52,12 @@ One snapshotted line of an order. Historical money is here, not in the current c
 | `sku` | text, null | SKU as snapshotted |
 | `quantity` | integer | 1–9999 |
 | `price` | numeric(14,2) | Unit sale price to the store |
-| `cost` | numeric(14,2) | Supplier's purchase price at sending time; 0 for old rows |
+| `cost` | numeric(14,2) | Supplier's purchase price at sending time; 0 for old rows. Only a supplier has this column: for a store it does not exist |
 | `currency` | text | ISO 4217, normally `RUB` |
 | `created_at` | timestamptz | Line creation |
 
 `order_items.price * quantity` is the order line's money. `order_items.cost * quantity` is
-the supplier's cost. The order's amount is the sum of its lines; do not read a current
+the supplier's cost, which only the supplier can query. The order's amount is the sum of its lines; do not read a current
 listing's `sale_price` for a historical order.
 
 ### `order_events`

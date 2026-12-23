@@ -9,7 +9,9 @@ prefer the reconciled `analytics_*` tables; use `orders`, `order_items`, `sales`
 - A business day starts and ends in the platform's business time zone, `Europe/Moscow`.
 - `timestamptz` columns are points in time; a day is
   `(column AT TIME ZONE 'Europe/Moscow')::date`, and a window is
-  `column >= start_day::timestamptz AND column < (end_day + 1)::timestamptz`.
+  `column >= start_day::timestamp AT TIME ZONE 'Europe/Moscow' AND
+  column < (end_day + 1)::timestamp AT TIME ZONE 'Europe/Moscow'`. A bare `::timestamptz` is
+  midnight UTC, three hours into the business day: never use it for a window.
 - A window and its comparison window have the same number of business days. The previous
   window ends the day before the current one starts.
 - `analytics_account_daily.day` and `analytics_order_funnel.day` are already business days.
@@ -22,11 +24,12 @@ An order is created when the store sends it. Its amount is frozen in `order_item
 
 ```
 order_amount = sum(order_items.price * order_items.quantity)
-order_cost   = sum(order_items.cost  * order_items.quantity)
+order_cost   = sum(order_items.cost  * order_items.quantity)   -- a supplier's query only
 ```
 
 `order_items.price` is the price the store pays; `order_items.cost` is the supplier's
-purchase cost at that moment. Never use today's catalogue price for a historical order.
+purchase cost at that moment, a column a store's query does not have. Never use today's
+catalogue price for a historical order.
 
 ### Net orders and gross statuses
 
