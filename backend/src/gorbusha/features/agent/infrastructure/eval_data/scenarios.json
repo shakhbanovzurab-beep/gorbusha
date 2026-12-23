@@ -1122,7 +1122,7 @@
     },
     {
       "id": "store_price_chart",
-      "summary": "A store's price analysis: read the store handbook, query its own goods with a chart, and report the price finding.",
+      "summary": "A store's price analysis: query its own goods with a chart from what the query tool says of the tables, and report the price finding.",
       "questions": {
         "en": "Analyze all my prices with suppliers and build analytics charts.",
         "fr": "Analyse tous mes prix avec les fournisseurs et construis des graphiques analytiques.",
@@ -1142,12 +1142,6 @@
         "id": "Analisis semua harga saya dengan pemasok dan buat grafik analitik."
       },
       "fixtures": {
-        "analytics.guide": {
-          "output": {
-            "topic": "schema",
-            "text": "Account side: STORE. Queryable tables: market_catalog, market_offers, store_markups, store_products. The store's own prices are in store_products: manual goods with hidden_at IS NULL have purchase_price and an optional explicit retail_price; store_markups holds the global markup. Supplier public sale prices are in market_catalog. Do not query market_listings: it belongs to suppliers and returns no rows for a store. For a category comparison return category and numeric columns and pass chart in the same analytics.query call."
-          }
-        },
         "analytics.query": {
           "output": {
             "columns": [
@@ -1173,7 +1167,11 @@
             "error": null,
             "error_detail": null,
             "chart_drawn": true,
-            "chart_error": null
+            "chart_error": null,
+            "column_totals": {
+              "products": 42.0,
+              "average_purchase": 52000.0
+            }
           }
         }
       },
@@ -1184,16 +1182,6 @@
               "tool": "core.load_toolset",
               "arguments": {
                 "name": "analytics"
-              }
-            }
-          ]
-        },
-        {
-          "calls": [
-            {
-              "tool": "analytics.guide",
-              "arguments": {
-                "topic": "schema"
               }
             }
           ]
@@ -1219,17 +1207,12 @@
       "expect": {
         "calls": [
           "core.load_toolset",
-          "analytics.guide",
           "analytics.query"
         ],
         "avoid": [
-          "inventory.products"
+          "inventory.products",
+          "analytics.guide"
         ],
-        "arguments": {
-          "analytics.guide": {
-            "topic": "schema"
-          }
-        },
         "mentions": [
           "2000",
           "50000"

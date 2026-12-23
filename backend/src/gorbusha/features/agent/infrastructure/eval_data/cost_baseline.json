@@ -1,76 +1,76 @@
 {
-  "reason": "Added store_price_chart: a store reads the analytics handbook, queries its own goods with a chart, and reports prices; policy leo-policy@2026-12-20.1.",
-  "recorded_on": "2026-12-21",
+  "reason": "store_price_chart queries at once: the schema card sits in the query tool, so the handbook round is gone; the tools' schemas carry no titles; policy leo-policy@2026-12-23.1.",
+  "recorded_on": "2026-12-23",
   "scenarios": {
     "greeting": {
       "model_calls": 1,
-      "input_tokens": 8008,
+      "input_tokens": 8010,
       "output_tokens": 19
     },
     "meeting_decision": {
       "model_calls": 2,
-      "input_tokens": 16203,
+      "input_tokens": 16209,
       "output_tokens": 36
     },
     "overdue_tasks": {
       "model_calls": 2,
-      "input_tokens": 16415,
+      "input_tokens": 16421,
       "output_tokens": 43
     },
     "board_page": {
       "model_calls": 2,
-      "input_tokens": 15754,
+      "input_tokens": 15009,
       "output_tokens": 54
     },
     "meeting_page": {
       "model_calls": 2,
-      "input_tokens": 13797,
+      "input_tokens": 13279,
       "output_tokens": 74
     },
     "file_lookup": {
       "model_calls": 3,
-      "input_tokens": 24649,
+      "input_tokens": 24828,
       "output_tokens": 61
     },
     "plan_minutes": {
       "model_calls": 2,
-      "input_tokens": 16125,
+      "input_tokens": 16131,
       "output_tokens": 27
     },
     "nothing_found": {
       "model_calls": 2,
-      "input_tokens": 16099,
+      "input_tokens": 16103,
       "output_tokens": 44
     },
     "task_proposal": {
       "model_calls": 2,
-      "input_tokens": 18375,
+      "input_tokens": 18139,
       "output_tokens": 36
     },
     "multi_source": {
       "model_calls": 2,
-      "input_tokens": 16600,
+      "input_tokens": 16606,
       "output_tokens": 79
     },
     "memory_recall": {
       "model_calls": 2,
-      "input_tokens": 16196,
+      "input_tokens": 16201,
       "output_tokens": 29
     },
     "memory_forget": {
       "model_calls": 3,
-      "input_tokens": 24498,
+      "input_tokens": 24660,
       "output_tokens": 48
     },
     "studio_context": {
       "model_calls": 3,
-      "input_tokens": 25111,
+      "input_tokens": 25240,
       "output_tokens": 63
     },
     "store_price_chart": {
-      "model_calls": 4,
-      "input_tokens": 43959,
-      "output_tokens": 186
+      "model_calls": 3,
+      "input_tokens": 31974,
+      "output_tokens": 174
     }
   }
 }

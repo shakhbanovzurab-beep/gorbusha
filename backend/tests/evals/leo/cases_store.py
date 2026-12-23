@@ -90,7 +90,7 @@ SOLD: Final = (
     case("average_check", ("sales", "fact", SALES_PAGE),
          ("Какой средний чек за последние 30 дней?",
           "What is the average sale value for the last 30 days?"),
-         Expect((round(REVENUE / SALES),), tools=SALES_DATA)),
+         Expect((REVENUE / SALES,), tools=SALES_DATA)),
     case("refunds", ("sales", "fact", SALES_PAGE),
          ("Сколько было возвратов за последние 30 дней и на какую сумму?",
           "How many refunds were there in the last 30 days, and for what amount?"),

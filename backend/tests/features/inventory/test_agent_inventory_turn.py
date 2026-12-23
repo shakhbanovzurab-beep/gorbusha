@@ -101,6 +101,9 @@ def _tools(state: InventoryState) -> tuple[AgentTool, ...]:
             Goods(
                 goods=page,
                 total=len(state.goods),
+                units=0,
+                purchase_value=Decimal(0),
+                retail_value=Decimal(0),
                 next_cursor=str(end) if end < len(state.goods) else None,
                 markup_kind="percent",
                 markup_value=Decimal("0"),

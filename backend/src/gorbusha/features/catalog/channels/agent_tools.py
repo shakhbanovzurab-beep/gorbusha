@@ -6,7 +6,7 @@ asked in one account never reads another's rows.
 """
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import timedelta
 from decimal import Decimal
 from http import HTTPStatus
 from typing import Final, Literal
@@ -36,12 +36,12 @@ from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.market_query import MarketFilters
 from gorbusha.features.catalog.application.market_reads import MarketReads
 from gorbusha.features.catalog.application.markup import Markup, MarkupRuleDraft, MarkupRulePatch
-from gorbusha.features.catalog.application.vendors import Vendors
 from gorbusha.features.catalog.channels.agent_match import MATCH, match_tool
 from gorbusha.features.catalog.channels.agent_product import PRODUCT, product_tool
 from gorbusha.features.catalog.channels.agent_rows import ROWS
 from gorbusha.features.catalog.channels.agent_settings_previews import SETTINGS
 from gorbusha.features.catalog.channels.agent_sql import QUERY, SCHEMA, SQL_EDITOR, sql_tools
+from gorbusha.features.catalog.channels.agent_suppliers import SUPPLIERS, suppliers_tool
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
 
 TOOLSET: Final = "catalog"
@@ -61,39 +61,6 @@ class SearchProducts(Strict):
         min_length=1, max_length=120, description="Words of a product's name, brand or SKU."
     )
     limit: int = Field(default=10, ge=1, le=20, description="How many products to return.")
-
-
-class SuppliersArgs(Strict):
-    query: str | None = Field(
-        default=None, max_length=120, description="Words of a supplier's or vendor's name."
-    )
-    limit: int = Field(default=20, ge=1, le=50, description="How many suppliers to return.")
-
-
-class SupplierItem(BaseModel):
-    id: UUID = Field(description="The supplier's or vendor's id.")
-    name: str = Field(description="Its name.")
-    products: int = Field(
-        description="How many distinct products it has in the catalogue or market."
-    )
-    offers: int = Field(description="How many price offers it has.")
-    price_lists: int = Field(
-        default=0,
-        description="How many price lists were uploaded from it; 0 for a market supplier.",
-    )
-    last_uploaded_at: datetime | None = Field(
-        default=None,
-        description="When its latest price list was uploaded; null when there is none.",
-    )
-    min_price: Decimal | None = Field(description="Its cheapest offer; null when none.")
-    max_price: Decimal | None = Field(description="Its dearest offer; null when none.")
-    city: str | None = Field(description="Its city, for a store's market supplier.")
-    status: str | None = Field(description="Its account status, for a market supplier.")
-
-
-class SuppliersOutput(BaseModel):
-    suppliers: list[SupplierItem] = Field(description="Suppliers or vendors, by name.")
-    more: bool = Field(description="Whether more match than were returned.")
 
 
 class FoundProduct(BaseModel):
@@ -170,23 +137,6 @@ SEARCH_PRODUCTS: Final = ToolSpec(
     timeout=timedelta(seconds=5),
 )
 
-SUPPLIERS: Final = ToolSpec(
-    name="catalog.suppliers",
-    toolset=TOOLSET,
-    description=(
-        "Read the suppliers behind the products: a supplier's own upstream vendors with how "
-        "many price lists were uploaded from each, when the latest was uploaded, and their "
-        "product and offer counts; or a store's market supplier directory with cities, "
-        "statuses, price ranges and product counts. Use it for questions about where the "
-        "uploaded goods came from."
-    ),
-    input=SuppliersArgs,
-    output=SuppliersOutput,
-    effect=ToolEffect.READ,
-    result_budget=BUDGET,
-    timeout=timedelta(seconds=5),
-)
-
 SETTINGS_WRITE: Final = ToolSpec(
     name="catalog.settings",
     toolset=TOOLSET,
@@ -206,11 +156,6 @@ SETTINGS_WRITE: Final = ToolSpec(
 CATALOG_TOOLS: Final = (
     SEARCH_PRODUCTS, PRODUCT, MATCH, QUERY, SUPPLIERS, SCHEMA, SQL_EDITOR, SETTINGS_WRITE, ROWS,
 )  # fmt: skip
-
-
-def _matches_name(name: str, query: str | None) -> bool:
-    """Whether a supplier's name contains the words the model asked for."""
-    return query is None or query.casefold() in name.casefold()
 
 
 async def _kind(transactions: Transactions, ports: PortDirectory, org: UUID) -> AccountKind | None:
@@ -282,65 +227,6 @@ async def _search_products(
             for item in offers.items
         ]
         return ToolResult(FoundProducts(products=bought, more=offers.next_cursor is not None))
-    return ToolResult.failed(ToolErrorCode.NOT_FOUND)
-
-
-async def _suppliers(
-    arguments: SuppliersArgs, context: ToolContext, catalog: _Catalog
-) -> ToolResult[SuppliersOutput]:
-    """The vendors behind a supplier's catalogue, or a store's market suppliers."""
-    org = context.scope.org_id
-    if org is None:
-        return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-    kind = await _kind(catalog.transactions, catalog.ports, org)
-    if kind is AccountKind.SUPPLIER:
-        vendors = await Vendors(catalog.transactions).list(org)
-        matched = [item for item in vendors if _matches_name(item.name, arguments.query)]
-        return ToolResult(
-            SuppliersOutput(
-                suppliers=[
-                    SupplierItem(
-                        id=item.id,
-                        name=item.name,
-                        products=item.products,
-                        offers=item.offers,
-                        price_lists=item.price_lists,
-                        last_uploaded_at=item.last_uploaded_at,
-                        min_price=None,
-                        max_price=None,
-                        city=None,
-                        status=None,
-                    )
-                    for item in matched[: arguments.limit]
-                ],
-                more=len(matched) > arguments.limit,
-            )
-        )
-    if kind is AccountKind.STORE:
-        market_suppliers = await catalog.market.suppliers()
-        market_matched = [
-            item for item in market_suppliers if _matches_name(item.name, arguments.query)
-        ]
-        return ToolResult(
-            SuppliersOutput(
-                suppliers=[
-                    SupplierItem(
-                        id=item.id,
-                        name=item.name,
-                        products=item.products,
-                        offers=item.offers,
-                        price_lists=0,
-                        last_uploaded_at=None,
-                        min_price=item.min_price,
-                        max_price=item.max_price,
-                        city=item.city,
-                        status=item.status,
-                    )
-                    for item in market_matched[: arguments.limit]
-                ],
-                more=len(market_matched) > arguments.limit,
-            )
-        )
     return ToolResult.failed(ToolErrorCode.NOT_FOUND)
 
 
@@ -478,17 +364,6 @@ def _catalog_sources(catalog: _Catalog) -> AgentTool:
     return ReadTool(SEARCH_PRODUCTS, search)
 
 
-def _catalog_reads(catalog: _Catalog) -> tuple[AgentTool, ...]:
-    """The suppliers read: a supplier's vendors or a store's market suppliers."""
-
-    async def suppliers(
-        arguments: SuppliersArgs, context: ToolContext
-    ) -> ToolResult[SuppliersOutput]:
-        return await _suppliers(arguments, context, catalog)
-
-    return (ReadTool(SUPPLIERS, suppliers),)
-
-
 def _catalog_writes(catalog: _Catalog) -> tuple[AgentTool, ...]:
     """The settings write: markup rules and catalogue automation."""
 
@@ -521,7 +396,7 @@ def catalog_tools(
         _catalog_sources(catalog),
         product_tool(transactions, ports),
         match_tool(transactions, ports),
-        *_catalog_reads(catalog),
+        suppliers_tool(transactions, ports, catalog.market),
         *sql_tools(transactions, ports),
         *_catalog_writes(catalog),
     )

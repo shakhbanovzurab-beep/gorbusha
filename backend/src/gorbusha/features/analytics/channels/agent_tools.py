@@ -1,11 +1,11 @@
 """Leo's `analytics` toolset: the account's numbers (G8.7).
 
-One read of the thread account's dashboard — a supplier's revenue and margin, or a store's
-purchases and attention — for a week, a month or a quarter. The account comes from the
-thread, never from the model, so one account's numbers never reach another's conversation.
+The summary reads the headline figures of the thread's account over a period and the equal one
+before it; the query answers everything else. The account comes from the thread, never from
+the model, so one account's numbers never reach another's conversation.
 """
 
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Final, Literal
 
@@ -19,10 +19,13 @@ from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.analytics.application.store import StoreDashboardReads
-from gorbusha.features.analytics.application.supplier import SupplierDashboardReads
+from gorbusha.features.analytics.application.account_summary import (
+    AccountSummary,
+    Compared,
+    SummaryPeriod,
+    account_summary,
+)
 from gorbusha.features.analytics.channels.agent_account import account_kind
-from gorbusha.features.analytics.channels.agent_breakdown import BREAKDOWN, breakdown_tool
 from gorbusha.features.analytics.channels.agent_data_chart import CHART, chart_tool
 from gorbusha.features.analytics.channels.agent_query import (
     GUIDE,
@@ -30,12 +33,10 @@ from gorbusha.features.analytics.channels.agent_query import (
     guide_tool,
     query_tool,
 )
-from gorbusha.features.analytics.domain.windows import StorePeriod, SupplierPeriod
 from gorbusha.features.workspaces.contracts import AccountKind
 
 TOOLSET: Final = "analytics"
 BUDGET: Final = 3_000
-Period = Literal["day", "week", "month", "quarter", "year"]
 
 
 class Strict(BaseModel):
@@ -48,7 +49,7 @@ class DashboardInput(Strict):
     """Which dashboard widgets to change, and how."""
 
     action: Literal["show", "hide", "toggle", "only", "reset"] = Field(
-        description="show, hide, toggle, only or reset the chosen widgets."
+        description="What to do with the widgets."
     )
     widgets: list[
         Literal[
@@ -79,41 +80,60 @@ class DashboardOutput(BaseModel):
     widgets: list[str] = Field(description="The widgets it names.")
 
 
-class AccountSummary(Strict):
+class SummaryArgs(Strict):
     """The window to read."""
 
-    period: Period = Field(
-        default="month", description="The window: a day, week, month, quarter or year."
+    period: SummaryPeriod = Field(
+        default="month",
+        description="The window that ends today: a day, 7, 30 or 90 days, or a year.",
+    )
+
+
+class Figure(BaseModel):
+    """One number of the window, compared."""
+
+    value: Decimal = Field(description="The figure in the window.")
+    previous: Decimal = Field(description="The same figure in the equal window before it.")
+    delta_percent: float | None = Field(
+        description="The change in percent; null when the window before had nothing."
     )
 
 
 class SummaryOutput(BaseModel):
-    """The account's dashboard in one window."""
+    """The account's headline numbers in one window; a figure of the other side is null."""
 
-    period: str = Field(description="The window these numbers cover.")
-    revenue: Decimal = Field(description="Orders' money in the window.")
-    previous: Decimal = Field(description="The same figure for the window before it.")
-    delta_percent: float | None = Field(description="Change against the previous window.")
-    orders: int | None = Field(description="Orders in the window, for a supplier.")
-    active_orders: int | None = Field(description="Orders still on their way, for a store.")
-    shipped_orders: int | None = Field(description="Orders shipped, for a store.")
-    average_order: Decimal = Field(description="Average order value in the window.")
-    margin: Decimal | None = Field(description="Margin in the window, for a supplier.")
-    products: int | None = Field(description="Products in the catalogue, for a supplier.")
-    out_of_stock: int | None = Field(description="Products out of stock.")
-    suppliers: int | None = Field(description="Suppliers the store bought from.")
+    start: date = Field(description="The window's first business day.")
+    end: date = Field(description="Its last day, today.")
+    previous_start: date = Field(description="The first day of the window before.")
+    previous_end: date = Field(description="Its last day.")
+    revenue: Figure = Field(
+        description="A supplier's orders from stores, or a store's paid sales to its customers."
+    )
+    margin: Figure = Field(description="Revenue minus the cost of what was sold.")
+    purchases: Figure | None = Field(description="What a store ordered from suppliers.")
+    sales: Figure | None = Field(description="How many paid sales a store made.")
+    average_sale: Figure | None = Field(description="A store's average paid sale.")
+    orders: Figure = Field(
+        description="Orders that are not cancelled: a supplier's received, a store's placed."
+    )
+    average_order: Figure = Field(description="Money per such order.")
+    orders_by_status: dict[str, int] = Field(description="The account's orders now, by status.")
+    open_drafts: int | None = Field(description="A store's baskets not sent yet.")
+    products: int | None = Field(description="Products in a supplier's catalogue.")
+    out_of_stock: int | None = Field(description="Those of them with no stock.")
 
 
 READ_SUMMARY: Final = ToolSpec(
     name="analytics.summary",
     toolset=TOOLSET,
     description=(
-        "Read the account's dashboard for a day, week, month, quarter or year: revenue or "
-        "purchases, the previous window and the change, orders, average order and what needs "
-        "attention. "
-        "Use it for questions about sales, spending, growth and the account's numbers."
+        "Read the account's headline numbers for a day, week, month, quarter or year, each "
+        "with the equal window before it and the change: revenue, margin, orders, the average "
+        "order, a store's purchases and sales, and the orders by status now. One call answers "
+        "how the business is doing; use analytics.query for anything by product, partner, "
+        "channel or day."
     ),
-    input=AccountSummary,
+    input=SummaryArgs,
     output=SummaryOutput,
     effect=ToolEffect.READ,
     result_budget=BUDGET,
@@ -124,9 +144,8 @@ DASHBOARD_TOOL: Final = ToolSpec(
     name=DASHBOARD,
     toolset=TOOLSET,
     description=(
-        "Show, hide, toggle, keep only or reset the widgets of the dashboard: supplier — kpis, "
-        "stores, categories, products; store — spend, stats, top_suppliers, store_categories, "
-        "attention, recent. The cabinet changes them at once."
+        "Show, hide, toggle, keep only or reset widgets of the person's dashboard; the cabinet "
+        "changes them at once."
     ),
     input=DashboardInput,
     output=DashboardOutput,
@@ -134,72 +153,36 @@ DASHBOARD_TOOL: Final = ToolSpec(
     result_budget=300,
     step_detail="action",
 )
-ANALYTICS_TOOLS: Final = (READ_SUMMARY, BREAKDOWN, GUIDE, QUERY, CHART, DASHBOARD_TOOL)
+ANALYTICS_TOOLS: Final = (READ_SUMMARY, GUIDE, QUERY, CHART, DASHBOARD_TOOL)
 
 
-async def _summary(  # noqa: PLR0913, PLR0917 — the tool's two sides
-    arguments: AccountSummary,
-    context: ToolContext,
-    transactions: Transactions,
-    ports: PortDirectory,
-    supplier: SupplierDashboardReads,
-    store: StoreDashboardReads,
-) -> ToolResult[SummaryOutput]:
-    org = context.scope.org_id
-    if org is None:
-        return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-    kind = await account_kind(transactions, ports, org)
-    if kind is AccountKind.SUPPLIER:
-        period = {
-            "day": SupplierPeriod.DAY,
-            "week": SupplierPeriod.WEEK,
-            "month": SupplierPeriod.MONTH,
-            "quarter": SupplierPeriod.MONTH,
-            "year": SupplierPeriod.YEAR,
-        }[arguments.period]
-        own = await supplier.read(org, period)
-        return ToolResult(
-            SummaryOutput(
-                period=arguments.period,
-                revenue=own.total,
-                previous=own.previous,
-                delta_percent=own.delta,
-                orders=own.orders,
-                active_orders=None,
-                shipped_orders=None,
-                average_order=own.average_order,
-                margin=own.margin,
-                products=own.catalogue.products,
-                out_of_stock=own.catalogue.out_of_stock,
-                suppliers=None,
-            )
-        )
-    if kind is AccountKind.STORE:
-        window = {
-            "day": StorePeriod.DAY,
-            "week": StorePeriod.WEEK,
-            "month": StorePeriod.MONTH,
-            "quarter": StorePeriod.QUARTER,
-            "year": StorePeriod.YEAR,
-        }[arguments.period]
-        shop = await store.read(org, window)
-        return ToolResult(
-            SummaryOutput(
-                period=arguments.period,
-                revenue=shop.total,
-                previous=shop.previous,
-                delta_percent=shop.delta,
-                orders=None,
-                active_orders=shop.active_orders,
-                shipped_orders=shop.shipped_orders,
-                average_order=shop.average_order,
-                margin=None,
-                products=None,
-                out_of_stock=shop.out_of_stock,
-                suppliers=shop.suppliers,
-            )
-        )
-    return ToolResult.failed(ToolErrorCode.NOT_FOUND)
+def _figure(compared: Compared) -> Figure:
+    return Figure(
+        value=compared.value, previous=compared.previous, delta_percent=compared.delta_percent
+    )
+
+
+def _summary(found: AccountSummary, kind: AccountKind) -> SummaryOutput:
+    """The figures in the words of the account's side of the market."""
+    store, figures = kind is AccountKind.STORE, found.figures
+    ordered = figures["purchases"] if store else figures["revenue"]
+    return SummaryOutput(
+        start=found.window.start,
+        end=found.window.end,
+        previous_start=found.window.previous_start,
+        previous_end=found.window.previous_end,
+        revenue=_figure(figures["revenue"]),
+        margin=_figure(figures["margin"]),
+        purchases=_figure(figures["purchases"]) if store else None,
+        sales=_figure(figures["sales"]) if store else None,
+        average_sale=_figure(figures["revenue"].over(figures["sales"])) if store else None,
+        orders=_figure(figures["orders"]),
+        average_order=_figure(ordered.over(figures["orders"])),
+        orders_by_status=dict(found.statuses),
+        open_drafts=found.open_drafts if store else None,
+        products=None if store else found.products,
+        out_of_stock=None if store else found.out_of_stock,
+    )
 
 
 def analytics_tools(
@@ -207,12 +190,17 @@ def analytics_tools(
     ports: PortDirectory,
     business: BusinessCalendar,
 ) -> tuple[AgentTool, ...]:
-    """The bound dashboard read of Leo's `analytics` toolset."""
-    supplier = SupplierDashboardReads(transactions, business)
-    store = StoreDashboardReads(transactions, business)
+    """The bound reads of Leo's `analytics` toolset."""
 
-    async def summary(arguments: AccountSummary, context: ToolContext) -> ToolResult[SummaryOutput]:
-        return await _summary(arguments, context, transactions, ports, supplier, store)
+    async def summary(arguments: SummaryArgs, context: ToolContext) -> ToolResult[SummaryOutput]:
+        org = context.scope.org_id
+        if org is None:
+            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+        kind = await account_kind(transactions, ports, org)
+        if kind not in (AccountKind.STORE, AccountKind.SUPPLIER):
+            return ToolResult.failed(ToolErrorCode.NOT_FOUND)
+        found = await account_summary(transactions, business, (org, kind), arguments.period)
+        return ToolResult(_summary(found, kind))
 
     async def dashboard(
         arguments: DashboardInput, context: ToolContext
@@ -224,7 +212,6 @@ def analytics_tools(
 
     return (
         ReadTool(READ_SUMMARY, summary),
-        breakdown_tool(transactions, ports, business),
         guide_tool(transactions, ports),
         query_tool(transactions, ports),
         chart_tool(),

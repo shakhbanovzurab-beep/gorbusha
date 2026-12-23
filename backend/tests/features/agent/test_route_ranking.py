@@ -43,9 +43,9 @@ from tests.harness.connections import fetch_rows
 
 ARCHIVE = "archive__search"
 TTFT = "SELECT ttft_ms FROM agent_runs WHERE id = %s"
-# 28 полей: ≈ 3 200 токенов — после остальных наборов не помещается, первым помещается.
+# 30 полей: ≈ 3 200 токенов — после остальных наборов не помещается, первым помещается.
 MEDIUM: Final = create_model(
-    "MediumArchiveQuery", __base__=Strict, **dict(list(WIDE_FIELDS.items())[:28])
+    "MediumArchiveQuery", __base__=Strict, **dict(list(WIDE_FIELDS.items())[:30])
 )
 MEDIUM_ARCHIVE: Final = read("archive.search", Gates(input=MEDIUM, step_detail=None))
 

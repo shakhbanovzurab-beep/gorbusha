@@ -6,7 +6,6 @@ ACCOUNT_TOOLS = {
     "catalog.search_products",
     "orders.list",
     "analytics.summary",
-    "analytics.breakdown",
     "catalog.product",
     "catalog.match",
     "orders.detail",

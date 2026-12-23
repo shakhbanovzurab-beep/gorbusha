@@ -7,6 +7,7 @@ the same schema, metric rules and verified examples a human analyst would.
 """
 
 import hashlib
+import math
 from collections.abc import Sequence
 from datetime import timedelta
 from typing import Final, cast
@@ -23,6 +24,7 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.channels.agent_account import account_kind
 from gorbusha.features.analytics.channels.agent_charts import ChartArgs, chart, chart_problem
+from gorbusha.features.analytics.channels.agent_query_card import CARD
 from gorbusha.features.analytics.channels.agent_query_tables import (
     ANALYTICS_TABLES,
     TABLES,
@@ -49,24 +51,17 @@ class QueryArgs(Strict):
     sql: str = Field(
         min_length=1,
         max_length=4_000,
-        description=(
-            "One read-only SELECT or WITH over the analytics schema of this account's side. "
-            "No comments, no semicolons, no writes. Aggregate and limit the result."
-        ),
+        description=CARD,
     )
     chart: ChartArgs | None = Field(
         default=None,
-        description=(
-            "Optional chart of the query's rows. Use a line for a time series, a bar for a "
-            "comparison or a stacked bar for a composition. The x and series keys must be "
-            "columns of the result."
-        ),
+        description="A chart of these rows, when it makes the answer clearer.",
     )
 
 
 class GuideArgs(Strict):
     topic: GuideTopic = Field(
-        description="The handbook part: schema tables and keys, metric rules, or SQL examples."
+        description="Every table and column, metric and anomaly rules, or sample SQL."
     )
 
 
@@ -79,12 +74,19 @@ class QueryOut(BaseModel):
     columns: list[str] = Field(description="Result column names, in order.")
     rows: list[dict[str, JsonValue]] = Field(description="Result rows as objects.")
     row_count: int = Field(description="How many rows are in this answer.")
+    column_totals: dict[str, float] = Field(
+        default_factory=dict,
+        description=(
+            "The sum of each numeric column over these rows, to state as the total; it means "
+            "nothing for unit prices, percentages and averages."
+        ),
+    )
     truncated: bool = Field(description="Whether more rows exist behind the limit.")
     duration_ms: int = Field(description="How long the database took.")
     error: str | None = Field(description="A refusal or query error code, or null on success.")
     error_detail: str | None = Field(
         default=None,
-        description="For a query error, the missing column, table or function name, or null.",
+        description="The missing or refused column, table, function or word, or null.",
     )
     chart_drawn: bool = Field(
         default=False, description="Whether a chart artifact was drawn for this result."
@@ -98,12 +100,8 @@ GUIDE: Final = ToolSpec(
     name="analytics.guide",
     toolset=TOOLSET,
     description=(
-        "Read the analytics handbook before writing SQL. topic=schema gives the exact tables, "
-        "columns, keys and join relationships of this account's side of the market; "
-        "topic=metrics gives revenue, orders, cancellations, refunds, margin, price and "
-        "anomaly rules; topic=examples gives verified SQL. The examples are separate blocks: "
-        "send one block per query. Call it for every analytics question you have not answered "
-        "in this conversation."
+        "The long handbook behind analytics.query. The query's own description is enough for "
+        "almost every question: read a topic here only when it lacks a column or a rule."
     ),
     input=GuideArgs,
     output=GuideOut,
@@ -115,16 +113,11 @@ QUERY: Final = ToolSpec(
     name="analytics.query",
     toolset=TOOLSET,
     description=(
-        "Answer a product-analytics question with one read-only SQL query over the account's "
-        "orders, sales, its own-side catalogue or market views and daily projection. Read "
-        "analytics.guide first; use the exact table and column names it gives. Aggregate in "
-        "SQL, return at most 200 rows, and add a chart when it makes the answer clearer: "
-        "line for time, bar for comparison, stacked_bar for composition, scatter/bubble for "
-        "relationships, pie or treemap for parts of a whole, heatmap/correlation for matrices, "
-        "box/violin for distributions, histogram for frequency, waterfall for changes, funnel "
-        "for stages, sankey for flows, radar for profiles, candlestick for prices, gantt for "
-        "schedules and contour for a surface. Never guess a number: if the query returns no "
-        "rows, say so."
+        "Answer a question about the account's numbers with one read-only SQL query over its "
+        "orders, sales, goods, the market's offers and the daily totals. The sql argument "
+        "describes the tables and the rules: write the query from it at once, and make it "
+        "return everything the answer needs. The result also gives column_totals, the sums of "
+        "its numeric columns. When it returns no rows, say so."
     ),
     input=QueryArgs,
     output=QueryOut,
@@ -140,6 +133,17 @@ def _rows(columns: Sequence[str], values: Sequence[Sequence[object]]) -> list[di
         {column: cast(JsonValue, value) for column, value in zip(columns, row, strict=True)}
         for row in values
     ]
+
+
+def _totals(columns: Sequence[str], rows: Sequence[dict[str, JsonValue]]) -> dict[str, float]:
+    """The sums of the numeric columns of several rows: a total the model does not add up."""
+    totals: dict[str, float] = {}
+    for column in columns if len(rows) > 1 else ():
+        values = [row[column] for row in rows if row[column] is not None]
+        numbers = [v for v in values if isinstance(v, (int, float)) and not isinstance(v, bool)]
+        if numbers and len(numbers) == len(values):
+            totals[column] = round(math.fsum(numbers), 2)
+    return totals
 
 
 def _query_chart(
@@ -240,6 +244,7 @@ def query_tool(transactions: Transactions, ports: PortDirectory) -> ReadTool[Que
                 columns=answer.columns,
                 rows=rows,
                 row_count=len(rows),
+                column_totals=_totals(answer.columns, rows),
                 truncated=answer.truncated,
                 duration_ms=answer.duration_ms,
                 error=None,

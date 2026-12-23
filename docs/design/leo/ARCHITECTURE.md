@@ -448,7 +448,7 @@ Recall does **not** refresh decay. The person's confirmation — accepting, edit
 | # | Segment | Changes | Cap (default tier) | Notes |
 |---|---|---|---|---|
 | 1 | Platform system policy (versioned, English) | per release | 2 500 | role, rules, confirmation protocol, language directive; then studio's platform layer, the operator's published English text (≤ 1 000, [ADR 0074](../../adr/0074-studio-slice.md)) |
-| 2 | Tool schemas of the selected toolsets, canonical order | per thread, rarely | 4 500 | core toolset ≈ 900 including clarification; draft: 20–25 K |
+| 2 | Tool schemas of the selected toolsets, canonical order | per thread, rarely | 4 500 + the reads of the account's trade ([ADR 0118](../../adr/0118-leo-answers-trade-questions-in-one-query.md)) | core toolset ≈ 900 including clarification; draft: 20–25 K |
 | 3 | Active skill playbook | per skill | 1 500 | |
 | 4 | Profile core and system map | per user, rarely | 3 200 | pinned memory and preferences (≤ 400), Studio's personal context (≤ 4 000 characters, ≤ 2 700, ADR 0074), timezone, answer language, and the compact Gorbusha system map of sections, entities and owning toolsets (ADR 0102); memory's facts wrapped with a boundary keyed by a server secret, stable while they are (§7.4) |
 | ↑ | **cache breakpoint** | | | explicit where the provider supports it |
@@ -548,7 +548,7 @@ Each arrives with its first consumer ([ADR 0068](../../adr/0068-leo-agent-slice.
 - toolsets used in the thread's last 3 turns (sticky);
 - skill-required toolsets.
 
-If the model needs more, `load_toolset(name)` adds the schemas for the next round. That costs one extra round, so its rate is a routing quality metric with an alert at > 5% of turns.
+The reads of a company's own trade — analytics, catalogue, orders, messages, and sales and goods for a store or stores for a supplier — come with every turn on top of the segment ([ADR 0118](../../adr/0118-leo-answers-trade-questions-in-one-query.md)). If the model needs more, `load_toolset(name)` adds the schemas for the next round. That costs one extra round, so its rate is a routing quality metric with an alert at > 5% of turns.
 
 ### 8.3 Execution
 

@@ -15,6 +15,7 @@ from gorbusha.core.ai.requests import ChatRequest, Role
 from gorbusha.core.ai.results import ChatDelta
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.application.run_progress_state import STALL_STOP, STALL_WARN
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
 from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.markup import StoreMarkups
@@ -186,9 +187,9 @@ async def test_a_noop_edit_does_not_reset_the_stall_counter(turn_bench: TurnBenc
 
     def stubborn(request: ChatRequest) -> list[ChatDelta]:
         state["calls"] += 1
-        if state["calls"] <= 6:
+        if state["calls"] <= STALL_WARN:
             return calling(("inventory__products", "{}"))
-        if state["calls"] == 7:
+        if state["calls"] == STALL_WARN + 1:
             goods = next(
                 value["goods"]
                 for value in tool_values(request)
@@ -214,7 +215,7 @@ async def test_a_noop_edit_does_not_reset_the_stall_counter(turn_bench: TurnBenc
 
     assert events[-1][0] == "run.completed"
     assert events[-1][2]["outcome"] == "answered"
-    assert len(turn_bench.model.calls) == 8
+    assert len(turn_bench.model.calls) == STALL_WARN + 2
     assert '"changed":false' in final
     assert '"done":0' in final
     assert "no new data or changes were made" in final
@@ -291,8 +292,8 @@ async def test_manual_edits_after_verified_are_not_progress_and_stop_the_loop(
 
     assert events[-1][0] == "run.completed"
     assert events[-1][2]["outcome"] == "answered"
-    assert len(turn_bench.model.calls) == 15
-    assert state["edits"] == 12
+    assert len(turn_bench.model.calls) == 2 + STALL_STOP + 1
+    assert state["edits"] == STALL_STOP
     assert all("Task complete (server state" in text for text in texts[2:])
     assert any("no new data or changes were made" in text for text in texts)
     assert "tools are withheld because the turn made no progress" in texts[-1]

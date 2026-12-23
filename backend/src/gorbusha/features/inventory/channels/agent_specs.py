@@ -82,6 +82,11 @@ class Goods(BaseModel):
         description="For view=compact: all matching goods as SKU<TAB>name lines; null otherwise.",
     )
     total: int = Field(description="How many goods match the filters.")
+    units: int = Field(description="Units on hand of every matching good, not of this page.")
+    purchase_value: Decimal = Field(
+        description="What the stock of every matching good cost: units × purchase price."
+    )
+    retail_value: Decimal = Field(description="What that stock sells for: units × retail price.")
     next_cursor: str | None = Field(
         description="Pass as cursor for the next page; null at the last page."
     )

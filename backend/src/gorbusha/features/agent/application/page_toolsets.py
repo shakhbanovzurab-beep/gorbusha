@@ -50,6 +50,20 @@ SURFACES: Final[Mapping[str, Mapping[str, tuple[str, ...]]]] = {
 CABINETS: Final = frozenset(SURFACES)
 
 
+# Торговля каждой стороны рынка: чтение этих наборов идёт с каждым ходом компании (ADR 0118).
+TRADE_TOOLSETS: Final[Mapping[str, frozenset[str]]] = {
+    "app": frozenset({"analytics", "catalog", "orders", "stores", "messages"}),
+    "store": frozenset({"analytics", "sales", "inventory", "catalog", "orders", "messages"}),
+}
+
+
+def trade_toolsets(payload: TurnPayload) -> frozenset[str]:
+    """The toolsets a company's questions about its trade need, whatever the page."""
+    if payload.org_id is None:
+        return frozenset()
+    return TRADE_TOOLSETS.get(_cabinet(payload), frozenset())
+
+
 def page_section(payload: TurnPayload) -> str:
     """The cabinet section the turn was asked on (`/app/<section>`, `/store/<section>`,
     `/admin/<section>`); empty for none."""

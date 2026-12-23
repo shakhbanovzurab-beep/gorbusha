@@ -94,7 +94,7 @@ async def test_leo_reads_with_a_tool_and_answers_from_what_it_returned(
     assert rows[2]["text"] == "Travel was cut."
     assert await run_row(turn_bench, run_id) == {
         "rounds": 2, "tool_calls": 1,
-        "routing": {"rule": "rules_v2",
+        "routing": {"rule": "rules_v3",
                     "selected": ["core", "tasks", "notes", "files", "coordination"],
                     "reading": [], "deferred": ["archive"], "loaded": [], "used": ["notes"],
                     "wrote": [], "routed": [], "asked": False},

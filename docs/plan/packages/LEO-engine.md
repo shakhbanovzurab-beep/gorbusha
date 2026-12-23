@@ -122,3 +122,54 @@ replays answer either way).
 Not a regression, but recorded: `test_one_agent_worker_answers_48_turns_at_once_within_the_budgets`
 fails now and then on this host with the old code too (2 of 8 runs alone; 2 of 10 with the new). Processor time
 a turn is the same, 196 and 195 ms.
+
+## Stage 2 — speed (2026-12-23)
+
+Decisions: [ADR 0118](../../adr/0118-leo-answers-trade-questions-in-one-query.md).
+
+The same 47 Russian scenarios, five at once, on the same model. The two runs of this stage are the
+new tools as first written and, after their texts were cut to fit the segment, as committed.
+
+| Figure | Stage 0 | Stage 1 | Stage 2, first | Stage 2, committed | Target |
+|---|---|---|---|---|---|
+| Rounds: median, p95 | 4, 27 | 3, 5 | 2, 4 | 2, 4 | ≤ 3, ≤ 6 |
+| First text, every turn: p50, p95 | 4.1 s, 39.2 s | 3.2 s, 6.4 s | 2.4 s, 4.8 s | 2.4 s, 5.6 s | — |
+| First text, one tool round (25 turns; 7 at stage 0): p50, p95 | 1.7 s, 2.0 s | 1.6 s, 1.9 s | 1.5 s, 3.2 s | 1.6 s, 2.7 s | ≤ 3.5 s, ≤ 6 s |
+| Turns that had to load a toolset | 27.7 % | 17.0 % | 0 | 0 | ≤ 5 % |
+| Right answers | 43 of 47 | 42 of 47 | 47 of 47 ¹ | 47 of 47 | ≥ 95 % |
+| Answers with a number no tool gave | 2 | 3 | 0 | 0 | 0 |
+| First event, p95 | 0.25 s | 0.20 s | 0.18 s | 0.26 s | ≤ 0.15 s |
+| Platform overhead without pickup: p50, p95 | 0.76 s, 2.84 s | 0.37 s, 0.85 s | 0.28 s, 0.58 s | 0.37 s, 0.85 s | p95 ≤ 0.5 s |
+| Input tokens a turn, mean | 115 168 | 40 316 | 31 514 | 29 399 | — |
+| Cost of the suite | 0.083 USD | 0.035 USD | 0.024 USD | 0.020 USD | ≤ +10 % |
+
+¹ 46 by the checker of that day, which refused an average with its kopecks; the question now expects
+the exact quotient.
+
+The first event and the overhead are measured beside production on a machine of two busy cores, five
+turns at once, so they move with the machine. The same turn on a warm process with the scripted model,
+one at a time, 30 turns: first event 0.043 s at p50 and 0.053 s at p95, overhead 0.157 s and 0.188 s.
+Stage 6 measures them under a load of its own.
+
+| Change | What it removed |
+|---|---|
+| The schema card in the query's own argument | the handbook round: 25 of 47 turns before, none now |
+| The trade reads with every turn of a company | the toolset round: 17 % of turns before, none now |
+| Totals from the tool: a query's columns, the stock's value, the period before | the model's own sums, the source of every invented number seen |
+| `analytics.summary` names purchases and sales apart, a supplier's quarter is 90 days | answers that could not be right |
+| `catalog.suppliers` gives the phone, the contact and the minimum order | a refusal to a question the page answers |
+| `comment` allowed in a query | every query that read an order's comment was refused as if it were SQL's `COMMENT` |
+| Schemas without the titles Pydantic makes of names | 8 % of the tokens of all 139 schemas |
+| `analytics.breakdown` removed | one call in 175; the query answers it exactly |
+
+Tried and not built: starting a tool while the round is still being written. A read takes 40–60 ms (24
+calls of two tools), so there is nothing to win.
+
+Not done: a faster model for simple turns beside a stronger one for hard ones. The targets are met with
+the model of today; the comparison needs money the key does not have, and the choice is the owner's.
+
+Repaired on the way: stage 1 lowered the stall stop from 12 rounds to 6 and left two inventory tests
+with the old numbers; they now read the thresholds themselves.
+
+Long tasks: 3 of 4 right. `file_goods` filed 20 phone cases under Smartphones and reported success: the
+tool calls a shelf "verified" when every good has *some* category. Stage 3 takes it up.

@@ -26,6 +26,8 @@ from enum import StrEnum
 from typing import Any, Final
 
 from pydantic import BaseModel, JsonValue
+from pydantic.json_schema import GenerateJsonSchema, JsonSchemaMode, JsonSchemaValue
+from pydantic_core import CoreSchema
 
 from gorbusha.core.agent_tools.previews import PreviewWording
 from gorbusha.core.agent_tools.provenance import Provenance
@@ -66,6 +68,23 @@ class CostClass(StrEnum):
 
     FREE = "free"
     METERED = "metered"
+
+
+class ArgumentSchema(GenerateJsonSchema):
+    """Schemas without the titles Pydantic makes of the fields' and classes' names: the model
+    reads a field's name itself, and every round pays for the schemas again."""
+
+    def field_title_should_be_set(self, schema: object) -> bool:
+        """No title that repeats a field's name; one an author wrote stays."""
+        del schema
+        return False
+
+    def generate(self, schema: CoreSchema, mode: JsonSchemaMode = "validation") -> JsonSchemaValue:
+        """The schema with its root and its definitions left without a class's name."""
+        made = super().generate(schema, mode)
+        for part in (made, *made.get("$defs", {}).values()):
+            part.pop("title", None)
+        return made
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,7 +131,7 @@ class ToolSpec[I: BaseModel, O: BaseModel]:
 
     def input_schema(self) -> dict[str, JsonValue]:
         """The JSON schema of the arguments, as the model receives it."""
-        return self.input.model_json_schema()
+        return self.input.model_json_schema(schema_generator=ArgumentSchema)
 
 
 def _problems(spec: ToolSpec[Any, Any]) -> list[str]:

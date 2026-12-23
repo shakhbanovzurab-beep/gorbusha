@@ -33,14 +33,11 @@ MAX_DATA_ROWS: Final = 200
 class DataChartArgs(Strict):
     """A chart specification and the rows it draws."""
 
-    chart: ChartArgs = Field(description="The chart type, columns, labels and options.")
+    chart: ChartArgs = Field(description="What to draw.")
     rows: list[dict[str, JsonValue]] = Field(
         min_length=2,
         max_length=MAX_DATA_ROWS,
-        description=(
-            "The rows to draw, as objects with the same keys as the chart's columns. "
-            "Numbers must be JSON numbers, not strings; at most 200 rows."
-        ),
+        description=("The rows as objects keyed by the chart's columns; numbers are JSON numbers."),
     )
 
 
@@ -56,16 +53,10 @@ CHART: Final = ToolSpec(
     name="analytics.chart",
     toolset=TOOLSET,
     description=(
-        "Draw one of twenty chart types from rows you already have: a table read from an "
-        "uploaded CSV or spreadsheet (files.read returns its table), or rows another tool "
-        "returned. Use "
-        "analytics.query instead when the numbers must come from the account's database. "
-        "Pick the shape from the data: line/area for time, bar/stacked_bar for comparison "
-        "and composition, scatter/bubble for relationships, pie/treemap for parts of a "
-        "whole, histogram/box/violin for distributions, heatmap/correlation for matrices, "
-        "waterfall for changes, funnel for stages, sankey for flows, radar for profiles, "
-        "candlestick for prices, gantt for schedules and contour for a surface. Set x to the "
-        "category or date column, series to numeric columns, and fields for special roles."
+        "Draw a chart from rows you already have: a table read from an uploaded CSV or "
+        "spreadsheet (files.read returns its table), or rows another tool returned. When the "
+        "numbers come from the account's database, use analytics.query and its chart instead. "
+        "Set x to the category or date column and series to the numeric columns."
     ),
     input=DataChartArgs,
     output=DataChartOut,

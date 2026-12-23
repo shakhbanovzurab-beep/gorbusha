@@ -17,9 +17,10 @@ from sqlalchemy import TextClause, text
 from gorbusha.core.db.sql_functions import NAME, unlisted_call
 
 ALLOWED_SCHEMAS: Final = frozenset({"public"})
+# `comment` здесь нет: это столбец заказа, а команда COMMENT не может стоять внутри запроса.
 FORBIDDEN_WORDS: Final = frozenset(
     {
-        "drop", "alter", "create", "rename", "comment", "grant",
+        "drop", "alter", "create", "rename", "grant",
         "revoke", "copy", "call", "do", "reset", "vacuum", "analyze", "explain",
         "lock", "listen", "notify", "load", "refresh", "reindex", "cluster", "discard",
         "prepare", "execute", "deallocate", "begin", "commit", "rollback", "savepoint",
@@ -129,10 +130,11 @@ def _modifies(plan: Any) -> bool:  # noqa: ANN401 — EXPLAIN JSON
 
 
 def _check_words(lowered: str) -> None:
-    if any(re.search(rf"\b{word}\b", lowered) for word in FORBIDDEN_WORDS):
-        raise SqlRefusalError("keyword_not_allowed")
+    for word in sorted(FORBIDDEN_WORDS):
+        if re.search(rf"\b{word}\b", lowered):
+            raise SqlRefusalError("keyword_not_allowed", word)
     if FOR_UPDATE.search(lowered):
-        raise SqlRefusalError("keyword_not_allowed")
+        raise SqlRefusalError("keyword_not_allowed", "for update")
 
 
 def _check_functions(masked: str) -> None:

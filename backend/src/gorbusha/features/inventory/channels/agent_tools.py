@@ -28,9 +28,14 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.inventory.application.assortment import AssortmentFilters, filter_items
+from gorbusha.features.inventory.application.assortment import (
+    AssortmentFilters,
+    AssortmentTotals,
+    filter_items,
+    totals_of,
+)
 from gorbusha.features.inventory.application.categories import StoreCategories
-from gorbusha.features.inventory.application.markup import StoreMarkups
+from gorbusha.features.inventory.application.markup import MarkupFacts, StoreMarkups
 from gorbusha.features.inventory.application.products import PurchaseSettings, StoreProducts
 from gorbusha.features.inventory.channels.agent_category_tools import category_tools
 from gorbusha.features.inventory.channels.agent_changes import (
@@ -52,6 +57,7 @@ from gorbusha.features.inventory.channels.agent_specs import (
     AddGoods,
     Changed,
     EditGoods,
+    Good,
     Goods,
     ListGoods,
     RemoveGoods,
@@ -67,6 +73,21 @@ log = structlog.stdlib.get_logger(__name__)
 def _entries(planned: PlannedEffect) -> list[dict[str, JsonValue]]:
     raw = planned.data.get("entries")
     return [dict(item) for item in raw if isinstance(item, dict)] if isinstance(raw, list) else []
+
+
+def _goods(
+    totals: AssortmentTotals,
+    markup: MarkupFacts,
+    goods: list[Good],
+    next_cursor: str | None,
+    compact: str | None = None,
+) -> Goods:
+    """The list as the model reads it, with the size and value of everything that matched."""
+    return Goods(
+        goods=goods, compact=compact, total=totals.count, units=totals.units,
+        purchase_value=totals.purchase_value, retail_value=totals.retail_value,
+        next_cursor=next_cursor, markup_kind=markup.kind, markup_value=markup.value,
+    )  # fmt: skip
 
 
 class _Inventory:
@@ -100,16 +121,7 @@ class _Inventory:
                 ),
             )
             text = "\n".join(f"{item.sku}\t{item.name}" for item in items)
-            return ToolResult(
-                Goods(
-                    goods=[],
-                    compact=text,
-                    total=len(items),
-                    next_cursor=None,
-                    markup_kind=markup.kind,
-                    markup_value=markup.value,
-                )
-            )
+            return ToolResult(_goods(totals_of(items), markup, [], None, compact=text))
         filters = AssortmentFilters(
             query=arguments.query,
             stock=arguments.stock,
@@ -124,15 +136,8 @@ class _Inventory:
             if error.code == "store_product_cursor_invalid":
                 return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="cursor")
             raise
-        return ToolResult(
-            Goods(
-                goods=[good_model(item) for item in page.items],
-                total=page.totals.count,
-                next_cursor=page.next_cursor,
-                markup_kind=markup.kind,
-                markup_value=markup.value,
-            )
-        )  # fmt: skip
+        listed = [good_model(item) for item in page.items]
+        return ToolResult(_goods(page.totals, markup, listed, page.next_cursor))
 
     async def plan(self, arguments: object, context: ToolContext) -> PlannedEffect | ToolError:
         """Any of the four changes frozen with each good before and after."""

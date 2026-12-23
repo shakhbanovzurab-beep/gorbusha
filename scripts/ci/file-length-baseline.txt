@@ -13,7 +13,7 @@ backend/src/gorbusha/features/catalog/application/market_reads.py:351
 backend/src/gorbusha/features/catalog/application/open_catalog.py:639
 backend/src/gorbusha/features/catalog/application/price_lists.py:364
 backend/src/gorbusha/features/catalog/application/product_edits.py:319
-backend/src/gorbusha/features/catalog/channels/agent_tools.py:527
+backend/src/gorbusha/features/catalog/channels/agent_tools.py:402
 backend/src/gorbusha/features/catalog/channels/http/catalog.py:759
 backend/src/gorbusha/features/catalog/domain/imports.py:571
 backend/src/gorbusha/features/catalog/infrastructure/records.py:437

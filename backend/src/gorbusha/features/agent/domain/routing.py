@@ -1,25 +1,27 @@
 """Which toolsets a turn offers the model, until `decisions` judges it (ADR 0068 AG-D7).
 
-The schemas of the selected toolsets fill segment 2 of the context (4 000 tokens). A turn
+The schemas of the selected toolsets fill segment 2 of the context (4 500 tokens). A turn
 always gets the core toolset, the toolsets of the page it was asked on, and those the thread
-proposed writes to in its last three turns, whole, and the reads of those it read from; then,
-while they fit, the reads of every other toolset the person's switches and plan allow, in a
-fixed order, and after them the writes of the toolsets offered for reading. A thread that only read
-keeps the same tools from turn to turn, so the provider's prefix cache holds. Reads come
-first because most turns read and few write: a toolset offered for reading only, or not at
-all, is named in `load_toolset`'s description, and loading it brings all its tools — at the
-cost of a round, which is why that rate is watched. A toolset the person may not use is
-never offered, whatever asks for it.
+proposed writes to in its last three turns, whole, and the reads of those it read from. On top
+of the segment come the reads of the account's own trade (ADR 0118): questions about goods,
+orders and money are asked on every page, and a round to load the tool that answers them costs
+the person seconds. Then, while they fit, the reads of every other toolset the person's switches
+and plan allow, in a fixed order, and after them the writes of the toolsets offered for reading.
+A thread that only read keeps the same tools from turn to turn, so the provider's prefix cache
+holds. Reads come first because most turns read and few write: a toolset offered for reading
+only, or not at all, is named in `load_toolset`'s description, and loading it brings all its
+tools — at the cost of a round, which is why that rate is watched. A toolset the person may not
+use is never offered, whatever asks for it.
 """
 
-from collections.abc import Sequence
+from collections.abc import Sequence, Set
 from dataclasses import dataclass, field
 from typing import Final
 
 from gorbusha.features.agent.domain.budgets import SEGMENT_CAPS, Segment
 
 CORE: Final = "core"
-RULE: Final = "rules_v2"
+RULE: Final = "rules_v3"
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,6 +53,8 @@ class RouteFacts:
     sticky: frozenset[str] = field(default_factory=frozenset)
     # Наборы, из которых прошлые ходы читали: их чтение приходит всегда.
     recent: frozenset[str] = field(default_factory=frozenset)
+    # Торговля стороны аккаунта: чтение приходит всегда, сверх места остальных наборов.
+    standing: frozenset[str] = field(default_factory=frozenset)
     cap: int = SEGMENT_CAPS[Segment.TOOLS]
 
 
@@ -71,20 +75,25 @@ def route(facts: RouteFacts, ranked: Sequence[str] = ()) -> Route:
     the turn needs, likeliest first) before the rest, which keep the fixed order. The route
     names them in the fixed order whatever filled the room, so the tools' order stays put."""
     allowed = [toolset for toolset in facts.toolsets if toolset.allowed]
-    whole = {toolset.name for toolset in allowed if toolset.name in wanted(facts)}
-    reading = [toolset.name for toolset in allowed if toolset.name in facts.recent - whole]
+    whole = set(named(allowed, wanted(facts)))
+    reading = named(allowed, facts.recent - whole)
     room = facts.cap - used_room(allowed, whole, reading)
+    reading += named(allowed, facts.standing - whole - facts.recent)
     # На странице раздела открываются его наборы, core и наборы этого треда: остальные
     # модель загружает сама, если задача выходит за раздел, вместо сканирования всего.
     filling = [] if facts.surface else by_rank(allowed, ranked)
     room = fill_reads(filling, (whole, reading), room)
     add_writes(filling, (whole, reading), room)
-    order = [toolset.name for toolset in allowed]
     return Route(
-        selected=tuple(name for name in order if name in whole),
-        deferred=tuple(name for name in order if name not in whole),
-        reading=tuple(name for name in order if name in reading),
+        selected=tuple(named(allowed, whole)),
+        deferred=tuple(toolset.name for toolset in allowed if toolset.name not in whole),
+        reading=tuple(named(allowed, set(reading))),
     )
+
+
+def named(allowed: Sequence[ToolsetFacts], names: Set[str]) -> list[str]:
+    """The allowed toolsets among the names, in the fixed order."""
+    return [toolset.name for toolset in allowed if toolset.name in names]
 
 
 def wanted(facts: RouteFacts) -> frozenset[str]:
@@ -94,7 +103,7 @@ def wanted(facts: RouteFacts) -> frozenset[str]:
 
 def candidates(facts: RouteFacts) -> tuple[str, ...]:
     """The allowed toolsets beyond the forced part — those that fill the room — in order."""
-    forced = wanted(facts) | facts.recent
+    forced = wanted(facts) | facts.recent | facts.standing
     return tuple(t.name for t in facts.toolsets if t.allowed and t.name not in forced)
 
 

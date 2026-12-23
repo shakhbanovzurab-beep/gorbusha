@@ -11,7 +11,7 @@ from pydantic import JsonValue
 
 from gorbusha.composition.features import FEATURES
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.agent.application.page_toolsets import surface_toolsets
+from gorbusha.features.agent.application.page_toolsets import surface_toolsets, trade_toolsets
 from gorbusha.features.agent.application.surface_digest import SubjectKind
 from gorbusha.features.agent.application.tool_registry import (
     OFFERED_EFFECTS,
@@ -112,6 +112,38 @@ def test_reads_of_every_toolset_come_before_the_writes_of_any() -> None:
     assert plain.deferred == ("notes", "tasks")
     assert (on_board.selected, on_board.reading) == (("core", "tasks"), ())
     assert on_board.deferred == ("notes", "files", "account")
+
+
+def test_the_account_s_trade_is_read_on_every_page_beside_the_others() -> None:
+    toolsets = (
+        ToolsetFacts(CORE, 500),
+        ToolsetFacts("orders", 2_600, read_tokens=1_400),
+        ToolsetFacts("analytics", 3_600),
+        ToolsetFacts("notes", 2_200, read_tokens=1_000),
+    )
+    trade = frozenset({"orders", "analytics"})
+
+    on_notes = route(RouteFacts(toolsets, surface=frozenset({"notes"}), standing=trade))
+    on_orders = route(RouteFacts(toolsets, surface=frozenset({"orders"}), standing=trade))
+    nowhere = route(RouteFacts(toolsets, standing=trade))
+
+    assert (on_notes.selected, on_notes.reading) == (("core", "notes"), ("orders", "analytics"))
+    assert "orders" in on_notes.deferred
+    assert (on_orders.selected, on_orders.reading) == (("core", "orders"), ("analytics",))
+    # Торговля не занимает места остальных наборов: заметки приходят, как приходили.
+    assert "notes" in nowhere.selected
+
+
+def test_a_company_s_trade_follows_its_cabinet() -> None:
+
+    def at(path: str) -> TurnPayload:
+        return payload(path).model_copy(update={"org_id": uuid.uuid4()})
+
+    assert "inventory" in trade_toolsets(at("/store/calendar"))
+    supplier = trade_toolsets(at("/app/kanban"))
+    assert ("stores" in supplier, "inventory" in supplier) == (True, False)
+    assert trade_toolsets(payload("/app/kanban")) == frozenset()
+    assert trade_toolsets(at("/admin/users")) == frozenset()
 
 
 def test_a_page_brings_the_toolsets_of_its_section_and_its_subject() -> None:

@@ -49,9 +49,9 @@ class Strict(BaseModel):
 
 
 class ChartSeriesArgs(Strict):
-    key: str = Field(min_length=1, max_length=40, description="A numeric result column.")
+    key: str = Field(min_length=1, max_length=40, description="The column.")
     label: str | None = Field(
-        default=None, max_length=60, description="The series label in the answer's language."
+        default=None, max_length=60, description="Its label in the answer's language."
     )
 
 
@@ -59,35 +59,31 @@ class ChartArgs(Strict):
     shape: ChartType = Field(
         default="bar",
         description=(
-            "The chart type: line, bar, scatter, area, stacked_bar, histogram, box, heatmap, "
-            "correlation, bubble, pie, treemap, waterfall, funnel, sankey, radar, candlestick, "
-            "gantt, violin or contour. Pick it from the question and the result's shape."
+            "By the question: line for time, bar for a comparison, stacked_bar for a "
+            "composition, pie for shares, scatter for a relationship, histogram for a "
+            "distribution, heatmap for a matrix, waterfall for a change in steps, funnel for "
+            "stages, sankey for flows."
         ),
     )
-    x: str | None = Field(
-        default=None, max_length=40, description="The x/category/date result column."
-    )
+    x: str | None = Field(default=None, max_length=40, description="The category or date column.")
     series: list[ChartSeriesArgs] = Field(
         default_factory=list,
         max_length=5,
-        description=(
-            "One to five numeric result columns; the first is the value for pie, funnel, "
-            "treemap and waterfall."
-        ),
+        description=("The numeric columns; pie, funnel, treemap and waterfall draw the first."),
     )
     title: str = Field(min_length=1, max_length=120, description="The chart title.")
     stacked: bool = Field(default=False, description="Stack the series instead of grouping.")
     donut: bool = Field(default=False, description="Make a pie chart a donut.")
     orientation: Literal["vertical", "horizontal"] = Field(
-        default="vertical", description="Bars: vertical or horizontal."
+        default="vertical", description="How bars go."
     )
     bins: int = Field(default=12, ge=2, le=100, description="Histogram bins.")
-    size: str | None = Field(default=None, max_length=40, description="Bubble size result column.")
+    size: str | None = Field(default=None, max_length=40, description="The bubble's size column.")
     fields: dict[str, str] | None = Field(
         default=None,
         description=(
-            "Special columns by role: open/high/low/close (candlestick), source/target/value "
-            "(sankey), label/start/end (gantt), x/y/value (contour or heatmap long form)."
+            "Columns by role: open, high, low, close (candlestick); source, target, value "
+            "(sankey); label, start, end (gantt); x, y, value (contour, long heatmap)."
         ),
     )
 

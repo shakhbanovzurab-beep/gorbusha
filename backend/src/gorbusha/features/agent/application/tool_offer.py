@@ -1,13 +1,12 @@
 """A turn's tools: the toolsets routing chose and those it only names (ADR 0068 AG-D7; step 6).
 
 Routing reads in the run's own transaction: the toolsets the page brings — its path and the
-subject it shows — and those the thread's last three runs called; then, while segment 2's
-4 000 tokens hold, everything else the person may use, in the fixed order — or, when that
-order leaves one out and a router is bound, those it found the turn needs first
-(`route_ranking.py`). What is left is named in `core.load_toolset`'s description, which is
-not offered when nothing is left; a call of it adds that toolset from the next round. The
-run's row keeps the choice, the toolsets loaded, routed and called, so the next turns stick
-to what this one used.
+subject it shows — those the thread's last three runs called and the reads of the account's
+trade; then, while segment 2 holds, everything else the person may use, in the fixed order —
+or, when that leaves one out and a router is bound, those it found the turn needs first
+(`route_ranking.py`). What is left is named in `core.load_toolset`'s description, which is not
+offered when nothing is left; a call of it adds that toolset from the next round. The run's row
+keeps the choice and the toolsets loaded, routed and called: the next turns stick to them.
 """
 
 from collections.abc import Mapping, Sequence
@@ -20,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ai.requests import ToolSchema
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.agent.application.page_toolsets import page_section, surface_toolsets
+from gorbusha.features.agent.application import page_toolsets
 from gorbusha.features.agent.application.route_ranking import Asked, RouteRanking
 from gorbusha.features.agent.application.tool_registry import (
     Gates,
@@ -141,7 +140,7 @@ class TurnOffer:
         """How many toolsets the rule keeps whole, and the tokens of segment 2 left."""
         if self._facts is None:
             return 0, 0
-        forced = wanted(self._facts) | self._facts.recent
+        forced = wanted(self._facts) | self._facts.recent | self._facts.standing
         return len(forced & set(self.selected)), max(self._facts.cap - self.tokens(), 0)
 
     def rank(self, ranked: Sequence[str]) -> None:
@@ -210,8 +209,9 @@ class TurnRouting:
         limit = cap if cap is not None else sum(fact.schema_tokens for fact in facts) + 1
         # Голосовая сессия не может догрузить набор позже, поэтому страница её не сужает:
         # без поверхности правило набирает все доступные наборы целиком.
-        surface = surface_toolsets(payload) if cap is not None else frozenset()
-        kept = RouteFacts(tuple(facts), surface=surface, sticky=sticky, recent=recent, cap=limit)
+        surface = page_toolsets.surface_toolsets(payload) if cap is not None else frozenset()
+        trade = page_toolsets.trade_toolsets(payload)
+        kept = RouteFacts(tuple(facts), surface, sticky, recent, standing=trade, cap=limit)
         return TurnOffer(toolsets, gates, route(kept), kept)
 
     async def ask(
@@ -222,7 +222,7 @@ class TurnRouting:
             # Controlled Determinism keeps the rule's fixed order; the model still chooses
             # among the tools it receives.
             return None
-        return await self._ranking.ask(session, payload, offer, page_section(payload))
+        return await self._ranking.ask(session, payload, offer, page_toolsets.page_section(payload))
 
     async def settle(self, offer: TurnOffer, asked: Asked | None) -> None:
         """The router's ranking applied to the offer, within the turn's wait."""

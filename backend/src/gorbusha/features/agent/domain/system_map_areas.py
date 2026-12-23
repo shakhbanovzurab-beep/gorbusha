@@ -48,7 +48,7 @@ SYSTEM_AREAS: Final[tuple[SystemArea, ...]] = (
     ),
     SystemArea(
         "Analytics",
-        "dashboards, summaries, breakdowns, SQL",
+        "the account's numbers: a summary of any period, SQL for the rest, charts",
         ("/app/dashboard", "/store/dashboard"),
         ("analytics",),
         ("analytics__summary", "analytics__query"),

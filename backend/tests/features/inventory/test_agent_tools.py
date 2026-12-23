@@ -124,6 +124,31 @@ async def test_leo_prices_counts_adds_marks_up_and_removes_the_store_s_goods(
     assert [item.sku for item in after.items] == ["A-1"]
 
 
+async def test_the_list_says_what_the_whole_stock_is_worth(db: DatabaseAccess) -> None:
+    store, user, _product = await seed(db)
+    tools, call = Tools(db), context(user, store)
+    items = [
+        NewItem(sku=sku, name=sku, stock=stock, purchase_price=Decimal(cost), retail_price=price)
+        for sku, stock, cost, price in (
+            ("M-1", 4, 100, Decimal(150)),
+            ("M-2", 3, 1000, Decimal(1100)),
+        )
+    ]
+    await tools.apply("inventory.add", AddGoods(items=items), call, "worth:0")
+    goods = tools.read("inventory.products")
+
+    page = await goods.run(ListGoods(query="M-", limit=1), call)
+    compact = await goods.run(ListGoods(query="M-", view="compact"), call)
+
+    assert page.output is not None
+    assert compact.output is not None
+    assert len(page.output.goods) == 1
+    # Итог — по всему, что подошло, а не по странице: модель не складывает его сама.
+    for output in (page.output, compact.output):
+        assert (output.total, output.units) == (2, 7)
+        assert (output.purchase_value, output.retail_value) == (Decimal(3400), Decimal(3900))
+
+
 async def test_repeating_current_values_and_unknown_targets_change_nothing(
     db: DatabaseAccess,
 ) -> None:
