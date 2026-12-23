@@ -1,3 +1,4 @@
+import { escapeHtml } from "./escape-html";
 import { textDocumentHtml } from "./html-frame";
 import type { MailDetail, MailDraftBody } from "./types";
 
@@ -15,8 +16,7 @@ export type QuoteHeader = (message: MailDetail) => string;
 
 function quoted(message: MailDetail, header: QuoteHeader): string {
   const body = message.html ?? textDocumentHtml(message.body_text);
-  const line = header(message).replaceAll("&", "&amp;").replaceAll("<", "&lt;");
-  return `${QUOTE_OPEN}<p>${line}</p><blockquote type="cite">${body}</blockquote></div>`;
+  return `${QUOTE_OPEN}<p>${escapeHtml(header(message))}</p><blockquote type="cite">${body}</blockquote></div>`;
 }
 
 /** Цитата исходного письма хранится после редактируемой части и не проходит через редактор. */
@@ -67,7 +67,7 @@ export function draftFor(mode: ComposeMode, message: MailDetail, self: string, h
 export function paragraphs(text: string): string {
   return text
     .split(/\n{2,}/)
-    .map((block) => block.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll("\n", "<br>"))
+    .map((block) => escapeHtml(block).replaceAll("\n", "<br>"))
     .map((block) => `<p>${block}</p>`)
     .join("");
 }

@@ -34,6 +34,7 @@ class RequestOrigin:
             .where(ShopOrder.account_id == org_id, ShopOrder.id.in_(ids))
             .returning(ShopOrder.id)
         )
+        # nosemgrep: len-all-count — строки вернул RETURNING самого удаления
         log.info("Заявки удалённых продаж удалены", requests=len(found.all()))
 
     async def sales_repriced(

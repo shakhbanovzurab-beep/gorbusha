@@ -85,6 +85,7 @@ END"""
 def upgrade(scope: MigrationScope) -> None:
     """Recompute derived offer and listing sale prices with the new rounding."""
     del scope
+    # nosemgrep: avoid-sqlalchemy-text — текст собран из констант этой ревизии
     op.execute(sa.text(CHOSEN % UPGRADE_FORMULA))
     op.execute(sa.text(LISTINGS))
 
@@ -92,5 +93,6 @@ def upgrade(scope: MigrationScope) -> None:
 def downgrade(scope: MigrationScope) -> None:
     """Restore derived offer and listing sale prices rounded half up to whole roubles."""
     del scope
+    # nosemgrep: avoid-sqlalchemy-text — текст собран из констант этой ревизии
     op.execute(sa.text(CHOSEN % (f"ROUND({DOWNGRADE_FORMULA}, 0)")))
     op.execute(sa.text(LISTINGS))

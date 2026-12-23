@@ -95,5 +95,6 @@ class SqlWrites:
             execution = statement
         result = await session.execute(literal(execution))
         if "returning" in mask(execution).casefold().split():
+            # nosemgrep: len-all-count — строки вернул RETURNING самой записи
             return len(result.all())
         return max(0, getattr(result, "rowcount", 0))

@@ -70,6 +70,7 @@ def upgrade(scope: MigrationScope) -> None:
     """Create the view of the suppliers' goods and the store's choices about them."""
     op.execute(sa.text(SUPPLY))
     for role in (scope.application_role, SWEEPER_ROLE):
+        # nosemgrep: avoid-sqlalchemy-text — имя роли даёт раннер миграций, не пользователь
         op.execute(sa.text(f"GRANT SELECT ON public.market_supply TO {role}"))
     _create_settings(scope)
     _create_goods(scope)

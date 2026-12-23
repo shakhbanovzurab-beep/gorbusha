@@ -155,6 +155,7 @@ def downgrade(scope: MigrationScope) -> None:
         op.drop_column(table, "country")
     op.execute(sa.text(BEFORE))
     for role in (scope.application_role, SWEEPER_ROLE):
+        # nosemgrep: avoid-sqlalchemy-text — имя роли даёт раннер миграций, не пользователь
         op.execute(sa.text(f"GRANT SELECT ON public.market_supply TO {role}"))
 
 
@@ -162,15 +163,17 @@ def _join_countries(table: str, columns: tuple[str, ...]) -> None:
     """One line per product with the units of all its countries."""
     line = ", ".join(columns)
     whole = (
-        "SELECT min(id::text)::uuid AS id, sum(quantity) AS units "  # noqa: S608 — имена таблиц и столбцов — константы файла
+        "SELECT min(id::text)::uuid AS id, sum(quantity) AS units "  # noqa: S608  # nosec B608 — имена таблиц и столбцов — константы файла
         f"FROM public.{table} GROUP BY {line}"
     )
     op.execute(
+        # nosemgrep: avoid-sqlalchemy-text — имена таблиц и столбцов — константы файла
         sa.text(
-            f"UPDATE public.{table} t SET quantity = LEAST(9999, w.units) "  # noqa: S608 — то же
+            f"UPDATE public.{table} t SET quantity = LEAST(9999, w.units) "  # noqa: S608  # nosec B608 — то же
             f"FROM ({whole}) w WHERE w.id = t.id AND w.units <> t.quantity"
         )
     )
     op.execute(
-        sa.text(f"DELETE FROM public.{table} WHERE id NOT IN (SELECT id FROM ({whole}) w)")  # noqa: S608 — то же
+        # nosemgrep: avoid-sqlalchemy-text — то же: имена — константы файла
+        sa.text(f"DELETE FROM public.{table} WHERE id NOT IN (SELECT id FROM ({whole}) w)")  # noqa: S608  # nosec B608 — то же
     )

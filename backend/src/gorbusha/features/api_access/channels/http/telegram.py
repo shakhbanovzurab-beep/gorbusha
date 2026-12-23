@@ -24,6 +24,7 @@ WEBHOOK_LIMIT: Final = RateLimit("api_access.telegram_webhook", 120, timedelta(m
 def webhook_subject(request: Request) -> str:
     """Per address and account: a probe or spam stays in one bucket."""
     account = request.path_params.get("account", "")
+    # nosemgrep: directly-returned-format-string — это ключ корзины лимита, а не ответ клиенту
     return f"{client_address(request)}:{account}"
 
 

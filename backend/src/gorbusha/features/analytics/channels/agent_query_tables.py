@@ -10,7 +10,7 @@ of a line, when the other side put the order out of its list and the keys of an 
 with their owner, so each side's statements read only the columns named here.
 """
 
-from importlib.resources import files
+from importlib.resources import files  # nosemgrep — ниже Python 3.7 код не работает
 from typing import Final, Literal
 
 from gorbusha.features.workspaces.contracts import AccountKind

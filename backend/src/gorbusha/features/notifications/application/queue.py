@@ -155,5 +155,6 @@ async def _insert(session: AsyncSession, rows: Sequence[Mapping[str, Any]]) -> i
             .on_conflict_do_nothing()
             .returning(PushDeliveryRecord.id)
         )
+        # nosemgrep: len-all-count — строки вернул RETURNING вставки: их число и есть число новых
         inserted += len(result.scalars().all())
     return inserted

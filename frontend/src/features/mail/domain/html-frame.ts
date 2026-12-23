@@ -4,6 +4,8 @@
  * вкладке, а цитаты клиентов (Gmail, Outlook, Apple Mail, Thunderbird) сворачиваются в <details>.
  */
 
+import { escapeHtml } from "./escape-html";
+
 const QUOTES = [
   "div.gmail_quote",
   "blockquote[type='cite']",
@@ -103,13 +105,7 @@ export function frameDocument(html: string, options: FrameOptions): string {
 
 /** Текст письма без HTML: абзацы и ссылки, безопасно экранированные. */
 export function textDocumentHtml(text: string): string {
-  const escaped = text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-  const linked = escaped.replace(/https?:\/\/[^\s<]+/g, (url) => `<a href="${url}">${url}</a>`);
+  const linked = escapeHtml(text).replace(/https?:\/\/[^\s<]+/g, (url) => `<a href="${url}">${url}</a>`);
   const quoted = linked.replace(/((?:^&gt;.*(?:\n|$))+)/gm, (block) => `<blockquote type="cite">${block}</blockquote>`);
   return `<div style="white-space:pre-wrap">${quoted}</div>`;
 }

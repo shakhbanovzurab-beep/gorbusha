@@ -54,7 +54,9 @@ class ContactOrder(StrEnum):
 
 # Оба запроса собраны заранее: порядок выбирается из перечисления, а не подставляется в SQL.
 STATEMENTS: Final = {
+    # nosemgrep: avoid-sqlalchemy-text — обе строки постоянные, значения идут параметрами
     ContactOrder.RECENT: text(PEOPLE + "ORDER BY last_at DESC, address LIMIT :limit"),
+    # nosemgrep: avoid-sqlalchemy-text — то же: порядок задан константой
     ContactOrder.NAME: text(
         PEOPLE + "ORDER BY lower(coalesce(nullif(name, ''), address)), address LIMIT :limit"
     ),

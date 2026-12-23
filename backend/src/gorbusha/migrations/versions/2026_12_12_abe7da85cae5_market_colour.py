@@ -99,7 +99,9 @@ BULK = FORMER_BULK.replace(*COLORED)
 
 def _grants(scope: MigrationScope) -> None:
     for role in (scope.application_role, SWEEPER_ROLE):
+        # nosemgrep: avoid-sqlalchemy-text — имя роли даёт раннер миграций, не пользователь
         op.execute(sa.text(f"GRANT SELECT ON public.market_catalog TO {role}"))
+        # nosemgrep: avoid-sqlalchemy-text — имя роли даёт раннер миграций, не пользователь
         op.execute(sa.text(f"GRANT SELECT ON public.market_catalog_bulk TO {role}"))
 
 

@@ -19,6 +19,7 @@ SHARE_DOWNLOAD_LIMIT: Final = RateLimit("files.share_download", 10, timedelta(mi
 
 def share_subject(request: Request) -> str:
     """Per address and share token: a brute force on one link stays in one bucket."""
+    # nosemgrep: directly-returned-format-string — это ключ корзины лимита, а не ответ клиенту
     return f"{client_address(request)}:{request.path_params.get('token', '')}"
 
 

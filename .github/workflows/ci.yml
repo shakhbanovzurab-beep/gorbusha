@@ -62,6 +62,7 @@ jobs:
 
   semgrep:
     name: Semgrep
+    needs: detect
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     container:
@@ -73,17 +74,20 @@ jobs:
           # Baseline mode needs the previous commit in the local history.
           fetch-depth: 0
       - name: Scan
-        # .claude/ holds third-party agent skills, not Gorbusha code. The baseline reports
-        # only findings this change introduces; the historical set is the debt register.
+        # .claude/ holds third-party agent skills, not Gorbusha code. CI is started by hand after
+        # many commits, so the baseline is the commit of the last green CI, not the previous
+        # commit: every finding since then is reported. Without one, the whole tree is scanned.
         env:
-          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          BASELINE: ${{ needs.detect.outputs.verified }}
         run: |
-          baseline="$BEFORE"
-          if [ -z "$baseline" ] || [ "$baseline" = "0000000000000000000000000000000000000000" ]; then
-            baseline="$(git rev-parse HEAD^)"
+          # The checkout belongs to the runner's user, and git in this container runs as root.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          set -- --config p/default --error --metrics=off --exclude .claude
+          if [ -n "$BASELINE" ]; then
+            git merge-base --is-ancestor "$BASELINE" HEAD
+            set -- "$@" --baseline-commit "$BASELINE"
           fi
-          semgrep scan --config p/default --error --metrics=off --exclude .claude \
-            --baseline-commit "$baseline"
+          semgrep scan "$@"
 
   contracts:
     name: Contracts
@@ -146,7 +150,11 @@ jobs:
     name: Detect projects
     runs-on: ubuntu-24.04
     timeout-minutes: 2
+    permissions:
+      actions: read
+      contents: read
     outputs:
+      verified: ${{ steps.verified.outputs.commit }}
       backend: ${{ steps.projects.outputs.backend }}
       frontend: ${{ steps.projects.outputs.frontend }}
     steps:
@@ -157,6 +165,15 @@ jobs:
         run: |
           echo "backend=$([ -f backend/pyproject.toml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "frontend=$([ -f frontend/package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      # The commit of the last green CI on main: Semgrep reports what appeared after it.
+      - id: verified
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commit="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // ""')"
+          echo "last verified commit: ${commit:-none}"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
 
   backend:
     name: Backend
@@ -249,6 +266,10 @@ jobs:
       # версии. orjson приходит транзитивно через langgraph-sdk и langsmith, наш код его не
       # вызывает, входящий JSON разбирают FastAPI и Pydantic. Снять игнор и обновить orjson,
       # как только выйдет версия с исправлением.
+      # Временный игнор с 2026-12-23, решение владельца: CVE-2026-137940 в pillow 13.0.0 без
+      # исправленной версии. Уязвим только ImageMath: наш код и зависимости его не загружают, а
+      # Ruff (TID251, backend/pyproject.toml) не даёт подключить. Снять игнор и запрет, как только
+      # выйдет исправленная версия.
       - name: Dependency vulnerabilities
         run: >-
           uv run pip-audit --skip-editable
@@ -256,6 +277,7 @@ jobs:
           --ignore-vuln PYSEC-2026-4404
           --ignore-vuln PYSEC-2026-4405
           --ignore-vuln PYSEC-2026-4406
+          --ignore-vuln CVE-2026-137940
       - name: Local services logs
         if: failure()
         working-directory: .

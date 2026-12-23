@@ -7,8 +7,9 @@
 
 ## Decision
 
-1. The Semgrep job runs with `--baseline-commit` against the previous commit (the PR base
-   for a pull request, the pushed-from commit for a push, `HEAD^` for a manual run).
+1. The Semgrep job runs with `--baseline-commit` against the commit of the last green CI on
+   `main` (amended on 2026-12-23: CI is started by hand after many commits, so the previous
+   commit hid the findings of all the others). Without a green run the whole tree is scanned.
 2. Only findings introduced by the change fail the job. The historical set is the debt
    register and is paid down by touching those files deliberately.
 3. A new false positive is silenced at the line with `nosemgrep: <rule>` and a reason in the

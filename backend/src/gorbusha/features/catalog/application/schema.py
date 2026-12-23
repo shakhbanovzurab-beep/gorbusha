@@ -82,6 +82,7 @@ class CatalogSchema:
                 return tuple(TableFacts(name, tuple(columns.get(name, ()))) for name in names)
             rows = await _sample(session, wanted, sample_rows)
             count = await session.scalar(
+                # nosemgrep: avoid-sqlalchemy-text — имя таблицы прошло белый список в _checked
                 text(f"SELECT count(*) FROM {wanted}")  # noqa: S608  # nosec B608 — имя из allowlist
             )
             return (TableFacts(wanted, tuple(columns.get(wanted, ())), int(count or 0), rows),)
@@ -115,6 +116,7 @@ async def _sample(
     if sample_rows <= 0:
         return ()
     rows = await session.execute(
+        # nosemgrep: avoid-sqlalchemy-text — имя таблицы прошло белый список в _checked
         text(f"SELECT * FROM {table} LIMIT :limit"),  # noqa: S608  # nosec B608 — имя из allowlist
         {"limit": min(sample_rows, SAMPLE_MAX)},
     )

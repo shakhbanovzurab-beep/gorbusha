@@ -119,6 +119,11 @@ known-first-party = ["gorbusha", "tests"]
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
 
+# CVE-2026-137940: деление в ImageMath роняет процесс на подготовленном изображении, исправленной
+# версии Pillow нет (2026-12-23). Продукт этот модуль не использует, и линтер не даст начать.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"PIL.ImageMath".msg = "CVE-2026-137940 has no fixed Pillow release; do not evaluate ImageMath."
+
 [tool.mypy]
 strict = true
 python_version = "3.14"

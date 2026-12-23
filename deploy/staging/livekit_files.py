@@ -127,6 +127,7 @@ def egress_config(keys: tuple[str, str], redis_password: str) -> dict[str, objec
     return {
         "api_key": key,
         "api_secret": secret,
+        # nosemgrep: detect-insecure-websocket — соединение не выходит из сети Compose
         "ws_url": "ws://livekit:7880",
         "insecure": True,
         "redis": redis_settings(redis_password),
