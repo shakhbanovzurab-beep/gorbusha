@@ -15,8 +15,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
 
-SOFT_ROUNDS: Final = 4
-# «Думать дольше»: вдвое позже напоминание о продолжении этапов, без жёсткого потолка.
+# После стольких раундов модель перед каждым следующим сверяет прочитанное с просьбой.
+SOFT_ROUNDS: Final = 2
+# «Думать дольше»: сверка вдвое позже; жёсткого потолка нет ни там, ни там.
 DEEP_SOFT_ROUNDS: Final = 2 * SOFT_ROUNDS
 # Доля сегмента недавних сообщений, после которой фон сворачивает старые ходы в сводку.
 COMPACTION_SHARE: Final = 0.7
@@ -57,15 +58,15 @@ def estimate_tokens(text: str) -> int:
 
 @dataclass(frozen=True, slots=True)
 class RoundPolicy:
-    """What the model is told in a round: only a reminder to continue after many rounds."""
+    """What the model is told in a round: after the first ones, to weigh what it has."""
 
-    # Напомнить модели продолжать этапы и батчить вызовы: раунды сверх мягкого ориентира.
+    # Попросить модель сверить найденное с просьбой: ответить или добрать всё недостающее разом.
     conclude: bool
 
 
 def round_policy(round_number: int, *, think_longer: bool = False) -> RoundPolicy:
-    """Rounds count from 1: after the fourth Leo is reminded to continue the remaining stages
-    without stopping; there is no hard round ceiling."""
+    """Rounds count from 1: from the third Leo is asked to weigh what it has against the
+    request, then to answer or to take all that is missing; there is no hard round ceiling."""
     if round_number < 1:
         message = "раунды считаются с первого"
         raise ValueError(message)

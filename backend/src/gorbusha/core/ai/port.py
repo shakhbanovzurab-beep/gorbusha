@@ -34,7 +34,13 @@ from gorbusha.core.ai.requests import (
     VoiceSetup,
 )
 from gorbusha.core.ai.resilience.breakers import Gate
-from gorbusha.core.ai.resilience.operations import Metered, Operation, StreamOperation
+from gorbusha.core.ai.resilience.operations import (
+    FIRST_PIECE,
+    Metered,
+    Operation,
+    StreamOperation,
+    answers_at_once,
+)
 from gorbusha.core.ai.resilience.routing import RouteRunner
 from gorbusha.core.ai.resilience.streams import StreamCap
 from gorbusha.core.ai.results import (
@@ -115,6 +121,7 @@ class AiProviders:
             self._openrouter("chat"),
             lambda c, m: c.stream_chat(m, self._pinned(request, route, m)),
             chat_estimate(request),
+            FIRST_PIECE if answers_at_once(context, route, request) else None,
         )  # fmt: skip
         self._guards.caps.check_chat(request, [model.model for model in route.models])
         async with (

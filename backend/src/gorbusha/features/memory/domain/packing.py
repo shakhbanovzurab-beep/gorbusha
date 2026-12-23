@@ -1,11 +1,11 @@
 """Which facts reach a turn, within their budget (Leo §7.2, §7.3, ADR 0071).
 
 Recall ranks the person's nearest current facts by similarity times retention times
-confidence,
-keeps those above the similarity floor, and packs at most 12 facts and 600 tokens; a fact
-that does not fit is skipped, not the end of the list. The profile core takes pinned facts
-first, then preferences by retention, within its share of segment 4, and lists them by id so
-the block's bytes stay the same while the facts do.
+confidence, keeps those above the similarity floor, and packs at most 12 facts and 600 tokens;
+a fact that does not fit is skipped, not the end of the list. A memory that fits the budget
+whole needs no search: all of it is given. The profile core takes pinned facts first, then
+preferences by retention, within its share of segment 4, and lists them by id so the block's
+bytes stay the same while the facts do.
 """
 
 import math
@@ -80,6 +80,21 @@ def recalled(
     """The facts recall gives a turn."""
     ranked = [item.fact for item in rank(near, now, floor)]
     return pack(ranked, RECALL_FACTS, min(max_tokens, RECALL_TOKENS))
+
+
+def whole(facts: Iterable[Fact], now: datetime, max_tokens: int) -> tuple[Fact, ...] | None:
+    """All of a small memory but what the profile core already shows, the most lasting first;
+    None when it must be searched: it is larger than a turn's share, or holds a fact the person
+    did not confirm, which reaches a turn, and taints it, only when it is about the question."""
+    current = [fact for fact in facts if fact.current]
+    tokens = sum(fact_tokens(fact) for fact in current)
+    if len(current) > RECALL_FACTS or tokens > min(max_tokens, RECALL_TOKENS):
+        return None
+    if not all(fact.confirmed for fact in current):
+        return None
+    shown = {fact.id for fact in profile(current, now, PROFILE_TOKENS)}
+    rest = [fact for fact in current if fact.id not in shown]
+    return tuple(sorted(rest, key=lambda f: (-retention(f, now) * f.confidence, str(f.id))))
 
 
 def profile(facts: Iterable[Fact], now: datetime, max_tokens: int) -> tuple[Fact, ...]:

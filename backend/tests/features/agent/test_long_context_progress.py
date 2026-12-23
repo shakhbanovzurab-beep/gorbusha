@@ -50,6 +50,7 @@ async def test_compaction_folds_old_rounds_and_keeps_the_newest_result_whole(
 ) -> None:
     person = uuid.uuid4()
     limit = await limited(turn_bench, person, 2_200)
+    turn_bench.tools.fresh = True
     long_items = [f"unique-{number} " + "word " * 12 for number in range(40)]
 
     def big_page(request: ChatRequest) -> list[ChatDelta]:
@@ -85,6 +86,7 @@ async def test_a_read_folded_from_the_context_can_run_again(turn_bench: TurnBenc
     person = uuid.uuid4()
     await limited(turn_bench, person, 500)
     turn_bench.tools.items = ["Important item 42"]
+    turn_bench.tools.fresh = True
     repeat = ("notes__search", json.dumps({"query": "repeat-me"}))
     rounds = [
         *(
@@ -108,6 +110,7 @@ async def test_a_paged_result_read_can_repeat_after_compaction(turn_bench: TurnB
     person = uuid.uuid4()
     await limited(turn_bench, person, 500)
     turn_bench.tools.items = ["Important item 42"]
+    turn_bench.tools.fresh = True
     references: list[str] = []
 
     def read_ref(request: ChatRequest) -> list[ChatDelta]:

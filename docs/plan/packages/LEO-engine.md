@@ -81,3 +81,44 @@ wrong: turns of 24 to 212 rounds, the longest never stopped by the stall monitor
   did not, and their "wrong language" was the bench's mistake, not Leo's.
 - Histogram tails are longer (overhead to 30 s, first word to 120 s): production's p95 stood in the
   last bucket. New: `gorbusha_agent_turn_rounds`, `gorbusha_agent_toolset_loads_total{toolset}`.
+
+## Stage 1 — repairs (2026-12-23)
+
+Decisions: [ADR 0117](../../adr/0117-leo-engine-knows-when-it-is-done.md).
+
+Trade suite, the same 47 Russian scenarios, five at once. "Note" is the change of the notes and of
+what counts as progress; "+ memory" adds the recall repair and the rest of the stage.
+
+| Figure | Stage 0 | Note | + memory | Target |
+|---|---|---|---|---|
+| Rounds: median, p95 | 4, 27 | 3, 5 | 3, 5 | ≤ 3, ≤ 6 |
+| First text, every turn: p50, p95 | 4.1 s, 39.2 s | 4.3 s, 8.5 s | 3.2 s, 6.4 s | — |
+| First text, one tool round: p50, p95 | 1.7 s, 2.0 s | 2.1 s, 3.0 s | 1.6 s, 1.9 s | ≤ 3.5 s, ≤ 6 s |
+| Before the first model call, p50 | 0.46 s | 0.46 s | 0.14 s | — |
+| Platform overhead without pickup: p50, p95 | 0.76 s, 2.84 s | 0.64 s, 1.03 s | 0.37 s, 0.85 s | p95 ≤ 0.5 s |
+| Right answers | 43 of 47 | 45 of 47 | 42 of 47 | ≥ 95 % |
+| Answers with a number no tool gave | 2 | 1 | 3 | 0 |
+| Turns that had to load a toolset | 27.7 % | 17.0 % | 17.0 % | ≤ 5 % |
+| Input tokens a turn, mean | 115 168 | 40 331 | 40 316 | — |
+| Cost of the suite | 0.083 USD | 0.036 USD | 0.035 USD | ≤ +10 % |
+
+Rounds, time and cost moved far beyond the noise. Right answers did not: 42 to 45 of 47 is one run's
+spread, and what is wrong is mostly a sum the model added itself (stage 4).
+
+Long tasks after the note: 4 of 4 right in the database, 3 to 7 rounds; the note does not cut work short.
+
+| Repair | Why it was broken | Proof |
+|---|---|---|
+| The note from the third round | it told a finished turn to go on | of 19 replayed rounds of four loops 11 now answer, 1 did before; the six worst questions took up to 51 rounds and now take 4–5, all six right |
+| Progress by content | another wording of the same empty search was "news" | `test_other_words_that_find_nothing_new_end_in_an_answer` |
+| Recall | a 0.35 s deadline for a 0.43–0.78 s call, and the "nothing held" mark set only after success | 40 timed calls; `test_a_small_memory_is_given_whole_without_asking_the_provider` |
+| A silent model | after 45 s of silence the turn failed and the next model was never asked | first pieces of 776 rounds: p99 2.3 s, longest 7.2 s; `test_first_piece.py` |
+| Attachments in history | a boundary random per turn broke the prefix cache | `test_an_earlier_question_s_attachments_read_byte_for_byte_the_same_on_every_turn` |
+| `catalog.query` errors | counted as successful reads | its `error_field` |
+
+Tried and taken back: `tool_choice: none` at the stop — no better than withholding the tools (21 of 21
+replays answer either way).
+
+Not a regression, but recorded: `test_one_agent_worker_answers_48_turns_at_once_within_the_budgets`
+fails now and then on this host with the old code too (2 of 8 runs alone; 2 of 10 with the new). Processor time
+a turn is the same, 196 and 195 ms.

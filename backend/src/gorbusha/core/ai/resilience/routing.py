@@ -8,9 +8,11 @@ Only when the route is exhausted does the caller see the last failure. The deadl
 context covers the whole route.
 
 A stream is retried and moved on only before its first piece: once a piece reached the
-caller, a failure ends the stream.
+caller, a failure ends the stream. A model that stays silent past the operation's patience
+gives way to the next one; the last model of the route is waited for as long as a stream is.
 """
 
+import asyncio
 from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable
 from contextlib import AsyncExitStack, aclosing, asynccontextmanager
 from typing import Final
@@ -126,8 +128,9 @@ class RouteRunner:
                 continue
             hold = await self._spend.reserve(attempt.call, operation.estimate)
             watch = self._telemetry.start(attempt.call)
+            more = attempt.index + 1 < len(route.models)
             try:
-                async with self._started(attempt, context, operation.open) as opened:
+                async with self._started(attempt, context, operation, more=more) as opened:
                     if isinstance(opened, AiCallError):
                         watch.end(opened.failure.value)
                         last = await self._failed(attempt.call.model, opened)
@@ -221,21 +224,28 @@ class RouteRunner:
         self,
         attempt: Attempt[C],
         context: CallContext,
-        open_stream: Callable[[C, ModelRef], AsyncGenerator[ChatDelta]],
+        operation: StreamOperation[C],
+        *,
+        more: bool,
     ) -> AsyncIterator[AsyncGenerator[ChatDelta] | AiCallError]:
-        """A stream whose first piece arrived, holding its slot; or the failure before it.
+        """A stream whose first piece arrived, holding its slot; or the failure before it: with
+        `more` models to try, silence past the operation's patience is one, never retried.
 
         Only the slot and the first piece are guarded here: a failure of a started stream
         reaches the caller through the stream itself.
         """
         model = attempt.call.model
+        patience = operation.patience.total_seconds() if more and operation.patience else None
 
         async def first_piece() -> AsyncGenerator[ChatDelta]:
-            pieces = open_stream(attempt.client, model)
+            pieces = operation.open(attempt.client, model)
             try:
-                first = await anext(pieces)
+                async with asyncio.timeout(patience):
+                    first = await anext(pieces)
             except StopAsyncIteration:
                 return replay(None, None)
+            except TimeoutError:
+                raise AiCallError(AiFailure.DEADLINE_EXCEEDED) from None
             return replay(first, pieces)
 
         async with AsyncExitStack() as held:

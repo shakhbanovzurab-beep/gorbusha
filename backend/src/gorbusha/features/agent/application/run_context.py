@@ -112,7 +112,7 @@ def _head(policy: str, layer: str, core: str, summary: str) -> str:
 def _asked(
     question: AgentMessageRecord, token: str, labels: list[tuple[Provenance, str]] | None
 ) -> str:
-    attached = attachments_block(question.digest, token)
+    attached = attachments_block(question.digest, lambda _: token)
     if attached is not None and labels is not None:
         labels.append((Provenance.FILE_OWN, attached))
     asked = QUESTION.format(text=question.text)
@@ -206,7 +206,7 @@ class ContextBuilder:
         layer = await platform_layer(self._ports, user_id)
         head = _head(policy, layer, core, summary)
         token = boundary(secrets.token_bytes(BOUNDARY_BYTES))
-        history = await self._recent(session, thread, question, token)
+        history = await self._recent(session, thread, question)
         earlier = next((text_of(m) for m in reversed(history) if m.role is Role.ASSISTANT), "")
         recalling = (
             self.memory.recall(payload, question.text, earlier)
@@ -274,15 +274,12 @@ class ContextBuilder:
             raise ThreadGoneError
         return thread, question
 
-    @staticmethod
     async def _recent(
-        session: AsyncSession,
-        thread: AgentThreadRecord,
-        question: AgentMessageRecord,
-        token: str,
+        self, session: AsyncSession, thread: AgentThreadRecord, question: AgentMessageRecord
     ) -> list[ChatMessage]:
         """Segment 6: the newest messages before the question and after the summary."""
-        kept = await recent_messages(session, thread, (cap(6), token), question)
+        window = (cap(6), self.memory.stable_boundary)
+        kept = await recent_messages(session, thread, window, question)
         return [text_message(ROLES[said.role.value], said.text) for said in kept]
 
     async def _volatile(

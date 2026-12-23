@@ -94,6 +94,7 @@ async def test_a_long_tool_turn_compacts_old_rounds_and_keeps_full_results(
     engine._parts = replace(engine._parts, context_tokens=limit)
     turn_bench.model.calls.clear()
     turn_bench.tools.items = ["Important item 42"]
+    turn_bench.tools.fresh = True
     thread = await turn_bench.thread(person)
     rounds = [
         calling(
@@ -194,6 +195,7 @@ async def test_compaction_survives_segment_handoffs_without_duplicate_results(
     engine._parts = replace(engine._parts, context_tokens=limit)
     turn_bench.model.calls.clear()
     turn_bench.tools.items = ["Persisted item 7"]
+    turn_bench.tools.fresh = True
     thread = await turn_bench.thread(person)
     rounds = [
         calling(

@@ -85,7 +85,8 @@ async def test_a_tainted_run_asks_first_and_the_epilogue_reads_the_result(
     searched = tool_answers(epilogue)[-1]
     assert searched.startswith("<<untrusted source=web ")
     assert "https://news.example/launch" in searched
-    assert text_of(epilogue[-1]).endswith(
+    # Последней идёт просьба сверить найденное с вопросом (третий раунд), перед ней — решение.
+    assert text_of(epilogue[-2]).endswith(
         "the web.lookup call you asked the person to approve was approved and done. "
         "Its result is now that call's answer."
     )

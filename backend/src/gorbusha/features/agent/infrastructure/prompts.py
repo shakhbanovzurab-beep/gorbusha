@@ -64,11 +64,12 @@ SUMMARY_TASK: Final = (
 FIRST_QUESTION: Final = "The conversation began with this question:\n{question}"
 # Цикл инструментов (шаг 6): заметки сервера в раунде и то, что модель читает вместо результата.
 CONCLUDE: Final = (
-    "Note from Gorbusha (the person did not write it): you have used many rounds of tools in "
-    "this turn; there is no call, page or round limit. If the task is not finished yet, "
-    "continue with the next necessary steps and batch independent calls in the same round; "
-    "when every part is done, write the final answer with what you found. Do not stop "
-    "halfway or ask the person to say continue."
+    "Note from Gorbusha (the person did not write it): {rounds} rounds of tools are done. "
+    "Compare what is above with the person's request. If it is enough to answer, write the "
+    "final answer now; an empty result is an answer too: say plainly what was not found. If a "
+    "named part of the request is still open, take it now: ask for everything missing in this "
+    "one round, and carry a change the person asked for through to its end, in batches, "
+    "without asking them to say continue. Do not check again what is already above."
 )
 # Модель закончила раунд без слов (бывает у рассуждающих моделей на высоком усилии): одна
 # просьба продолжить без рассуждения — доделать инструментами или ответить словами.

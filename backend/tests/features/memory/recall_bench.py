@@ -21,6 +21,7 @@ from gorbusha.core.ai.results import Embeddings, Usage
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.agent.application.memory_context import RECALL_DEADLINE
 from gorbusha.features.agent.contracts.memory import RecallRequest
 from gorbusha.features.identity.contracts import CONSENT_READER
 from gorbusha.features.memory.application.embedding_pass import EmbeddingPass
@@ -132,7 +133,7 @@ class RecallBench:
         """A turn's request to recall."""
         return RecallRequest(
             user_id=person, query=query, cross_border_consent=consent,
-            max_tokens=600, deadline=timedelta(milliseconds=350),
+            max_tokens=600, deadline=RECALL_DEADLINE,
         )  # fmt: skip
 
 

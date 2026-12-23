@@ -213,7 +213,7 @@ class ToolRound:
                 else read_error(spec, result.output)
             )
             if failure is None:
-                self._note_progress(spec, arguments, result, fingerprint)
+                self._note_progress(spec, arguments, result)
             read = await self._reader.read(offer, offered, result, context)
             outcome = OK if failure is None else failure
             span.set_attribute("tool.outcome", outcome)
@@ -241,13 +241,11 @@ class ToolRound:
         return CallAnswer(call.call_id, spec.name, read.text, read.result_id)
 
     def _note_progress(
-        self,
-        spec: ToolSpec[Any, Any],
-        arguments: BaseModel,
-        result: ToolResult[Any],
-        fingerprint: str,
+        self, spec: ToolSpec[Any, Any], arguments: BaseModel, result: ToolResult[Any]
     ) -> None:
-        """Count a new read, a changed plan or a state-changing write; repeats make no progress."""
+        """Count new data, a changed plan or a state-changing write; repeats make no progress."""
+        if spec.name == LOAD_TOOLSET:
+            return
         if spec.name == PLAN:
             try:
                 plan = TaskPlan.from_dict(arguments.model_dump(mode="json"))
@@ -259,7 +257,7 @@ class ToolRound:
         if spec.effect is ToolEffect.WRITE:
             self._work.progress.note_write(spec, result)
         else:
-            key = read_progress_key(spec, result, fingerprint)
+            key = read_progress_key(spec, result)
             if key is None:
                 log.info("Leo: чтение вернуло ошибку", tool=spec.name)
                 return

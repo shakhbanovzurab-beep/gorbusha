@@ -22,7 +22,7 @@ from typing import Final
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
 
 RECALL_SECONDS: Final = "gorbusha_memory_recall_seconds"
-RECALL_BUCKETS: Final = (0.01, 0.025, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.5, 1)
+RECALL_BUCKETS: Final = (0.01, 0.025, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.5, 0.6, 0.7, 0.8, 1)
 ADMISSION_LAG: Final = "gorbusha_memory_admission_lag_seconds"
 # Минута — граница тикета задержки приёма (план §3.8): строка под ответом ждёт его.
 LAG_BUCKETS: Final = (1, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 300, 600)

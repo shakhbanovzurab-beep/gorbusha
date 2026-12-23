@@ -139,6 +139,8 @@ class ProbeTools:
 
     items: list[str] = field(default_factory=lambda: ["Budget review: travel cut by 20%"])
     ran: list[str] = field(default_factory=list)
+    # Каждый поиск находит своё: пункт с его словами добавлен к общим.
+    fresh: bool = False
     # Ключи пунктов, которые запись действительно применила.
     executed: list[str] = field(default_factory=list)
     # Пространства, в которых запись исполнялась: карточка должна нести своё.
@@ -166,8 +168,9 @@ class ProbeTools:
         """The items and the sources, once per call."""
         del context
         self.ran.append(arguments.query)
+        own = [f"Found for {arguments.query}"] if self.fresh else []
         return ToolResult(
-            Found(items=list(self.items)),
+            Found(items=[*self.items, *own]),
             sources=tuple(self.sources),
             artifacts=tuple(self.artifacts),
         )

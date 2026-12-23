@@ -7,7 +7,6 @@ the same schema, metric rules and verified examples a human analyst would.
 """
 
 import hashlib
-import json
 from collections.abc import Sequence
 from datetime import timedelta
 from typing import Final, cast
@@ -143,18 +142,6 @@ def _rows(columns: Sequence[str], values: Sequence[Sequence[object]]) -> list[di
     ]
 
 
-def _progress_key(answer: SqlAnswer) -> str:
-    """The data identity of a query result: the same values count as the same read."""
-    payload = json.dumps(
-        {"rows": answer.rows, "truncated": answer.truncated},
-        ensure_ascii=False,
-        sort_keys=True,
-        separators=(",", ":"),
-        default=str,
-    )
-    return hashlib.sha256(f"analytics.query:{payload}".encode()).hexdigest()
-
-
 def _query_chart(
     arguments: QueryArgs,
     context: ToolContext,
@@ -260,7 +247,7 @@ def query_tool(transactions: Transactions, ports: PortDirectory) -> ReadTool[Que
                 chart_error=chart_error,
             ),
             artifacts=artifacts,
-            progress_key=_progress_key(answer),
+            progress_key=answer.data_key(),
         )
 
     return ReadTool(QUERY, ask)

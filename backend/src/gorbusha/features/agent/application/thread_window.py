@@ -7,6 +7,7 @@ as a server note in registered words. A voice conversation reads the same messag
 question yet, so text and voice go on from the same conversation (Leo §2.2 L-1).
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
 
@@ -41,12 +42,12 @@ class Said:
 async def recent_messages(
     session: AsyncSession,
     thread: AgentThreadRecord,
-    window: tuple[int, str],
+    window: tuple[int, Callable[[str], str]],
     before: AgentMessageRecord | None = None,
 ) -> list[Said]:
     """The newest messages after the summary — before `before` when it is named — that fit
-    `window` (its tokens and the wrapper token of the run), oldest first."""
-    cap, token = window
+    `window` (its tokens and the boundary of a wrapped text), oldest first."""
+    cap, boundary_of = window
     since = thread.created_at
     if thread.summary_upto is not None:
         folded = await session.scalar(
@@ -76,7 +77,7 @@ async def recent_messages(
             .limit(HISTORY_ROWS)
         )
     ).all()
-    texts = [said(row.role, row.text, row.digest, row.sources, token) for row in rows]
+    texts = [said(row.role, row.text, row.digest, row.sources, boundary_of) for row in rows]
     sizes = [row.tokens + estimate_tokens(text) - estimate_tokens(row.text)
              for row, text in zip(rows, texts, strict=True)]  # fmt: skip
     kept = recent_window(sizes, cap)

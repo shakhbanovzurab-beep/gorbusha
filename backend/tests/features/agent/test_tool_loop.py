@@ -129,7 +129,8 @@ async def test_a_result_over_its_budget_is_a_digest_and_read_whole_by_its_ref(
 
     events = stream_of(await turn_bench.ask(person, thread, QUESTION))
     _, digest = unwrapped(turn_bench.model.calls[1].messages[-1])
-    marker, page = unwrapped(turn_bench.model.calls[2].messages[-1])
+    read_back = [m for m in turn_bench.model.calls[2].messages if m.role is Role.TOOL]
+    marker, page = unwrapped(read_back[-1])
     kept = await fetch_rows(
         turn_bench.connection,
         "SELECT tool_name, spaces, payload FROM agent_tool_results WHERE id = %s",

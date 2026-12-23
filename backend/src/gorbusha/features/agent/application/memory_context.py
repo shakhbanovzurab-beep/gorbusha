@@ -46,7 +46,9 @@ from gorbusha.features.agent.infrastructure.prompts import (
 # Доля сегмента 4 для памяти: остальное — имя, зона, язык и длина ответа.
 PROFILE_SHARE: Final = 400
 RECALL_TOKENS: Final = 600
-RECALL_DEADLINE: Final = timedelta(milliseconds=350)
+# Вектор вопроса поставщик считает 0,43–0,78 с (p50 0,48; замер 2026-12-23): при сроке 350 мс
+# вспоминание не успевало ни разу. Ждёт только ход человека с большой памятью.
+RECALL_DEADLINE: Final = timedelta(milliseconds=800)
 # Запас поверх срока вспоминания: память сама укладывается в срок, это страховка хода.
 GRACE: Final = timedelta(milliseconds=100)
 ANSWER_HEAD: Final = 300

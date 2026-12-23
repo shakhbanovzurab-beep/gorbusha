@@ -4,16 +4,22 @@ import asyncio
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, aclosing, nullcontext
 from dataclasses import dataclass, replace
-from typing import Protocol
+from datetime import timedelta
+from typing import Final, Protocol
 
-from gorbusha.core.ai.calls import CallClass, CallContext, ModelRef, ModelRoute
+from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, ModelRef, ModelRoute
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.recording import MeteredCall
+from gorbusha.core.ai.requests import ChatRequest, ReasoningEffort
 from gorbusha.core.ai.resilience.breakers import Breakers, Gate
 from gorbusha.core.ai.resilience.metrics import ResilienceMetrics
 from gorbusha.core.ai.resilience.retries import RetryBudget
 from gorbusha.core.ai.resilience.slots import ProviderSlots
 from gorbusha.core.ai.results import ChatDelta, Usage
+
+# Первый кусок приходит за 2,3 с в 99 % раундов Leo, самый поздний — через 7,2 с (776 раундов,
+# замер 2026-12-23): кто молчит дольше, уступает следующей модели, а не держит человека 45 с.
+FIRST_PIECE: Final = timedelta(seconds=12)
 
 
 class Metered(Protocol):
@@ -44,6 +50,16 @@ class StreamOperation[C]:
     client_of: Callable[[ModelRef], C]
     open: Callable[[C, ModelRef], AsyncGenerator[ChatDelta]]
     estimate: Usage
+    # Сколько ждать первого куска, пока в маршруте есть следующая модель; None — срок потока.
+    patience: timedelta | None = None
+
+
+def answers_at_once(context: CallContext, route: ModelRoute, request: ChatRequest) -> bool:
+    """Whether a person waits for a model told not to reason: its silence is then a fault, not
+    thinking that some providers do not stream."""
+    reasoning = route.reasoning if request.reasoning is None else request.reasoning
+    quiet = reasoning in {ReasoningEffort.NONE, ReasoningEffort.MINIMAL}
+    return quiet and context.origin is CallOrigin.INTERACTIVE
 
 
 def standard_of(route: ModelRoute, failure: AiCallError) -> ModelRoute | None:

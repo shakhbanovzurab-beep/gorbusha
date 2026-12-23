@@ -2,7 +2,7 @@
 nothing — counted — when there is nothing to give (memory step 4, MM-D6, MM-D7)."""
 
 import uuid
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.agent_tools.provenance import Provenance
@@ -70,16 +70,51 @@ async def test_nothing_without_consent_with_memory_off_or_when_nothing_is_held(
     switched_off = await recall_bench.recall.recall(recall_bench.ask(off, "q"))
 
     assert refused == nothing == again == switched_off == ()
-    # Вызов модели — только для того, кто ещё не отмечен «пустым»: второй раз пустой не платит.
-    assert len(recall_bench.model.calls) == calls_before + 2
+    # Ни пустая, ни выключенная память не платит за вектор и не ждёт его.
+    assert len(recall_bench.model.calls) == calls_before == 0
     assert await recall_bench.valkey.get(has_memories_key(empty)) == b"0"
+
+
+async def test_a_small_memory_is_given_whole_without_asking_the_provider(
+    recall_bench: RecallBench,
+) -> None:
+    person, org = uuid.uuid4(), uuid.uuid4()
+    # Ни у одного факта ещё нет вектора, а поставщик не ответил бы в срок.
+    recall_bench.model.delay = timedelta(seconds=5)
+    await recall_bench.add(
+        person,
+        [
+            {"statement": "Opens a second shop in March"},
+            {"statement": "Ended", "valid_to": datetime(2026, 1, 1, tzinfo=UTC)},
+            {"statement": "Another workspace's", "org_id": org},
+            # Их уже показывает профиль: второй раз ход их не получает.
+            {"statement": "Prefers short answers", "kind": "preference"},
+            {"statement": "Pinned", "pinned": True},
+        ],
+    )
+
+    facts = await recall_bench.recall.recall(recall_bench.ask(person, "What are my plans?"))
+
+    assert [fact.statement for fact in facts] == ["Opens a second shop in March"]
+    assert recall_bench.model.calls == []
+
+
+async def test_an_unconfirmed_fact_reaches_a_turn_only_when_it_is_about_the_question(
+    recall_bench: RecallBench,
+) -> None:
+    person = uuid.uuid4()
+    recall_bench.model.known["Revenue?"] = axis(0, 1)
+    far: dict[str, object] = {"embedding": axis(1), "embedding_model": MODEL}
+    await recall_bench.add(person, [{"statement": "Heard in a meeting", "confirmed": False} | far])
+
+    assert await recall_bench.recall.recall(recall_bench.ask(person, "Revenue?")) == ()
+    assert len(recall_bench.model.calls) == 1
 
 
 async def test_a_late_or_failed_call_gives_the_turn_nothing(recall_bench: RecallBench) -> None:
     person = uuid.uuid4()
-    await recall_bench.add(
-        person, [{"statement": "Held", "embedding": axis(1), "embedding_model": MODEL}]
-    )
+    known: dict[str, object] = {"embedding": axis(1), "embedding_model": MODEL}
+    await recall_bench.add(person, [{"statement": f"Held {n}"} | known for n in range(13)])
 
     recall_bench.model.delay = timedelta(seconds=1)
     late = await recall_bench.recall.recall(recall_bench.ask(person, "q"))

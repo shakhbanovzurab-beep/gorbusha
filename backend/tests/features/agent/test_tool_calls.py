@@ -90,7 +90,7 @@ async def test_an_identical_tool_call_is_refused_instead_of_running_twice(
 
     assert turn_bench.tools.ran == ["budget"]
     assert "duplicate_call" in codes(turn_bench.model.calls[2])
-    assert "duplicate_call" in text_of(turn_bench.model.calls[2].messages[-1])
+    assert answers(turn_bench.model.calls[2])[-1]["error"]["code"] == "duplicate_call"
 
 
 async def test_a_failing_tool_can_be_tried_again_and_the_model_explains_it(
@@ -169,7 +169,7 @@ async def test_navigate_sends_the_cabinet_a_page_and_refuses_anything_else(
         # Страницы бэклога нет: модель её выдумала (отчёт владельца 2026-10-28).
         calling(("core__navigate", '{"to": "/app/tasks"}')),
     )
-    refused = json.loads(text_of(turn_bench.model.calls[3].messages[-1]))
+    refused = answers(turn_bench.model.calls[3])[-1]
 
     assert [data for kind, _, data in events if kind == "client.action"] == [
         {"navigate": {"to": "/app/kanban?view=board"}}
@@ -185,6 +185,7 @@ async def test_a_turn_runs_past_every_round_ceiling_until_the_model_answers(
         calling(("notes__search", json.dumps({"query": f"r{n}"}))) for n in range(110)
     ]
     turn_bench.model.scripts = [*rounds, saying("Enough.")]
+    turn_bench.tools.fresh = True
     person = uuid.uuid4()
     thread = await turn_bench.thread(person)
 
@@ -198,8 +199,9 @@ async def test_a_turn_runs_past_every_round_ceiling_until_the_model_answers(
 
     assert len(calls) == 111
     assert all(call.tools for call in calls)
-    assert [text_of(call.messages[-1]) == CONCLUDE for call in calls] == (
-        [False] * SOFT_ROUNDS + [True] * (111 - SOFT_ROUNDS)
-    )
+    assert [
+        text_of(call.messages[-1]) == CONCLUDE.format(rounds=done)
+        for done, call in enumerate(calls)
+    ] == [False] * SOFT_ROUNDS + [True] * (111 - SOFT_ROUNDS)
     assert (run[0]["rounds"], run[0]["tool_calls"]) == (111, 110)
     assert (events[-1][0], events[-1][2]["outcome"]) == ("run.completed", "answered")

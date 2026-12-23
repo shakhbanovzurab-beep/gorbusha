@@ -10,6 +10,8 @@ An answer has a limit in bytes as well as in rows, and the database applies it: 
 be hundreds of megabytes, more than the process that would have to receive it.
 """
 
+import hashlib
+import json
 import re
 import time
 from dataclasses import dataclass
@@ -64,6 +66,13 @@ class SqlAnswer:
     duration_ms: int
     truncated: bool = False
     error_detail: str | None = None
+
+    def data_key(self) -> str:
+        """The identity of the rows: the same values, in any order and however they were asked
+        for, have the same key; the time the database took is no part of it."""
+        rows = sorted(json.dumps(row, ensure_ascii=False, default=str) for row in self.rows)
+        payload = json.dumps({"rows": rows, "truncated": self.truncated}, ensure_ascii=False)
+        return hashlib.sha256(payload.encode()).hexdigest()
 
 
 @dataclass(frozen=True, slots=True)

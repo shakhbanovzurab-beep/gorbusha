@@ -77,7 +77,7 @@ async def voice_context(
     if thread is not None:
         summary = summary_text(thread, memory.stable_boundary)
         token = boundary(secrets.token_bytes(BOUNDARY_BYTES))
-        said = await recent_messages(session, thread, (cap(6), token))
+        said = await recent_messages(session, thread, (cap(6), memory.stable_boundary))
         record = "\n".join(f"{SPEAKERS[each.role]}: {each.text}" for each in said)
         if record:
             conversation = CONVERSATION.format(record=wrap(record, Label.conversation(), token))

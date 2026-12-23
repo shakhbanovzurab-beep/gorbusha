@@ -30,6 +30,7 @@ from gorbusha.features.agent.application.run_context import PreparedContext
 from gorbusha.features.agent.application.run_continuation import Attempt
 from gorbusha.features.agent.application.run_engine_parts import EngineParts
 from gorbusha.features.agent.application.run_manifest import record_manifest
+from gorbusha.features.agent.application.run_progress_state import STALL_WARN
 from gorbusha.features.agent.application.run_steps_types import RunState
 from gorbusha.features.agent.application.steps_checkpoint import (
     PauseRestoredError,
@@ -213,7 +214,7 @@ class RunSteps:
         number = work.round_number + 1
         policy = round_policy(number, think_longer=payload.think_longer)
         tools, note = model_tools_and_note(work.offer, policy, work)
-        if work.progress.stalled_rounds >= 6:
+        if work.progress.stalled_rounds >= STALL_WARN:
             log.warning(
                 "Leo: застой выполнения",
                 round=number,

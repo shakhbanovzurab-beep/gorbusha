@@ -63,6 +63,7 @@ QUERY: Final = ToolSpec(
     effect=ToolEffect.READ,
     result_budget=BUDGET,
     timeout=timedelta(seconds=10),
+    error_field="error",
 )
 SCHEMA: Final = ToolSpec(
     name="catalog.schema",
@@ -137,7 +138,8 @@ class _SqlReads:
             ProductQueryOut(
                 columns=answer.columns, rows=rows, row_count=len(rows),
                 truncated=answer.truncated, duration_ms=answer.duration_ms, error=answer.error,
-            )
+            ),
+            progress_key=answer.data_key(),
         )  # fmt: skip
 
     async def schema(self, arguments: SchemaArgs, context: ToolContext) -> ToolResult[SchemaOutput]:
@@ -172,7 +174,8 @@ class _SqlReads:
                 action="run", sql=statement, columns=answer.columns, rows=rows,
                 row_count=len(rows), truncated=answer.truncated,
                 duration_ms=answer.duration_ms, error=answer.error,
-            )
+            ),
+            progress_key=answer.data_key(),
         )  # fmt: skip
 
 

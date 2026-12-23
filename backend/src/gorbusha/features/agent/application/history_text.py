@@ -5,6 +5,7 @@ what its numbers stood for — kinds and ids, so a follow-up can name the same t
 their titles' foreign text.
 """
 
+from collections.abc import Callable
 from typing import Any, Final
 
 from gorbusha.features.agent.application.attachment_notes import attachments_block
@@ -20,15 +21,17 @@ def said(
     text: str,
     digest: dict[str, Any] | None,
     sources: list[dict[str, Any]],
-    token: str,
+    boundary_of: Callable[[str], str],
 ) -> str:
     """A message as the model reads it again: a server note in its registered words, a question
-    with its attachments' notes, an answer with what its numbers stood for."""
+    with its attachments' notes, an answer with what its numbers stood for. The notes'
+    boundary comes from `boundary_of`: in a thread's history it stays the same while the text
+    does, so the provider's prefix cache keeps every earlier message."""
     if role == MessageRole.SERVER.value:
         note = (digest or {}).get("text")
         return note if isinstance(note, str) else ""
     if role == MessageRole.USER.value:
-        attached = attachments_block(digest, token)
+        attached = attachments_block(digest, boundary_of)
         return text if attached is None else f"{text}\n\n{attached}"
     return with_sources(text, sources)
 

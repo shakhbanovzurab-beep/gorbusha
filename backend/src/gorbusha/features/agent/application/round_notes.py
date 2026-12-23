@@ -17,20 +17,25 @@ from gorbusha.features.agent.infrastructure.prompts import (
 def model_tools_and_note(
     offer: TurnOffer | None, policy: RoundPolicy, work: RunWork
 ) -> tuple[tuple[ToolSchema, ...], str | None]:
-    """The round's schemas and the server notes: saved plan, progress warning, continuation."""
+    """The round's schemas and the server notes: saved plan, progress warning, sufficiency.
+
+    The sufficiency note asks whether what is read already answers the request; it is left out
+    once the task is verified complete or the tools are withheld, where it would contradict the
+    note that says so.
+    """
     progress = work.progress
+    stop = progress.stalled_rounds >= STALL_STOP
     notes: list[str] = []
     if progress.plan is not None:
         notes.append(PLAN_NOTE.format(plan=progress.plan.summary()))
     if progress.completed_by is not None:
         notes.append(TASK_COMPLETE_NOTE.format(tool=progress.completed_by))
-    if STALL_WARN <= progress.stalled_rounds < STALL_STOP:
+    if progress.stalled_rounds >= STALL_WARN and not stop:
         notes.append(PROGRESS_STALLED_NOTE.format(rounds=progress.stalled_rounds))
-    if progress.stalled_rounds >= STALL_STOP:
+    if stop:
         notes.append(PROGRESS_STOP_NOTE.format(rounds=progress.stalled_rounds))
-    if policy.conclude:
-        notes.append(CONCLUDE)
-    stop = progress.stalled_rounds >= STALL_STOP
+    if policy.conclude and not stop and progress.completed_by is None:
+        notes.append(CONCLUDE.format(rounds=work.round_number))
     tools = () if stop or offer is None else offer.schemas()
     note = "\n\n".join(notes) or None
     return tools, note

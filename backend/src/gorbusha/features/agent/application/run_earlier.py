@@ -128,7 +128,7 @@ def read_again(row: AgentMessageRecord) -> ChatMessage | None:
         return ChatMessage(Role.ASSISTANT, parts, tool_calls=calls)
     if row.role == MessageRole.SERVER.value:
         # Заметка сервера — без вложений: граница обёртки ей не нужна.
-        return text_message(Role.USER, said(row.role, row.text, row.digest, row.sources, ""))
+        return text_message(Role.USER, said(row.role, row.text, row.digest, row.sources, str))
     return None
 
 

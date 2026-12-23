@@ -4,9 +4,11 @@ The Russian home holds 100 people with 250 current facts each and one with 5 000
 limit — every vector close to the question's, so each recall reads its nearest 40, packs 12
 and gives them. Recalls arrive at 29 a second for 10 seconds, the whole platform's peak at
 100 000 DAU, in one process and one database pool, where production spreads them over the
-agent workers. The embedding double answers after 100 ms. At most 2 % of recalls are late
-(350 ms) — a late one gives the turn nothing and the turn goes on — and the platform's own
-part, the time beyond the embedding, stays within the bench's bound at p95; the numbers are
+agent workers. The embedding double answers after 100 ms and the deadline leaves the platform
+what production's leaves it beyond the provider's half a second, so few recalls are in flight
+and the platform's own part is what is measured. At most 2 % of recalls are late — a late one
+gives the turn nothing and the turn goes on — and the platform's own part, the time beyond the
+embedding, stays within the bench's bound at p95; the numbers are
 logged for the plan (`--log-cli-level=INFO`).
 """
 
@@ -15,11 +17,14 @@ import logging
 import statistics
 import time
 import uuid
+from dataclasses import replace
 from datetime import timedelta
 from typing import Final
 
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.db.engines import DATABASE_PROFILES
+from gorbusha.features.agent.application.memory_context import RECALL_DEADLINE
+from gorbusha.features.agent.contracts.memory import RecallRequest
 from gorbusha.features.memory.domain.packing import RECALL_FACTS
 from gorbusha.features.memory.infrastructure.records import EMBEDDING_DIMENSIONS
 from tests.features.memory.recall_bench import MODEL, RecallBench, axis
@@ -33,6 +38,9 @@ LARGEST: Final = 5_000
 RATE: Final = 29
 SECONDS: Final = 10
 EMBEDDING: Final = timedelta(milliseconds=100)
+# Поставщик считает вектор около 0,5 с (замер 2026-12-23): остальное от срока — запас платформы.
+PROVIDER: Final = timedelta(milliseconds=500)
+DEADLINE: Final = RECALL_DEADLINE - PROVIDER + EMBEDDING
 # Пул прогрет до своего размера, как у воркера в работе: замер — не открытие соединений.
 POOL: Final = DATABASE_PROFILES[ProcessRole.API].pool_size
 # Опоздавшее вспоминание ход не ждёт. Одна пауза общего хоста (≈ 0,4 с при load average 6–9,
@@ -68,9 +76,12 @@ async def test_recall_at_the_peak_keeps_its_deadline(
     recall_bench.model.known["What do I like?"] = axis(1)
     recall_bench.model.delay = EMBEDDING
 
+    def asked(person: uuid.UUID) -> RecallRequest:
+        return replace(recall_bench.ask(person, "What do I like?"), deadline=DEADLINE)
+
     async def timed(person: uuid.UUID) -> tuple[float, int]:
         started = time.perf_counter()
-        facts = await recall_bench.recall.recall(recall_bench.ask(person, "What do I like?"))
+        facts = await recall_bench.recall.recall(asked(person))
         return time.perf_counter() - started, len(facts)
 
     # Пул наполняется до замера: вызовы разом по числу соединений, среди них человек с 5 000.

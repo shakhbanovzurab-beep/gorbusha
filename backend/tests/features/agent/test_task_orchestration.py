@@ -24,6 +24,7 @@ from gorbusha.features.agent.application.run_context import (
 )
 from gorbusha.features.agent.application.run_engine_parts import EngineParts
 from gorbusha.features.agent.application.run_progress_state import (
+    STALL_STOP,
     ProgressState,
     read_progress_key,
 )
@@ -35,12 +36,13 @@ from gorbusha.features.agent.channels.agent_delegate_tools import (
 )
 from gorbusha.features.agent.domain.task_plan import TaskPlan
 from gorbusha.features.agent.infrastructure.prompts import (
+    CONCLUDE,
     PLAN_NOTE,
     PROGRESS_STALLED_NOTE,
     PROGRESS_STOP_NOTE,
 )
 from gorbusha.features.analytics.channels.agent_query import QUERY, QueryOut
-from tests.features.agent.tool_doubles import calling, saying
+from tests.features.agent.tool_doubles import NOTES_SEARCH, NOTES_WAIT, Found, calling, saying
 from tests.features.agent.turn_bench import TurnBench, stream_of
 
 PLAN = json.dumps(
@@ -105,7 +107,7 @@ async def test_repeated_useless_rounds_prompt_a_strategy_change_and_stop(
 
     assert events[-1][0] == "run.completed"
     assert events[-1][2]["outcome"] == "answered"
-    assert len(turn_bench.model.calls) <= 15
+    assert len(turn_bench.model.calls) == STALL_STOP + 2
     texts = [all_text(call) for call in turn_bench.model.calls]
     assert any("no new data or changes were made" in text for text in texts)
     assert any(PROGRESS_STALLED_NOTE.split("{rounds}")[0] in text for text in texts)
@@ -207,11 +209,41 @@ def test_a_read_error_and_a_repeated_result_do_not_reset_the_stall() -> None:
         )
     )  # fmt: skip
 
-    assert read_progress_key(QUERY, data, "call-1") == "result-1"
+    assert read_progress_key(QUERY, data) == "result-1"
     assert state.note_read("result-1") is True
     assert state.note_read("result-1") is False
-    assert read_progress_key(QUERY, data, "call-2") == "result-1"
-    assert read_progress_key(QUERY, failed, "call-3") is None
+    assert read_progress_key(QUERY, failed) is None
+
+
+def test_a_read_is_told_by_its_data_not_by_its_words() -> None:
+    empty, again = ToolResult(Found(items=[])), ToolResult(Found(items=[]))
+    other = ToolResult(Found(items=["Budget review"]))
+
+    assert read_progress_key(NOTES_SEARCH, empty) == read_progress_key(NOTES_SEARCH, again)
+    assert read_progress_key(NOTES_SEARCH, empty) != read_progress_key(NOTES_SEARCH, other)
+    assert read_progress_key(NOTES_SEARCH, empty) != read_progress_key(NOTES_WAIT, empty)
+
+
+async def test_other_words_that_find_nothing_new_end_in_an_answer(turn_bench: TurnBench) -> None:
+    person = uuid.uuid4()
+    thread = await turn_bench.thread(person)
+    turn_bench.tools.items = []
+
+    def searching(request: ChatRequest) -> list[ChatDelta]:
+        if not request.tools:
+            return saying("Nothing was found.")
+        return calling(("notes__search", json.dumps({"query": f"w{len(request.messages)}"})))
+
+    turn_bench.model.scripts = [searching]
+    events = stream_of(await turn_bench.ask(person, thread, "Find the letter."))
+    last = all_text(turn_bench.model.calls[-1])
+
+    assert events[-1][2]["outcome"] == "answered"
+    # Первый поиск — данные, дальше STALL_STOP раундов без нового, затем ответ.
+    assert len(turn_bench.model.calls) == STALL_STOP + 2
+    assert PROGRESS_STOP_NOTE.format(rounds=STALL_STOP) in last
+    # Просьба дозапросить не спорит с просьбой закончить.
+    assert CONCLUDE.split("{rounds}")[1] not in last
 
 
 def test_context_limits_are_chosen_per_model_route() -> None:

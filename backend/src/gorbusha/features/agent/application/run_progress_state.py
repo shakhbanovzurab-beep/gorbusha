@@ -1,13 +1,17 @@
 """The turn's durable plan and progress accounting, kept outside the model's context.
 
-Every new kind of work the model actually performs — a fresh read result fingerprint, a write
-that changed data, a changed plan or the server's verified completion — moves `progress_count`
-and clears the stall counter. A round that only repeats work already seen, returns an error,
-makes no-op writes, or calls anything after the server verified the task complete leaves
-`progress_count` unchanged and raises `stalled_rounds`; the round note and progress monitor
-use it to force a strategy change or stop the unproductive loop.
+Every new kind of work the model actually performs — a read that brought data not seen in this
+turn, a write that changed data, a changed plan or the server's verified completion — moves
+`progress_count` and clears the stall counter. A read is told by what it brought, not by how it
+was asked: another wording of a search that finds nothing again is no progress, and neither is
+loading a toolset. A round that only repeats work already seen, returns an error, makes no-op
+writes, or calls anything after the server verified the task complete leaves `progress_count`
+unchanged and raises `stalled_rounds`; the round note and progress monitor use it to force a
+strategy change or stop the unproductive loop.
 """
 
+import hashlib
+import json
 from dataclasses import dataclass, field
 from typing import Any, Final
 
@@ -22,8 +26,8 @@ log = structlog.stdlib.get_logger(__name__)
 
 # С какого числа раундов без прогресса модель получает предупреждение, и когда инструменты
 # забираются для честного финального ответа. Это не лимит задачи, а детектор зацикливания.
-STALL_WARN: Final = 6
-STALL_STOP: Final = 12
+STALL_WARN: Final = 3
+STALL_STOP: Final = 6
 
 
 def read_error(spec: ToolSpec[Any, Any], output: BaseModel | None) -> str | None:
@@ -34,13 +38,15 @@ def read_error(spec: ToolSpec[Any, Any], output: BaseModel | None) -> str | None
     return str(value) if value else None
 
 
-def read_progress_key(
-    spec: ToolSpec[Any, Any], result: ToolResult[Any], fingerprint: str
-) -> str | None:
-    """The identity of a read that brought data, or None when its output carries an error."""
-    if read_error(spec, result.output) is not None:
+def read_progress_key(spec: ToolSpec[Any, Any], result: ToolResult[Any]) -> str | None:
+    """The identity of the data a read brought, or None when its output carries an error."""
+    output = result.output
+    if output is None or read_error(spec, output) is not None:
         return None
-    return result.progress_key or fingerprint
+    if result.progress_key is not None:
+        return result.progress_key
+    data = json.dumps(output.model_dump(mode="json"), ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(f"{spec.name}:{data}".encode()).hexdigest()
 
 
 def output_changed(spec: ToolSpec[Any, Any], output: BaseModel | None) -> bool:
