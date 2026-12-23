@@ -1,7 +1,7 @@
 import { Package } from "lucide-react";
 
 import { PdfCopyLinkButton, PdfOpenButton } from "@/components/pdf-open-button";
-import { SheetHeaderCard } from "@/components/sheet-header-card";
+import { SheetHeaderCard, SheetMetaItem } from "@/components/sheet-header-card";
 import { moment } from "@/features/store-portal/domain/format";
 
 import type { StoreSale } from "../domain/sale";
@@ -14,21 +14,23 @@ export function SaleHeader({ sale }: { sale: StoreSale }) {
   return (
     <SheetHeaderCard
       icon={<Package />}
-      title={`Продажа ${sale.number}`}
+      title={
+        <>
+          Продажа <span className="whitespace-nowrap">{sale.number}</span>
+        </>
+      }
       meta={
         <>
-          <span>{moment(sale.at)}</span>
+          <SheetMetaItem>{moment(sale.at)}</SheetMetaItem>
           {sale.customer ? (
-            <>
-              <span aria-hidden="true" className="size-1 rounded-full bg-muted-foreground/50" />
+            <SheetMetaItem>
               <span className="truncate font-medium text-foreground/80">{sale.customer}</span>
-            </>
+            </SheetMetaItem>
           ) : null}
           {sale.manager ? (
-            <>
-              <span aria-hidden="true" className="size-1 rounded-full bg-muted-foreground/50" />
+            <SheetMetaItem>
               <span className="truncate">Менеджер: {sale.manager}</span>
-            </>
+            </SheetMetaItem>
           ) : null}
         </>
       }
@@ -46,7 +48,7 @@ export function SaleHeader({ sale }: { sale: StoreSale }) {
             load={(request) => loadSaleInvoice(sale.id, request)}
             label="Накладная PDF"
             errorMessage="Не удалось открыть накладную"
-            className="h-10 rounded-xl border-foreground/15 bg-transparent px-4 hover:bg-muted/50 dark:border-foreground/15 dark:bg-transparent dark:hover:bg-muted/50"
+            className="h-10 grow rounded-xl border-foreground/15 bg-transparent px-4 hover:bg-muted/50 dark:border-foreground/15 dark:bg-transparent dark:hover:bg-muted/50"
           />
           <PdfCopyLinkButton
             load={(request) => loadSaleInvoice(sale.id, request)}

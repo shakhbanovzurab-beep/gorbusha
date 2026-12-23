@@ -1,7 +1,7 @@
 import { Boxes, CalendarClock, MessageSquare, Package } from "lucide-react";
 
 import { AccountAvatar } from "@/components/account-avatar";
-import { SheetHeaderCard } from "@/components/sheet-header-card";
+import { SheetHeaderCard, SheetMetaItem } from "@/components/sheet-header-card";
 import { Button } from "@/components/ui/button";
 import { SheetFooter } from "@/components/ui/sheet";
 import { integer, itemsLabel, moment, money, shortDate } from "@/features/store-portal/domain/format";
@@ -24,18 +24,21 @@ export function OrderHeader({ order }: { order: StoreOrder }) {
   return (
     <SheetHeaderCard
       icon={<Package />}
-      title={`Заказ №${order.number}`}
+      title={
+        <>
+          Заказ <span className="whitespace-nowrap">№{order.number}</span>
+        </>
+      }
       meta={
         <>
-          <span className="inline-flex items-center gap-1.5">
+          <SheetMetaItem>
             <CalendarClock className="size-4 shrink-0" aria-hidden="true" />
             Создан {moment(order.createdAt)}
-          </span>
-          <span aria-hidden="true" className="size-1 rounded-full bg-muted-foreground/50" />
-          <span className="inline-flex min-w-0 items-center gap-1.5">
+          </SheetMetaItem>
+          <SheetMetaItem>
             <AccountAvatar name={order.supplierName} src={order.supplierAvatarUrl} shape="circle" className="size-5" />
             <span className="truncate font-medium text-foreground/80">{order.supplierName}</span>
-          </span>
+          </SheetMetaItem>
         </>
       }
       detail={

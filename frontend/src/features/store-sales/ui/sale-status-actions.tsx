@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { cn } from "cn";
 import { Trash2 } from "lucide-react";
 
 import {
@@ -19,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
 import { SALE_STATUS_LABELS, type SaleStatus, type StoreSale } from "../domain/sale";
+import { SALE_STATUS_LOOK } from "./sale-status-look";
 
 const STATUSES: SaleStatus[] = ["paid", "pending", "refunded"];
 
@@ -53,6 +55,13 @@ export function SaleStatusActions({
     setRefunding(true);
   };
 
+  /** Нажатие на действующий статус ничего не меняет, а у возврата открывает его причину. */
+  const choose = (status: SaleStatus) => {
+    if (status === "refunded") openRefund();
+    else if (status !== sale.status) void change(status);
+    else setRefunding(false);
+  };
+
   const refund = async () => {
     const note = reason.trim();
     if (!note) {
@@ -83,21 +92,29 @@ export function SaleStatusActions({
         </p>
       </div>
 
+      {/* На телефоне значок стоит над подписью: «Ожидает оплаты» помещается в треть экрана. */}
       <div className="grid grid-cols-3 gap-2">
-        {STATUSES.map((status) => (
-          <Button
-            key={status}
-            type="button"
-            size="sm"
-            className="w-full min-w-0 whitespace-nowrap px-1 sm:px-4"
-            style={{ fontSize: "clamp(10px, 2.8vw, 15px)" }}
-            variant={sale.status === status ? "default" : "outline"}
-            disabled={busy || (sale.status === status && status !== "refunded")}
-            onClick={() => (status === "refunded" ? openRefund() : void change(status))}
-          >
-            {SALE_STATUS_LABELS[status]}
-          </Button>
-        ))}
+        {STATUSES.map((status) => {
+          const { icon: Icon, tone } = SALE_STATUS_LOOK[status];
+          const current = sale.status === status;
+          return (
+            <Button
+              key={status}
+              type="button"
+              variant="outline"
+              aria-pressed={current}
+              disabled={busy}
+              className={cn(
+                "h-auto min-w-0 flex-col gap-1.5 whitespace-normal rounded-xl px-1 py-2.5 text-xs leading-tight sm:flex-row sm:text-sm",
+                current && tone,
+              )}
+              onClick={() => choose(status)}
+            >
+              <Icon aria-hidden="true" />
+              {SALE_STATUS_LABELS[status]}
+            </Button>
+          );
+        })}
       </div>
 
       {sale.status === "refunded" && sale.statusReason ? (
@@ -132,13 +149,13 @@ export function SaleStatusActions({
         </div>
       ) : null}
 
-      <div className="flex items-center justify-between gap-3 border-t pt-3">
+      <div className="flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-muted-foreground text-xs">Удаление уберёт продажу из выручки и аналитики.</p>
         <AlertDialog open={confirming} onOpenChange={setConfirming}>
           <AlertDialogTrigger asChild>
             <Button type="button" size="sm" variant="outline" className="text-destructive hover:text-destructive">
-              <Trash2 />
-              Удалить
+              <Trash2 data-icon="inline-start" />
+              Удалить продажу
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>

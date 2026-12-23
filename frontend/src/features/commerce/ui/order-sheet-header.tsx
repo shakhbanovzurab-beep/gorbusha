@@ -2,7 +2,7 @@ import { CalendarClock, Package } from "lucide-react";
 
 import { AccountAvatar } from "@/components/account-avatar";
 import { PdfCopyLinkButton, PdfOpenButton } from "@/components/pdf-open-button";
-import { SheetHeaderCard } from "@/components/sheet-header-card";
+import { SheetHeaderCard, SheetMetaItem } from "@/components/sheet-header-card";
 
 import type { Order } from "../domain/orders";
 import { loadOrderInvoice } from "../model/orders";
@@ -14,18 +14,21 @@ export function OrderHeader({ order }: { order: Order }) {
   return (
     <SheetHeaderCard
       icon={<Package />}
-      title={`Заказ №${order.number}`}
+      title={
+        <>
+          Заказ <span className="whitespace-nowrap">№{order.number}</span>
+        </>
+      }
       meta={
         <>
-          <span className="inline-flex items-center gap-1.5">
+          <SheetMetaItem>
             <CalendarClock className="size-4 shrink-0" aria-hidden="true" />
             Создан {createdLabel(order.createdAt)}
-          </span>
-          <span aria-hidden="true" className="size-1 rounded-full bg-muted-foreground/50" />
-          <span className="inline-flex min-w-0 items-center gap-1.5">
+          </SheetMetaItem>
+          <SheetMetaItem>
             <AccountAvatar name={order.storeName} src={order.storeAvatarUrl} shape="circle" className="size-5" />
             <span className="truncate font-medium text-foreground/80">{order.storeName}</span>
-          </span>
+          </SheetMetaItem>
         </>
       }
       status={<OrderStatusPill status={order.status} />}
@@ -35,7 +38,7 @@ export function OrderHeader({ order }: { order: Order }) {
             load={(request) => loadOrderInvoice(order.id, request)}
             label="Накладная PDF"
             errorMessage="Не удалось открыть накладную"
-            className="h-10 rounded-xl border-foreground/15 bg-transparent px-4 hover:bg-muted/50 dark:border-foreground/15 dark:bg-transparent dark:hover:bg-muted/50"
+            className="h-10 grow rounded-xl border-foreground/15 bg-transparent px-4 hover:bg-muted/50 dark:border-foreground/15 dark:bg-transparent dark:hover:bg-muted/50"
           />
           <PdfCopyLinkButton
             load={(request) => loadOrderInvoice(order.id, request)}
