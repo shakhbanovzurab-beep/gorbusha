@@ -16,8 +16,9 @@ const FREQUENCY_LABEL = {
   monthly: "form.monthly",
   yearly: "form.yearly",
 } as const;
-const LINKS = ["meeting", "task", "order", "supplier", "store", "user", "note", "event"] as const;
+const LINKS = ["room", "meeting", "task", "order", "supplier", "store", "user", "note", "event"] as const;
 const LINK_LABEL = {
+  room: "form.link_room",
   meeting: "form.link_meeting",
   task: "form.link_task",
   order: "form.link_order",

@@ -8,13 +8,16 @@ import { useFormatter, useTranslations } from "use-intl";
 
 import { NameDialog } from "@/components/name-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSearchParams } from "@/lib/navigation";
+import { usePathname, useRouter, useSearchParams } from "@/lib/navigation";
 
+import { asksNewMeeting } from "../domain/calendar-links";
 import { useCalendarEvents } from "../model/use-calendar-events";
 import { CalendarContextMenu } from "./calendar-context-menu";
 import { CalendarToolbar } from "./calendar-toolbar";
 import { CalendarView } from "./calendar-view";
 import { EventDialog } from "./event-dialog";
+
+const nextHour = () => startOfHour(addHours(new Date(), 1));
 
 function CalendarLoading() {
   const t = useTranslations("calendar");
@@ -30,6 +33,8 @@ export function Calendar() {
   const format = useFormatter();
   const controller = useCalendarController();
   const params = useSearchParams();
+  const pathname = usePathname();
+  const router = useRouter();
   const {
     events,
     categories,
@@ -59,6 +64,13 @@ export function Calendar() {
     opened.current = wanted;
     actions.open(event);
   }, [actions, events, wanted]);
+  // «Запланировать» из раздела встреч: форма события сразу с видеовстречей; адрес очищается, чтобы не открыть её снова.
+  const planning = asksNewMeeting(params);
+  useEffect(() => {
+    if (!planning) return;
+    actions.add({ date: nextHour(), allDay: false, meeting: true });
+    router.replace(pathname, { scroll: false });
+  }, [actions, pathname, planning, router]);
   // Until FullCalendar reports its period (in its own locale), the current month stands in.
   const [dateInfo, setDateInfo] = useState(() => {
     const now = new Date();
@@ -78,7 +90,7 @@ export function Calendar() {
         categories={categories}
         category={category}
         onCategoryChange={setCategory}
-        onAdd={() => actions.add({ date: startOfHour(addHours(new Date(), 1)), allDay: false })}
+        onAdd={() => actions.add({ date: nextHour(), allDay: false })}
       />
 
       <CalendarContextMenu

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu-items";
 import { Spinner } from "@/components/ui/spinner";
+import { newMeetingHref } from "@/features/calendar/domain/calendar-links";
 import { Link, useRouter } from "@/lib/navigation";
 
 import { startMeeting } from "../model/start-meeting";
@@ -69,7 +70,7 @@ export function NewMeetingButton({
             {t("actions.startNow")}
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link href={calendarHref}>
+            <Link href={newMeetingHref(calendarHref)}>
               <CalendarPlus />
               {t("actions.schedule")}
             </Link>

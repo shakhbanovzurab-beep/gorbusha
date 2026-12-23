@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 import type { CalendarCategory, EventDraft } from "../domain/calendar-event";
 import { EventFormPlanner } from "./event-form-planner";
+import { EventFormRoom } from "./event-form-room";
 import { EventFormSchedule } from "./event-form-schedule";
 
 /** The full event form: quick enough for a title, complete when the person needs it. */
@@ -74,6 +75,7 @@ export function EventForm({
             />
           </div>
           <EventFormSchedule draft={draft} patch={patch} />
+          <EventFormRoom draft={draft} patch={patch} />
         </TabsContent>
         <TabsContent value="details" className="flex min-w-0 flex-col gap-3">
           <EventFormPlanner draft={draft} patch={patch} categories={categories} onCreateCategory={onCreateCategory} />

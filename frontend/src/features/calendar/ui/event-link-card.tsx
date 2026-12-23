@@ -1,9 +1,11 @@
 "use client";
 
-import { Link2 } from "lucide-react";
+import { Copy, Link2 } from "lucide-react";
+import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { copyText } from "@/lib/copy-text";
 import { Link } from "@/lib/navigation";
 
 import type { CalendarEvent } from "../domain/calendar-event";
@@ -26,6 +28,11 @@ const LINK_LABEL = {
 export function EventLinkCard({ link }: { link: EventLink }) {
   const t = useTranslations("calendar");
   const common = useTranslations("common");
+  const copy = () =>
+    copyText(new URL(link.url, window.location.origin).href).then(
+      () => toast.success(common("feedback.linkCopied")),
+      () => toast.error(common("feedback.linkCopyFailed")),
+    );
 
   return (
     <div className="flex items-center gap-2 rounded-lg border bg-muted/30 p-3">
@@ -35,7 +42,24 @@ export function EventLinkCard({ link }: { link: EventLink }) {
         <p className="truncate text-sm" dir="auto">
           {link.title || t(LINK_LABEL[link.type as keyof typeof LINK_LABEL] ?? "details.linked")}
         </p>
+        {link.type === "room" ? (
+          <p className="truncate text-muted-foreground text-xs" dir="ltr">
+            {link.url}
+          </p>
+        ) : null}
       </div>
+      {link.type === "room" ? (
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="outline"
+          aria-label={common("actions.copyLink")}
+          title={common("actions.copyLink")}
+          onClick={() => void copy()}
+        >
+          <Copy />
+        </Button>
+      ) : null}
       <Button asChild size="sm" variant="outline">
         {link.url.startsWith("http") ? (
           <a href={link.url} target="_blank" rel="noreferrer">

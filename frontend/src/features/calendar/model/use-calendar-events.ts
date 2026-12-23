@@ -69,8 +69,10 @@ export function useCalendarEvents() {
   const save = (draft: EventDraft, seriesId?: string): Promise<void> => {
     const request = seriesId ? calendarApi.update(seriesId, bodyOf(draft)) : calendarApi.create(bodyOf(draft));
     return request.then(
-      () => {
+      (row) => {
         setEditor(null);
+        // Комнату открыло сохранение: карточка события сразу показывает ссылку, которую пора отправить участникам.
+        if (draft.linkedType === "room" && !draft.linkedId) setDetail(eventOf(row));
         refresh();
         toast.success(t(seriesId ? "updated" : "created"));
       },
@@ -144,7 +146,7 @@ export function useCalendarEvents() {
         },
       });
     },
-    add: ({ date, end, allDay }: EventSlot) =>
+    add: ({ date, end, allDay, meeting = false }: EventSlot) =>
       setEditor({
         draft: {
           title: "",
@@ -157,7 +159,7 @@ export function useCalendarEvents() {
           recurrence: null,
           color: null,
           categoryId: null,
-          linkedType: null,
+          linkedType: meeting ? "room" : null,
           linkedId: null,
         },
       }), // fmt: skip

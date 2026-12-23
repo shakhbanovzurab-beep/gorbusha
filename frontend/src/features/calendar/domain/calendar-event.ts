@@ -52,8 +52,8 @@ export type CalendarEvent = {
 /** What the event form edits; the API builds the rest from it. */
 export type EventDraft = Omit<CalendarEvent, "id" | "seriesId" | "categoryName" | "categoryColor" | "link">;
 
-/** Where a new event goes: a whole day, or a chosen start and end in the grid. */
-export type EventSlot = { date: Date; end?: Date; allDay: boolean };
+/** Where a new event goes: a whole day, or a chosen start and end in the grid; `meeting` asks for a video room. */
+export type EventSlot = { date: Date; end?: Date; allDay: boolean; meeting?: boolean };
 
 /** The same event moved by whole days, keeping its length. */
 export const shiftEvent = (event: CalendarEvent, days: number): CalendarEvent => ({

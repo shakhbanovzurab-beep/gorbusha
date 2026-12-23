@@ -3,6 +3,7 @@ import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { newMeetingHref } from "@/features/calendar/domain/calendar-links";
 import { Link } from "@/lib/navigation";
 
 // Each state's title and description are `empty.<kind>` in the catalog; the action's text is `actions.<labelKey>`.
@@ -21,7 +22,7 @@ export function MeetingsEmpty({
 }) {
   const t = useTranslations("meetings");
   const { icon: Icon, action: baseAction } = STATES[kind];
-  const action = baseAction ? { ...baseAction, href: calendarHref } : null;
+  const action = baseAction ? { ...baseAction, href: newMeetingHref(calendarHref) } : null;
   return (
     <Empty className="rounded-xl border border-dashed">
       <EmptyHeader>
