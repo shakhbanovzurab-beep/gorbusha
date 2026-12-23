@@ -7,7 +7,7 @@ Two listings with one `key` are the identical product — brand, model, memory, 
 alone, so it survives a change of supplier.
 """
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Protocol
@@ -77,6 +77,12 @@ class MarketSupply(Protocol):
 
     async def goods(self, session: AsyncSession) -> SupplyGoods:
         """Every active supplier's listing in roubles, in the caller's transaction."""
+        ...
+
+    async def listings_of(
+        self, session: AsyncSession, products: Collection[UUID]
+    ) -> Mapping[UUID, SupplyListing]:
+        """The listings of these products alone, by `good_id` as in `SupplyGoods.by_product`."""
         ...
 
     def identify(

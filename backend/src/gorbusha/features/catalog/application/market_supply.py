@@ -1,9 +1,11 @@
 """The suppliers' goods for a store's on-demand showcase (`MARKET_SUPPLY`, ADR 0125)."""
 
-from collections.abc import Sequence
+import asyncio
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Final
+from typing import Any, Final
+from uuid import UUID
 
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -54,24 +56,33 @@ class MarketSupplyReader:
     Every store reads the same listings, and turning rows into listings costs the event loop
     more than the query. The fingerprint is computed by PostgreSQL in the caller's
     transaction, so a cached answer is never older than the market the caller sees.
+
+    Callers that meet a changed market read it one after another: each reading holds every
+    listing in memory, and several at once exceeded the memory of a queue worker.
     """
 
     def __init__(self) -> None:
         self._snapshot: _Snapshot | None = None
+        self._reading = asyncio.Lock()
 
     async def goods(self, session: AsyncSession) -> SupplyGoods:
         """Every active supplier's listing in roubles, cheapest first within a product."""
         count, total = (await session.execute(FINGERPRINT)).one()
         fingerprint = (int(count), Decimal(total))
-        known = self._snapshot
-        if known is not None and known.fingerprint == fingerprint:
-            return known.goods
-        rows = await session.execute(
-            sa.select(SUPPLY).order_by(SUPPLY.c.price, SUPPLY.c.listing_id, SUPPLY.c.country)
-        )
-        goods = _indexed([item for row in rows.mappings() if (item := _listing(row)) is not None])
-        self._snapshot = _Snapshot(fingerprint, goods)
-        return goods
+        async with self._reading:
+            known = self._snapshot
+            if known is not None and known.fingerprint == fingerprint:
+                return known.goods
+            goods = _indexed(_parsed(await session.execute(_listings())))
+            self._snapshot = _Snapshot(fingerprint, goods)
+            return goods
+
+    async def listings_of(
+        self, session: AsyncSession, products: Collection[UUID]
+    ) -> Mapping[UUID, SupplyListing]:
+        """The listings of these products alone: one order must not cost the whole market."""
+        rows = await session.execute(_listings().where(SUPPLY.c.product_id.in_(products)))
+        return _indexed(_parsed(rows)).by_product
 
     def identify(
         self, name: str, *, memory: str = "", color: str = "", country: str = ""
@@ -79,6 +90,14 @@ class MarketSupplyReader:
         """The product a store's own good is, by its name and characteristics."""
         keys = good_keys("", name, memory, color, country)
         return None if keys is None else GoodIdentity(*keys)
+
+
+def _listings() -> sa.Select[Any]:
+    return sa.select(SUPPLY).order_by(SUPPLY.c.price, SUPPLY.c.listing_id, SUPPLY.c.country)
+
+
+def _parsed(rows: sa.Result[Any]) -> list[SupplyListing]:
+    return [item for row in rows.mappings() if (item := _listing(row)) is not None]
 
 
 def _listing(row: sa.RowMapping) -> SupplyListing | None:

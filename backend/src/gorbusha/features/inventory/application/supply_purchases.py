@@ -27,11 +27,13 @@ async def link_order(
     their way must still meet the buyers who wait for them.
     """
     lines = await ports.get(STORE_PURCHASES).order_lines(session, org_id, order_id)
-    market = await ports.get(MARKET_SUPPLY).goods(session)
+    listings = await ports.get(MARKET_SUPPLY).listings_of(
+        session, {line.supplier_product_id for line in lines}
+    )
     found = {
         line.product_id: listing.identity.key
         for line in lines
-        if (listing := market.by_product.get(line.product_id)) is not None
+        if (listing := listings.get(line.product_id)) is not None
     }
     await write_links(session, org_id, found, now)
 

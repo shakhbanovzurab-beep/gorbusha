@@ -150,7 +150,7 @@ class StorePurchasesReader(StorePurchases):
             .order_by(OrderItem.product_id, OrderItem.country)
         )
         return tuple(
-            OrderedLine(good_id(product_id, country), int(quantity))
+            OrderedLine(good_id(product_id, country), int(quantity), product_id)
             for product_id, country, quantity in rows
         )
 

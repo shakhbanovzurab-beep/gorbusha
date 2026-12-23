@@ -51,6 +51,8 @@ class OrderedLine:
 
     product_id: UUID
     quantity: int
+    # Товар поставщика, к которому строка относится, без страны (`good_id`).
+    supplier_product_id: UUID
 
 
 class StorePurchases(Protocol):

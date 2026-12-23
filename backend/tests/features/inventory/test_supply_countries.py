@@ -7,6 +7,7 @@ from decimal import Decimal
 import sqlalchemy as sa
 
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.catalog.application.market_supply import MarketSupplyReader
 from gorbusha.features.catalog.infrastructure.market_records import MarketListing
 from gorbusha.features.catalog.infrastructure.records import ProductOffer
 from gorbusha.features.inventory.application.supply_purchases import link_order
@@ -96,3 +97,20 @@ async def test_the_ordered_country_is_bought_reserved_and_delivered(db: Database
         "IT": 4,
         "JP": 3,
     }
+
+
+async def test_the_listings_of_one_product_are_those_of_the_whole_market(
+    db: DatabaseAccess,
+) -> None:
+    supplier = await two_countries(db)
+    await seed_supplier(db, (row("Galaxy S26 256GB Black", "Samsung", "80000", "SUP-9", 4),))
+    product, _ = await listing_of(db, supplier)
+    reader = MarketSupplyReader()
+
+    async with db.transactions.begin(TenancyScope(), read_only=True) as session:
+        market = (await reader.goods(session)).by_product
+        found = await reader.listings_of(session, {product})
+
+    assert len(found) == 3
+    assert found == {key: item for key, item in market.items() if item.product_id == product}
+    assert len(market) > len(found)
