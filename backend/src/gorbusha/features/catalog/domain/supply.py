@@ -89,8 +89,8 @@ def good_keys(
 def _with_memory(name: str, memory: str) -> tuple[str, str | None]:
     """The name and the storage to compare by: a name without memory takes the field's.
 
-    A store writes the field its own way — «256 ГБ», «12/256», «256» — so it is read like a
-    name; a bare number means gigabytes.
+    A store writes the field its own way — with a unit in its language, as "12/256" or as a bare
+    "256" — so it is read like a name; a bare number means gigabytes.
     """
     value = normalize(memory)
     if value.isdigit():

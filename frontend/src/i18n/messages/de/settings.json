@@ -157,7 +157,7 @@
       "title": "Sortimentsübertragung",
       "beta": "Beta",
       "description": "Waren der Lieferanten erscheinen in „Meine Produkte“ und in Ihrem Schaufenster mit Ihrem Aufschlag. Sie kaufen erst nach der Bestellung des Kunden ein. Eigene Waren bleiben, identische werden zu einer Position zusammengeführt.",
-      "failed": "Das Werkzeug konnte nicht geändert werden"
+      "failed": "Das Tool konnte nicht geändert werden"
     }
   }
 }

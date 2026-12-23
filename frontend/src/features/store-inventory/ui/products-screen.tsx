@@ -2,21 +2,15 @@
 
 import { useState } from "react";
 
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-
 import { Button } from "@/components/ui/button";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { LIVE_FALLBACK_MS, useLiveData } from "@/hooks/use-live-data";
 import { useSearchParams } from "@/lib/navigation";
 
 import { type ProductRowAction, productKey, type StockFilter, type StoreProduct } from "../domain/product";
 import type { OriginFilter } from "../domain/supply";
-import { loadCategories } from "../model/categories";
-import { loadProducts } from "../model/products";
 import { resultsStatus } from "../model/results-status";
 import { useProductActions } from "../model/use-product-actions";
 import { useProductBulk } from "../model/use-product-bulk";
-import { useSupplyOverview } from "../model/use-supply";
+import { useProductList } from "../model/use-product-list";
 import { CategoryManagerDialog } from "./category-manager-dialog";
 import { OriginSelect } from "./origin-filter";
 import { PriceImportDialog } from "./price-import-dialog";
@@ -31,13 +25,10 @@ import { ProductsTable } from "./products-table";
 import { ProductsToolbar } from "./products-toolbar";
 import { SupplySection } from "./supply-section";
 
-const EMPTY_TOTALS = { count: 0, units: 0, supplyUnits: 0, purchaseValue: 0, retailValue: 0 };
-
 /** «Мои товары»: закупленный ассортимент, ручные позиции, остатки и цены реализации. */
 export function ProductsScreen() {
   const requested = useSearchParams().get("q") ?? "";
   const [query, setQuery] = useState(requested);
-  const appliedQuery = useDebouncedValue(query, 250);
   const [stock, setStock] = useState<StockFilter>("all");
   const [category, setCategory] = useState("");
   const [origin, setOrigin] = useState<OriginFilter>("all");
@@ -47,25 +38,16 @@ export function ProductsScreen() {
   const [managingCategories, setManagingCategories] = useState(false);
   const [productAction, setProductAction] = useState<{ kind: ProductRowAction; product: StoreProduct } | null>(null);
 
-  const supply = useSupplyOverview();
-  const broadcasting = supply.data?.enabled === true;
-  const shownOrigin = broadcasting ? origin : "all";
-  const categories = useQuery({ queryKey: ["store-categories"], queryFn: loadCategories });
-  const products = useInfiniteQuery({
-    queryKey: ["store-inventory", appliedQuery, stock, category, shownOrigin],
-    queryFn: ({ pageParam }) =>
-      loadProducts({ query: appliedQuery, stock, category, origin: shownOrigin, cursor: pageParam }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
-  });
-  const items = products.data?.pages.flatMap((page) => page.items) ?? [];
-  const totals = products.data?.pages[0]?.totals ?? EMPTY_TOTALS;
-  const totalCount = products.data?.pages[0]?.totalCount ?? 0;
-  const categoryItems = categories.data ?? [];
+  const {
+    supply,
+    products,
+    items,
+    totals,
+    totalCount,
+    categories: categoryItems,
+    refresh: refreshInventory,
+  } = useProductList({ query, stock, category, origin });
   const categoryNames = categoryItems.map((item) => item.name);
-  const refreshInventory = () => Promise.all([categories.refetch(), products.refetch()]);
-  // Цены и остатки поставщиков меняются без событий для магазина, поэтому с трансляцией список сверяется сам.
-  useLiveData(["inventory"], refreshInventory, broadcasting ? { intervalMs: LIVE_FALLBACK_MS } : undefined);
   const bulk = useProductBulk({ items, refresh: refreshInventory });
 
   const actions = useProductActions({
@@ -78,7 +60,7 @@ export function ProductsScreen() {
       <h1 className="sr-only">Мои товары</h1>
 
       <ProductsStats totals={totals} />
-      {supply.data && broadcasting ? <SupplySection overview={supply.data} /> : null}
+      {supply ? <SupplySection overview={supply} /> : null}
 
       <div className="flex flex-col gap-3">
         <ProductsToolbar
@@ -93,7 +75,7 @@ export function ProductsScreen() {
           total={totalCount}
           onAdd={() => setAdding(true)}
         >
-          {broadcasting ? <OriginSelect value={origin} onChange={setOrigin} /> : null}
+          {supply ? <OriginSelect value={origin} onChange={setOrigin} /> : null}
         </ProductsToolbar>
 
         {bulk.count > 0 ? (

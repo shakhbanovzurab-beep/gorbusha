@@ -156,7 +156,7 @@
     "onDemand": {
       "title": "Diffusion de l’assortiment",
       "beta": "Beta",
-      "description": "Les produits des fournisseurs apparaissent dans « Mes produits » et dans votre vitrine avec votre marge. Vous achetez après la commande du client. Vos produits restent, les identiques sont réunis en une seule position.",
+      "description": "Les produits des fournisseurs apparaissent dans « Mes produits » et dans votre vitrine avec votre marge. Vous achetez après la commande du client. Vos produits restent, les identiques sont réunis en une seule position.",
       "failed": "Impossible de modifier l’outil"
     }
   }

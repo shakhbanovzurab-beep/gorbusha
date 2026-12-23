@@ -100,47 +100,63 @@ def by_priority(rows: Sequence[AssortmentItem]) -> list[AssortmentItem]:
 
 
 def _own_position(key: str, rows: Sequence[AssortmentItem], view: SupplyView) -> AssortmentItem:
-    decision = view.decisions.get(key, NO_DECISION)
-    first, *others = by_priority(rows)
+    ordered = by_priority(rows)
     balance = balance_of(key, rows, view)
-    on_hand = [row for row in (first, *others) if row_balance(row) > 0] if balance > 0 else []
-    costs = [row.purchase_price for row in on_hand if row.purchase_price is not None]
-    own_price = next(
-        (row.own_retail for row in (first, *others) if row.own_retail is not None), None
-    )
-    facts, retail = _supply_facts(
-        key,
-        view,
-        _Own(
-            balance=balance,
-            cost=max(costs, default=None),
-            idle_cost=first.purchase_price,
-            price=own_price,
-        ),
-    )
+    own = _own_side(ordered, balance)
+    facts, retail = _supply_facts(key, view, own)
     chosen = _chosen(key, view)
-    category = next((row.category for row in (first, *others) if row.category.strip()), "")
-    if not category and chosen is not None:
-        category = _category(chosen, decision, view.settings)
+    skus = _skus(key, rows)
     return replace(
-        first,
-        name=first.name or ("" if chosen is None else chosen.name),
-        category=category,
-        memory=first.memory or ("" if chosen is None else chosen.memory),
-        color=first.color or ("" if chosen is None else chosen.color),
-        country=first.country or ("" if chosen is None else chosen.identity.country),
+        _described(ordered[0], chosen),
+        category=_own_category(key, ordered, chosen, view),
         retail_price=retail,
-        own_retail=own_price,
+        own_retail=own.price,
         purchased=sum(row.purchased for row in rows),
-        sold=sum(view.sold.get(normalize_sku(sku), 0) for sku in _skus(key, rows)),
+        sold=sum(view.sold.get(normalize_sku(sku), 0) for sku in skus),
         stock=max(0, balance) + facts.offered,
         supply=replace(
             facts,
-            skus=_skus(key, rows),
+            skus=skus,
             rows=tuple(row.id for row in rows if row.id is not None),
             products=tuple(row.product_id for row in rows if row.product_id is not None),
         ),
     )
+
+
+def _own_side(ordered: Sequence[AssortmentItem], balance: int) -> _Own:
+    """What the store's rows of a position cost and sell at, the shown row first."""
+    on_hand = [row for row in ordered if row_balance(row) > 0] if balance > 0 else []
+    costs = [row.purchase_price for row in on_hand if row.purchase_price is not None]
+    prices = (row.own_retail for row in ordered if row.own_retail is not None)
+    return _Own(
+        balance=balance,
+        cost=max(costs, default=None),
+        idle_cost=ordered[0].purchase_price,
+        price=next(prices, None),
+    )
+
+
+def _described(row: AssortmentItem, chosen: Listing | None) -> AssortmentItem:
+    """The store's row; what it does not say about the good, the supplier's listing does."""
+    if chosen is None:
+        return row
+    return replace(
+        row,
+        name=row.name or chosen.name,
+        memory=row.memory or chosen.memory,
+        color=row.color or chosen.color,
+        country=row.country or chosen.identity.country,
+    )
+
+
+def _own_category(
+    key: str, ordered: Sequence[AssortmentItem], chosen: Listing | None, view: SupplyView
+) -> str:
+    """The first category the store gave a row of the position, or the broadcast's."""
+    category = next((row.category for row in ordered if row.category.strip()), "")
+    if category or chosen is None:
+        return category
+    return _category(chosen, view.decisions.get(key, NO_DECISION), view.settings)
 
 
 def _supplier_position(
@@ -191,31 +207,19 @@ def _supply_facts(key: str, view: SupplyView, own: _Own) -> tuple[SupplyFacts, D
     decision = view.decisions.get(key, NO_DECISION)
     chosen = _chosen(key, view)
     incoming = view.incoming.get(key, 0)
-    owed = max(0, -own.balance - incoming)
-    free = 0 if chosen is None else max(0, chosen.available - owed)
     fixed = own.price if own.price is not None else decision.retail_price
     # Своя цена ниже закупочной: единицы поставщика по ней были бы проданы в убыток.
     below_cost = fixed is not None and chosen is not None and fixed < chosen.price
-    offered = 0 if below_cost else free
-    costs = [
-        cost
-        for cost in (own.cost, chosen.price if chosen is not None and offered > 0 else None)
-        if cost is not None
-    ]
-    idle = own.idle_cost if chosen is None else chosen.price
-    cost = max(costs, default=idle)
-    markup = decision.markup or view.markup
-    retail = fixed
-    if retail is None and cost is not None and markup is not None:
-        retail = price_with_markup(cost, markup)
+    offered = 0 if below_cost else _free_units(chosen, max(0, -own.balance - incoming))
+    cost = _unit_cost(own, chosen, offered)
     facts = SupplyFacts(
         sku=key,
         broadcast=chosen is not None,
-        supplier_id=None if chosen is None else chosen.supplier_id,
-        supplier_name="" if chosen is None else chosen.supplier_name,
-        product_id=None if chosen is None else chosen.product_id,
-        price=None if chosen is None else chosen.price,
-        available=0 if chosen is None else chosen.available,
+        supplier_id=None,
+        supplier_name="",
+        product_id=None,
+        price=None,
+        available=0,
         offered=offered,
         balance=own.balance,
         incoming=incoming,
@@ -226,7 +230,39 @@ def _supply_facts(key: str, view: SupplyView, own: _Own) -> tuple[SupplyFacts, D
         fixed_price=decision.retail_price,
         skus=(key,),
     )
-    return facts, retail
+    if chosen is not None:
+        facts = replace(
+            facts,
+            supplier_id=chosen.supplier_id,
+            supplier_name=chosen.supplier_name,
+            product_id=chosen.product_id,
+            price=chosen.price,
+            available=chosen.available,
+        )
+    return facts, _retail(fixed, cost, decision.markup or view.markup)
+
+
+def _free_units(chosen: Listing | None, owed: int) -> int:
+    """The supplier's units left after the ones the store has already sold."""
+    return 0 if chosen is None else max(0, chosen.available - owed)
+
+
+def _unit_cost(own: _Own, chosen: Listing | None, offered: int) -> Decimal | None:
+    """The dearest unit of the position; with none on sale, what the next one would cost."""
+    if chosen is None:
+        return own.idle_cost if own.cost is None else own.cost
+    if own.cost is None:
+        return chosen.price
+    return max(own.cost, chosen.price) if offered > 0 else own.cost
+
+
+def _retail(
+    fixed: Decimal | None, cost: Decimal | None, markup: StoreMarkup | None
+) -> Decimal | None:
+    """The price set by hand, otherwise the markup over the cost."""
+    if fixed is not None or cost is None or markup is None:
+        return fixed
+    return price_with_markup(cost, markup)
 
 
 def _chosen(key: str, view: SupplyView) -> Listing | None:

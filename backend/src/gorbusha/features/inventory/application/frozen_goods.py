@@ -1,6 +1,7 @@
 """Writing the frozen new values of many goods in one pass over the store's rows."""
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
@@ -25,26 +26,14 @@ async def write_frozen_goods(
     suppliers' goods (ADR 0125): its category and its `markup_percent` belong to the position.
     A value the entry lacks stays as it is.
     """
-    products = list(
-        await session.scalars(select(StoreProduct).where(StoreProduct.org_id == org_id))
-    )
-    by_id = {row.id: row for row in products}
-    by_product = {row.product_id: row for row in products if row.product_id is not None}
+    rows = await _StoreRows.read(session, org_id, now)
     decisions = await decision_rows(
         session, org_id, [str(entry["supply"]) for entry in entries if entry.get("supply")], now
     )
     found = changed = 0
     for entry in entries:
         decided = bool(entry.get("supply")) and _decide(decisions.edit(str(entry["supply"])), entry)
-        raw_row, raw_product = entry.get("row"), entry.get("product_id")
-        product = by_id.get(UUID(str(raw_row))) if raw_row else None
-        product_id = UUID(str(raw_product)) if raw_product else None
-        if product is None and product_id is not None:
-            product = by_product.get(product_id)
-        if product is None and product_id is not None:
-            product = settings_row(org_id, product_id, now)
-            session.add(product)
-            by_product[product_id] = product
+        product = rows.named_by(entry)
         if product is None and not entry.get("supply"):
             continue
         found += 1
@@ -54,6 +43,43 @@ async def write_frozen_goods(
         changed += written or decided
     await session.flush()
     return found, changed
+
+
+@dataclass(frozen=True, slots=True)
+class _StoreRows:
+    """The store's rows as the entries name them."""
+
+    session: AsyncSession
+    org_id: UUID
+    now: datetime
+    by_id: dict[UUID, StoreProduct]
+    by_product: dict[UUID, StoreProduct]
+
+    @classmethod
+    async def read(cls, session: AsyncSession, org_id: UUID, now: datetime) -> _StoreRows:
+        """Every row of the store."""
+        products = list(
+            await session.scalars(select(StoreProduct).where(StoreProduct.org_id == org_id))
+        )
+        return cls(
+            session, org_id, now,
+            by_id={row.id: row for row in products},
+            by_product={row.product_id: row for row in products if row.product_id is not None},
+        )  # fmt: skip
+
+    def named_by(self, entry: Mapping[str, object]) -> StoreProduct | None:
+        """The entry's row; a bought good without settings of its own gets them."""
+        raw_row, raw_product = entry.get("row"), entry.get("product_id")
+        product = self.by_id.get(UUID(str(raw_row))) if raw_row else None
+        if product is not None or not raw_product:
+            return product
+        product_id = UUID(str(raw_product))
+        product = self.by_product.get(product_id)
+        if product is None:
+            product = settings_row(self.org_id, product_id, self.now)
+            self.session.add(product)
+            self.by_product[product_id] = product
+        return product
 
 
 def _decide(decision: StoreSupplyGood, entry: Mapping[str, object]) -> bool:

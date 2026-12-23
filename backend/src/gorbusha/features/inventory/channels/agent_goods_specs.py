@@ -45,12 +45,12 @@ class ListGoods(Strict):
     cursor: str | None = Field(
         default=None,
         max_length=4_000,
-        description="The previous page's next_cursor; null for the first page.",
+        description="The previous page's next_cursor.",
     )
     view: Literal["full", "compact"] = Field(
         default="full",
         description="full pages complete goods; compact returns the whole filtered list at once "
-        "as SKU<TAB>name lines, for classifying a large assortment.",
+        "as SKU<TAB>name lines.",
     )
 
 
@@ -76,7 +76,7 @@ class Good(BaseModel):
     name: str = Field(description="Its name.")
     supplier: str = Field(description="Who it was bought from, or who ships it.")
     source: str = Field(
-        description="purchase: bought on the platform; manual: added by hand; supply: a "
+        description="purchase, bought on the platform, manual, added by hand, or supply, a "
         "supplier's good the store shows and buys only after its own buyer orders."
     )
     category: str = Field(description="Its category; an empty string means uncategorized.")
@@ -128,11 +128,10 @@ GOODS: Final = ToolSpec(
     toolset=TOOLSET,
     description=(
         "List the goods the store sells (the My products page): bought on the platform, added by "
-        "hand, or shown from a supplier's stock and bought on demand: SKU, supplier, category, "
-        "unit cost, retail price, units sold and on hand; the "
-        "totals cover every good that fits. What runs out: runs_out_days; what does not sell: "
-        "unsold_days. Pass next_cursor as cursor until it is null to read everything, limit 50 "
-        "or less for whole pages; for a taxonomy call once with view='compact'."
+        "hand, or shown from a supplier's stock and bought on demand, with cost, retail price and "
+        "units; the totals cover every good that fits. What runs out: runs_out_days; what does "
+        "not sell: unsold_days. Pass next_cursor as cursor until it is null to read everything, "
+        "limit 50 or less for whole pages; for a taxonomy call once with view='compact'."
     ),
     input=ListGoods,
     output=Goods,

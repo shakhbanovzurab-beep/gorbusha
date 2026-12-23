@@ -34,8 +34,7 @@ class GoodChange(Strict):
     supply_sku: str | None = Field(
         default=None,
         max_length=20,
-        description="SKU of a good whose source is supply; it takes a price and a category, "
-        "never stock.",
+        description="A supply good's SKU; it takes a price and a category, never stock.",
     )
     category: str | None = Field(
         default=None,
@@ -86,19 +85,17 @@ class AddGoods(Strict):
 
 
 class RemoveGoods(Strict):
-    """Goods to remove: up to 50 row ids, or every good in My products."""
+    """Goods to remove: by row ids, or all."""
 
     ids: list[UUID] | None = Field(
         default=None,
         min_length=1,
         max_length=50,
-        description="Row ids of up to 50 goods; omit when all is true.",
+        description="Row ids of up to 50 goods.",
     )
     all: bool = Field(
         default=False,
-        description=(
-            "Remove every good in My products in one call and one card instead of batches."
-        ),
+        description="Remove every good in My products.",
     )
 
     @model_validator(mode="after")
@@ -166,8 +163,7 @@ EDIT: Final = _write(
     "price at cost plus 25 %, move to a category — pass rule: one call changes every good that "
     "fits, and the server counts the prices; never list goods or count their prices yourself for "
     "that. Pass changes only when goods get values of their own: a bought good by product_id, a "
-    "manual item by id, as inventory.products lists them. Changing a value to what it already is "
-    "changes nothing.",
+    "manual item by id, a supply good by supply_sku. An equal value changes nothing.",
     (EditGoods, Edited), Reversibility.REVERSIBLE,
 )  # fmt: skip
 ADD: Final = _write(
@@ -179,9 +175,8 @@ ADD: Final = _write(
 REMOVE: Final = _write(
     "inventory.remove",
     "Remove goods from My products. For a request to delete all goods, call once with "
-    "all=true and no ids: the whole list is one call and one card, never page and delete in "
-    "batches. Otherwise pass up to 50 row ids. A manual item is deleted; a bought good is "
-    "hidden from My products while its orders stay.",
+    "all=true and no ids, never page and delete in batches. Otherwise pass up to 50 row ids. A "
+    "manual item is deleted; a bought good is hidden from My products while its orders stay.",
     (RemoveGoods, Changed), Reversibility.IRREVERSIBLE,
     previews=(CHANGE_WORDING, REMOVE_ALL_WORDING),
 )  # fmt: skip

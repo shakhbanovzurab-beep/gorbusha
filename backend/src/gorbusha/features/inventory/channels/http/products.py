@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Query, Response
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.inventory.application.assortment import AssortmentFilters
+from gorbusha.features.inventory.application.assortment import AssortmentFilters, AssortmentPage
 from gorbusha.features.inventory.application.imports import StoreProductImports
 from gorbusha.features.inventory.application.products import PurchaseSettings, StoreProducts
 from gorbusha.features.inventory.channels.http.access import (
@@ -173,6 +173,22 @@ def _bulk_routes(router: APIRouter, products: StoreProducts, dependency: StoreDe
         return BulkResultOut(deleted=deleted)
 
 
+def _page_out(page: AssortmentPage) -> StoreProductList:
+    """The contract's view of one page of the assortment."""
+    return StoreProductList(
+        items=[item_out(item) for item in page.items],
+        next_cursor=page.next_cursor,
+        totals=StoreProductTotals(
+            count=page.totals.count,
+            units=page.totals.units,
+            supply_units=page.totals.supply_units,
+            purchase_value=page.totals.purchase_value,
+            retail_value=page.totals.retail_value,
+        ),
+        total_count=page.total_count,
+    )
+
+
 def _product_routes(
     router: APIRouter, products: StoreProducts, dependency: StoreDependency
 ) -> None:
@@ -193,18 +209,7 @@ def _product_routes(
                 cursor=query.cursor,
             ),
         )
-        return StoreProductList(
-            items=[item_out(item) for item in page.items],
-            next_cursor=page.next_cursor,
-            totals=StoreProductTotals(
-                count=page.totals.count,
-                units=page.totals.units,
-                supply_units=page.totals.supply_units,
-                purchase_value=page.totals.purchase_value,
-                retail_value=page.totals.retail_value,
-            ),
-            total_count=page.total_count,
-        )
+        return _page_out(page)
 
     @router.post("", status_code=HTTPStatus.CREATED)
     async def create_manual(
