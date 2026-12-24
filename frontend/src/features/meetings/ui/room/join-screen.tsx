@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
+import { cn } from "cn";
 import { ArrowRight } from "lucide-react";
 import { useTranslations } from "use-intl";
 
@@ -10,12 +11,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { APP_CONFIG } from "@/config/app-config";
 
-import { endLobbyRoom } from "../../model/end-lobby-room";
 import type { LocalMedia } from "../../model/local-media";
 import type { JoinFlow } from "../../model/use-join-flow";
 import { CallMarks } from "./call-marks";
 import { GuestNameForm } from "./guest-name-form";
 import { SelfPreview } from "./self-preview";
+
+// Название до двух строк крупного кегля; длиннее — мельче, чтобы кнопка входа оставалась на экране.
+const LONG_TITLE = 40;
 
 type JoinPanelProps = Omit<JoinScreenProps, "media"> & { named: string; onNamed: (value: string) => void };
 
@@ -44,8 +47,9 @@ function JoinPanel({ flow, named, onNamed, onName, onEnter, onLeave }: JoinPanel
       </div>
     );
   const { room } = flow.joined;
+  const title = room.title ?? t("untitled");
   return (
-    <div className="flex flex-col gap-6 lg:h-full">
+    <div className="flex flex-1 flex-col gap-6">
       <div className="flex flex-col gap-3">
         <p className="inline-flex items-center gap-2 font-medium text-[10px] text-muted-foreground uppercase tracking-[0.28em]">
           <span className="size-1.5 rounded-full bg-foreground" />
@@ -54,9 +58,14 @@ function JoinPanel({ flow, named, onNamed, onName, onEnter, onLeave }: JoinPanel
         <h1
           id="join-title"
           dir="auto"
-          className="text-balance font-semibold text-3xl leading-[1.02] tracking-[-0.04em] sm:text-4xl"
+          className={cn(
+            "wrap-anywhere text-balance font-semibold",
+            title.length > LONG_TITLE
+              ? "text-xl leading-snug tracking-tight sm:text-2xl"
+              : "text-3xl leading-[1.02] tracking-[-0.04em] sm:text-4xl",
+          )}
         >
-          {room.title ?? t("untitled")}
+          {title}
         </h1>
       </div>
       <CallMarks marks={{ notes: room.notes_on, recording: room.recording }} />
@@ -97,21 +106,6 @@ type JoinScreenProps = {
 /** Лобби: свой кадр и устройства; гость называет себя; перед входом видно, ведёт ли Leo заметки и идёт ли запись. */
 export function JoinScreen({ flow, media, onName, onEnter, onLeave }: JoinScreenProps) {
   const [named, setNamed] = useState("");
-  const entered = useRef(false);
-
-  // Leaving the lobby by history closes the room the owner opened: no ghost "live" meeting remains.
-  useEffect(() => {
-    return () => {
-      if (entered.current || flow.step !== "lobby") return;
-      if (flow.joined.role !== "owner" || flow.joined.room_id === null) return;
-      void endLobbyRoom(flow.joined.room_id).catch(() => undefined);
-    };
-  }, [flow]);
-
-  const enter = () => {
-    entered.current = true;
-    onEnter();
-  };
   return (
     <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-background p-safe">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -132,9 +126,16 @@ export function JoinScreen({ flow, media, onName, onEnter, onLeave }: JoinScreen
           <SelfPreview media={media} />
           <section
             aria-labelledby="join-title"
-            className="flex flex-col rounded-[2rem] border border-border bg-card/80 p-6 shadow-sm backdrop-blur sm:p-8 lg:h-[26rem]"
+            className="flex flex-col rounded-[2rem] border border-border bg-card/80 p-6 shadow-sm backdrop-blur sm:p-8 lg:min-h-[26rem]"
           >
-            <JoinPanel flow={flow} named={named} onNamed={setNamed} onName={onName} onEnter={enter} onLeave={onLeave} />
+            <JoinPanel
+              flow={flow}
+              named={named}
+              onNamed={setNamed}
+              onName={onName}
+              onEnter={onEnter}
+              onLeave={onLeave}
+            />
           </section>
         </div>
       </main>

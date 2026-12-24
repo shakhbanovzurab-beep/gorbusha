@@ -15,7 +15,7 @@ export function SelfPreview({ media }: { media: LocalMedia }) {
   const t = useTranslations("meetingRoom");
   const showVideo = media.access === "ready" && media.camera;
   return (
-    <div className="relative aspect-video overflow-hidden rounded-[2rem] border border-border bg-black lg:aspect-auto lg:h-[26rem]">
+    <div className="relative aspect-video overflow-hidden rounded-[2rem] border border-border bg-black lg:aspect-auto lg:min-h-[26rem]">
       <div
         aria-hidden="true"
         className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.07)_1px,transparent_1px)] bg-size-[48px_48px] opacity-10"
@@ -28,10 +28,10 @@ export function SelfPreview({ media }: { media: LocalMedia }) {
           autoPlay
           muted
           playsInline
-          className="size-full -scale-x-100 object-cover"
+          className="absolute inset-0 size-full -scale-x-100 object-cover"
         />
       ) : (
-        <div className="relative flex size-full flex-col items-center justify-center gap-4 p-6 pb-24 text-center">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 pb-24 text-center">
           <span className="grid size-16 place-items-center rounded-full border border-white/15 bg-white/5">
             <CameraOff aria-hidden="true" className="size-6 text-white/60" />
           </span>
