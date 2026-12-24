@@ -6,10 +6,12 @@ import {
   createManualSale,
   deleteSale,
   listSales,
+  putSaleItems,
   saleInvoiceLink,
   setSaleStatus,
 } from "../api/sales-api";
 import type { SalePeriod, SaleStatus, SaleTotals, StoreSale } from "../domain/sale";
+import { linesBody, type SaleLineDraft } from "../domain/sale-lines";
 import { saleOf } from "./sale-map";
 
 export interface SalesPage {
@@ -39,6 +41,10 @@ export async function loadSales(filters: { period: SalePeriod; query?: string; c
 
 export async function changeSaleStatus(saleId: string, status: SaleStatus, reason: string): Promise<StoreSale> {
   return saleOf(await setSaleStatus(saleId, status, reason));
+}
+
+export async function changeSaleItems(saleId: string, lines: SaleLineDraft[]): Promise<StoreSale> {
+  return saleOf(await putSaleItems(saleId, linesBody(lines)));
 }
 
 export async function removeSale(saleId: string): Promise<void> {

@@ -38,12 +38,11 @@ from gorbusha.features.inventory.channels.http.supply import build_supply_router
 from gorbusha.features.inventory.channels.subscriptions import subscriptions
 from gorbusha.features.inventory.contracts.analytics import INVENTORY_ANALYTICS
 from gorbusha.features.inventory.contracts.assortment import STORE_ASSORTMENT
-from gorbusha.features.inventory.contracts.prices import STORE_PRICES
 from gorbusha.features.inventory.infrastructure.import_jobs import ImportJobs
 from gorbusha.features.inventory.infrastructure.records import STORE_PRODUCT_MODELS
 from gorbusha.features.orders.contracts.inventory import PURCHASE_REMOVALS, STORE_PURCHASES
 from gorbusha.features.sales.contracts.inventory import STORE_SALES
-from gorbusha.features.sales.contracts.prices import PENDING_SALE_PRICES
+from gorbusha.features.sales.contracts.prices import PENDING_SALE_PRICES, STORE_PRICES
 from gorbusha.features.workspaces.contracts.tools import ACCOUNT_TOOLS
 
 

@@ -7,10 +7,11 @@ from typing import Final
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
 from gorbusha.features.inventory.contracts.assortment import STORE_ASSORTMENT
-from gorbusha.features.inventory.contracts.prices import STORE_PRICES
 from gorbusha.features.sales.contracts.open import OPEN_SALES
 from gorbusha.features.sales.contracts.origin import SALE_ORIGINS
+from gorbusha.features.sales.contracts.prices import STORE_PRICES
 from gorbusha.features.shop_bot.application.assistant import ShopAssistant
+from gorbusha.features.shop_bot.application.buyer_notices import BuyerNotices
 from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog
 from gorbusha.features.shop_bot.application.context import ShopParts
@@ -24,6 +25,8 @@ from gorbusha.features.shop_bot.application.sessions import ShopSessions
 from gorbusha.features.shop_bot.application.settings import ShopSettingsService
 from gorbusha.features.shop_bot.channels.http.orders import build_orders_router
 from gorbusha.features.shop_bot.channels.http.settings import build_settings_router
+from gorbusha.features.shop_bot.channels.subscriptions import subscriptions
+from gorbusha.features.shop_bot.channels.tasks import task_handlers
 from gorbusha.features.shop_bot.contracts.bot import BOT_SENDER, SHOP_BOT
 from gorbusha.features.shop_bot.contracts.events import SHOP_BOT_EVENTS
 from gorbusha.features.shop_bot.infrastructure.records import SHOP_BOT_MODELS
@@ -65,8 +68,10 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         ),
         provides=(
             SHOP_BOT.bind(handler),
-            SALE_ORIGINS.bind(RequestOrigin()),
+            SALE_ORIGINS.bind(RequestOrigin(services.outbox)),
         ),
+        subscriptions=subscriptions(services.tasks),
+        task_handlers=task_handlers(BuyerNotices(orders, services.ports)),
     )
 
 

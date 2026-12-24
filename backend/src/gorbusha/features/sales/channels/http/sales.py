@@ -18,7 +18,6 @@ from gorbusha.features.sales.application.ingest import SalesIngest
 from gorbusha.features.sales.application.invoice import sale_invoice_document
 from gorbusha.features.sales.application.manage import SalesManage
 from gorbusha.features.sales.application.reads import (
-    SaleFacts,
     SalePageFacts,
     SalesQuery,
     SalesReads,
@@ -27,35 +26,9 @@ from gorbusha.features.sales.application.reads import (
 from gorbusha.features.sales.channels.http.access import SalesAccess, require_store
 from gorbusha.features.sales.channels.http.invoice_link import add_invoice_link_route
 from gorbusha.features.sales.channels.http.sale_bulk import add_bulk_routes
+from gorbusha.features.sales.channels.http.sale_lines import add_lines_route
+from gorbusha.features.sales.channels.http.sale_shape import SaleOut, sale_out
 from gorbusha.features.sales.domain.sales import SaleChannel, SaleDraft, SaleLine, SaleStatus
-
-
-class SaleItemOut(BaseModel):
-    sku: str
-    name: str
-    quantity: int
-    price: Decimal
-    cost: Decimal
-
-
-class SaleOut(BaseModel):
-    id: UUID
-    number: str
-    external_id: str | None
-    channel: str
-    status: str
-    status_reason: str | None
-    customer: str
-    customer_phone: str | None
-    customer_username: str | None
-    customer_address: str | None
-    bot_username: str | None
-    manager: str | None
-    total: Decimal
-    cost: Decimal
-    margin: Decimal
-    occurred_at: datetime
-    items: list[SaleItemOut]
 
 
 class SaleTotalsOut(BaseModel):
@@ -97,6 +70,20 @@ class ManualSaleIn(BaseModel):
     occurred_at: datetime | None = None
     items: list[ManualSaleLineIn] = Field(min_length=1, max_length=100)
 
+    def draft(self, external_id: str) -> SaleDraft:
+        """The body as the application records it: a paid manual sale."""
+        return SaleDraft(
+            external_id=external_id,
+            channel=SaleChannel.MANUAL,
+            status=SaleStatus.PAID,
+            customer=self.customer,
+            lines=tuple(
+                SaleLine(item.sku, item.name, item.quantity, item.price, item.cost)
+                for item in self.items
+            ),
+            occurred_at=self.occurred_at,
+        )
+
 
 class SaleStatusIn(BaseModel):
     """A new status of a sale; a refund carries its reason."""
@@ -115,37 +102,6 @@ class SalesQueryIn(BaseModel):
     q: Annotated[str | None, Field(max_length=200)] = None
     limit: Annotated[int, Field(ge=1, le=200)] = 100
     cursor: Annotated[str | None, Field(max_length=256)] = None
-
-
-def sale_out(facts: SaleFacts) -> SaleOut:
-    return SaleOut(
-        id=facts.id,
-        number=facts.number,
-        external_id=facts.external_id,
-        channel=facts.channel,
-        status=facts.status,
-        status_reason=facts.status_reason,
-        customer=facts.customer,
-        customer_phone=facts.customer_phone,
-        customer_username=facts.customer_username,
-        customer_address=facts.customer_address,
-        bot_username=facts.bot_username,
-        manager=facts.manager,
-        total=facts.total,
-        cost=facts.cost,
-        margin=facts.margin,
-        occurred_at=facts.occurred_at,
-        items=[
-            SaleItemOut(
-                sku=item.sku,
-                name=item.name,
-                quantity=item.quantity,
-                price=item.price,
-                cost=item.cost,
-            )
-            for item in facts.items
-        ],
-    )
 
 
 def totals_out(facts: SaleTotals) -> SaleTotalsOut:
@@ -181,6 +137,7 @@ def build_sales_router(
     router = APIRouter(prefix="/v1/sales", tags=["sales"])
     dependency = require_store(transactions, ports)
     add_bulk_routes(router, manage, dependency)
+    add_lines_route(router, manage, dependency)
     add_invoice_link_route(router, transactions, ports, dependency)
 
     @router.post("/manual", status_code=201)
@@ -190,18 +147,7 @@ def build_sales_router(
     ) -> SaleOut:
         """Record an offline sale as a paid manual sale."""
         external_id = f"manual-{new_id()}"
-        draft = SaleDraft(
-            external_id=external_id,
-            channel=SaleChannel.MANUAL,
-            status=SaleStatus.PAID,
-            customer=body.customer,
-            lines=tuple(
-                SaleLine(item.sku, item.name, item.quantity, item.price, item.cost)
-                for item in body.items
-            ),
-            occurred_at=body.occurred_at,
-        )
-        found = await ingest.record(access.account_id, draft, external_id)
+        found = await ingest.record(access.account_id, body.draft(external_id), external_id)
         return sale_out(found.sale)
 
     @router.patch("/{sale_id}/status")

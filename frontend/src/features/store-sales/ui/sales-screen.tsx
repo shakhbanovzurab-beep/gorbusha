@@ -17,6 +17,7 @@ import {
   type StoreSale,
 } from "../domain/sale";
 import { changeSaleStatus, loadSales, removeSale } from "../model/sales";
+import { saveSaleItems } from "../model/save-sale-items";
 import { useStoreSalesBulk } from "../model/use-sales-bulk";
 import { ManualSaleDialog } from "./manual-sale-dialog";
 import { SaleSheet } from "./sale-sheet";
@@ -62,6 +63,8 @@ export function SalesScreen() {
   const items = sales.data?.pages.flatMap((page) => page.items) ?? [];
   const totals = sales.data?.pages[0]?.totals ?? EMPTY_TOTALS;
   const bulk = useStoreSalesBulk(items, () => void sales.refetch());
+
+  const reload = () => sales.refetch().then((result) => result.data?.pages.flatMap((page) => page.items) ?? []);
 
   const updateStatus = (sale: StoreSale, status: SaleStatus, reason: string) =>
     changeSaleStatus(sale.id, status, reason)
@@ -169,6 +172,9 @@ export function SalesScreen() {
         onOpenChange={(open) => (open ? undefined : setSelected(null))}
         onStatusChange={(saleStatus, reason) =>
           selected ? updateStatus(selected, saleStatus, reason) : Promise.resolve(false)
+        }
+        onItemsChange={(lines) =>
+          selected ? saveSaleItems(selected, lines, { reload, show: setSelected }) : Promise.resolve(false)
         }
         onDelete={() => (selected ? remove(selected) : Promise.resolve(false))}
       />

@@ -126,6 +126,14 @@ def manager_card(order: OrderFacts) -> tuple[str, BotKeyboard]:
     return _fit_preview(head, preview, tail), _manager_buttons(order)
 
 
+def items_changed(order: OrderFacts) -> str:
+    """What the buyer reads after the store changed the request: all of it, if it fits."""
+    head = [f"Продавец изменил состав заявки <b>{escape(order.number)}</b>.", "", "<b>Состав</b>"]
+    lines = [_item_line(line.name, line.quantity, line.total) for line in order.items]
+    tail = ["", f"Итого: <b>{money(order.total)} ₽</b>"]
+    return _fit_preview(head, lines, tail, visible=len(lines))
+
+
 def _manager_buttons(order: OrderFacts) -> BotKeyboard:
     actions = {
         "new": ("Подтвердить", "confirmed"),
@@ -145,8 +153,10 @@ def _item_line(name: str, quantity: int, total: Decimal) -> str:
     return f"{_escaped(name, 70)} × {quantity} — {money(total)} ₽"
 
 
-def _fit_preview(head: list[str], preview: list[str], tail: list[str]) -> str:
-    max_visible = min(len(preview), PREVIEW_LINES)
+def _fit_preview(
+    head: list[str], preview: list[str], tail: list[str], *, visible: int = PREVIEW_LINES
+) -> str:
+    max_visible = min(len(preview), visible)
     for count in range(max_visible, -1, -1):
         hidden = len(preview) - count
         middle = preview[:count]

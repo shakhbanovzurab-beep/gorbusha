@@ -555,6 +555,7 @@
     "PUT /v1/notes/{meeting_id}/share-link",
     "PUT /v1/open/prices/{sku}",
     "PUT /v1/open/stock/{sku}",
+    "PUT /v1/sales/{sale_id}/items",
     "PUT /v1/store/markup",
     "PUT /v1/store/products/price-lists/{price_list_id}/file",
     "PUT /v1/store/products/purchases/{product_id}",

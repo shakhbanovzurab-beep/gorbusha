@@ -11,6 +11,7 @@ export function saleOf(row: SaleOut): StoreSale {
     status: row.status as StoreSale["status"],
     statusReason: row.status_reason ?? undefined,
     items: row.items.map((item) => ({
+      id: item.id,
       sku: item.sku,
       name: item.name,
       quantity: item.quantity,

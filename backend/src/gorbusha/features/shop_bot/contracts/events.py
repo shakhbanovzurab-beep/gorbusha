@@ -28,4 +28,18 @@ class ShopOrderStatusChanged(DomainEvent):
     status: EventCode
 
 
-SHOP_BOT_EVENTS: tuple[type[DomainEvent], ...] = (ShopOrderCreated, ShopOrderStatusChanged)
+class ShopOrderItemsChanged(DomainEvent):
+    """The store changed what a request consists of; its buyer is told of it."""
+
+    event_type: ClassVar[str] = "shop_bot.order.items_changed"
+    version: ClassVar[int] = 1
+    org_id: UUID
+    order_id: UUID
+    total: Decimal
+
+
+SHOP_BOT_EVENTS: tuple[type[DomainEvent], ...] = (
+    ShopOrderCreated,
+    ShopOrderStatusChanged,
+    ShopOrderItemsChanged,
+)

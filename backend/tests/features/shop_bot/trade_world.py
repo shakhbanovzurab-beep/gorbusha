@@ -25,7 +25,6 @@ from gorbusha.features.inventory.application.products import StoreProducts
 from gorbusha.features.inventory.application.storefront import StoreAssortmentReader
 from gorbusha.features.inventory.application.supply_purchases import SupplyRemovals
 from gorbusha.features.inventory.contracts.assortment import STORE_ASSORTMENT
-from gorbusha.features.inventory.contracts.prices import STORE_PRICES
 from gorbusha.features.inventory.domain.products import AssortmentItem
 from gorbusha.features.inventory.infrastructure.import_jobs import ImportJobs
 from gorbusha.features.orders.contracts.inventory import PURCHASE_REMOVALS, STORE_PURCHASES
@@ -39,7 +38,7 @@ from gorbusha.features.sales.contracts.events import SALES_EVENTS
 from gorbusha.features.sales.contracts.inventory import STORE_SALES
 from gorbusha.features.sales.contracts.open import OPEN_SALES
 from gorbusha.features.sales.contracts.origin import SALE_ORIGINS
-from gorbusha.features.sales.contracts.prices import PENDING_SALE_PRICES
+from gorbusha.features.sales.contracts.prices import PENDING_SALE_PRICES, STORE_PRICES
 from gorbusha.features.sales.domain.sales import SaleChannel, SaleDraft, SaleLine, SaleStatus
 from gorbusha.features.sales.infrastructure.inventory_reader import STORE_SALES_READER
 from gorbusha.features.shop_bot.application.carts import Carts
@@ -49,6 +48,7 @@ from gorbusha.features.shop_bot.application.order_facts import Checkout, OrderFa
 from gorbusha.features.shop_bot.application.order_origin import RequestOrigin
 from gorbusha.features.shop_bot.application.orders import ShopOrders
 from gorbusha.features.shop_bot.contracts.bot import BotUser
+from gorbusha.features.shop_bot.contracts.events import SHOP_BOT_EVENTS
 from gorbusha.features.shop_bot.domain.products import ShopProduct
 from gorbusha.features.workspaces.contracts import AccountKind
 from tests.features.catalog.intake_bench import code_reader
@@ -125,7 +125,7 @@ async def open_trade(db: DatabaseAccess) -> Trade:
     """A fresh store whose slices are bound to each other as composition binds them."""
     store, _ = await seed_account(db)
     ports = PortDirectory()
-    outbox = EventOutbox(EventTypes(SALES_EVENTS))
+    outbox = EventOutbox(EventTypes((*SALES_EVENTS, *SHOP_BOT_EVENTS)))
     products = StoreProducts(db.transactions, ports)
     ports.install(
         [
@@ -136,7 +136,7 @@ async def open_trade(db: DatabaseAccess) -> Trade:
             STORE_PRICES.bind(StorePriceReader(ports)),
             PENDING_SALE_PRICES.bind(PendingSalePrices(outbox, ports)),
             OPEN_SALES.bind(OpenSaleService(db.transactions, outbox)),
-            SALE_ORIGINS.bind(RequestOrigin()),
+            SALE_ORIGINS.bind(RequestOrigin(outbox)),
             MARKET_SUPPLY.bind(MarketSupplyReader()),
             PURCHASE_REMOVALS.bind(SupplyRemovals(ports)),
         ]

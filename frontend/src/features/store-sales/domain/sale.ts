@@ -3,6 +3,7 @@ export type SaleChannel = "telegram" | "manual" | "site" | "retail" | "api";
 export type SaleStatus = "paid" | "pending" | "refunded";
 
 export interface SaleItem {
+  id: string;
   sku: string;
   name: string;
   quantity: number;

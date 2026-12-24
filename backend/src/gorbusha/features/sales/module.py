@@ -19,7 +19,7 @@ from gorbusha.features.sales.contracts.analytics import SALES_ANALYTICS
 from gorbusha.features.sales.contracts.events import SALES_EVENTS
 from gorbusha.features.sales.contracts.inventory import STORE_SALES
 from gorbusha.features.sales.contracts.open import OPEN_SALES
-from gorbusha.features.sales.contracts.prices import PENDING_SALE_PRICES
+from gorbusha.features.sales.contracts.prices import PENDING_SALE_PRICES, STORE_PRICES
 from gorbusha.features.sales.infrastructure.analytics_reader import SALES_ANALYTICS_READER
 from gorbusha.features.sales.infrastructure.inventory_reader import STORE_SALES_READER
 from gorbusha.features.sales.infrastructure.records import SALES_MODELS
@@ -61,4 +61,5 @@ SALES: Final = FeatureModule(
     models=SALES_MODELS,
     events=SALES_EVENTS,
     agent_tools=SALES_TOOLS,
+    requires=(STORE_PRICES,),
 )

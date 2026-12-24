@@ -13,8 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.inventory.contracts.prices import STORE_PRICES
-from gorbusha.features.sales.contracts.prices import price_key
+from gorbusha.features.sales.contracts.prices import STORE_PRICES, price_key
 from gorbusha.features.shop_bot.application.customers import CustomerFacts
 from gorbusha.features.shop_bot.application.order_facts import Checkout
 from gorbusha.features.shop_bot.application.order_reads import order_number

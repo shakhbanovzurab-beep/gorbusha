@@ -1,4 +1,4 @@
-"""Changing a sale's status and deleting a mistaken sale (2026-12-08)."""
+"""Changing a sale's status and lines and deleting a mistaken sale (2026-12-08)."""
 
 from datetime import UTC, datetime
 from http import HTTPStatus
@@ -13,6 +13,7 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.sales.application.composition import Composition, rewrite_lines
 from gorbusha.features.sales.application.reads import SaleFacts, sale_facts
 from gorbusha.features.sales.contracts.events import SaleDeleted, SaleRecorded
 from gorbusha.features.sales.contracts.origin import SALE_ORIGINS
@@ -58,6 +59,25 @@ class SalesManage:
                 ),
             )
             await session.flush()
+            return await sale_facts(session, sale)
+
+    async def edit_lines(self, org_id: UUID, sale_id: UUID, wanted: Composition) -> SaleFacts:
+        """Change what a sale awaiting payment consists of, together with its origin's record."""
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            await lock_account_trade(session, org_id)
+            sale = await _sale_or_404(session, org_id, sale_id)
+            if await rewrite_lines(session, self._ports, sale, wanted):
+                await self._outbox.add(
+                    session,
+                    SaleRecorded(
+                        sale_id=sale.id,
+                        store_org_id=org_id,
+                        channel=sale.channel,
+                        status=sale.status,
+                        total=sale.total,
+                        occurred_at=sale.occurred_at,
+                    ),
+                )
             return await sale_facts(session, sale)
 
     async def change_status_many(

@@ -53,6 +53,17 @@ export async function setSaleStatus(saleId: string, status: SaleStatus, reason: 
   );
 }
 
+/** Полный состав продажи: строка, которой нет в списке, удаляется; цену нового товара ставит сервер. */
+export async function putSaleItems(saleId: string, body: components["schemas"]["SaleLinesIn"]): Promise<SaleOut> {
+  return dataOf(
+    apiClient.PUT("/v1/sales/{sale_id}/items", {
+      headers: STORE,
+      params: { path: { sale_id: saleId } },
+      body,
+    }),
+  );
+}
+
 export async function deleteSale(saleId: string): Promise<void> {
   await dataOf(
     apiClient.DELETE("/v1/sales/{sale_id}", {

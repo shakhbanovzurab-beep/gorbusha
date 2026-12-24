@@ -7,12 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ports.keys import Cardinality, PortKey
 from gorbusha.features.sales.contracts.prices import ProductPriceChange
+from gorbusha.features.sales.domain.sales import SaleLine
 
 
 class SaleOrigin(Protocol):
     """Follows what the store does with sales written from this slice's own records.
 
-    Both calls run in the sale's transaction under the account's trade lock and name sales by
+    Every call runs in the sale's transaction under the account's trade lock and names sales by
     `external_id`; an id of another origin is ignored.
     """
 
@@ -30,6 +31,12 @@ class SaleOrigin(Protocol):
         changes: tuple[ProductPriceChange, ...],
     ) -> None:
         """Give the records behind repriced sales the same prices."""
+        ...
+
+    async def sale_edited(
+        self, session: AsyncSession, org_id: UUID, external_id: str, lines: tuple[SaleLine, ...]
+    ) -> None:
+        """Give the record behind an edited sale the same lines and tell its buyer."""
         ...
 
 

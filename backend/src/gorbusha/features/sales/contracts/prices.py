@@ -1,4 +1,4 @@
-"""How the slice that owns the store's prices moves the sales awaiting payment to them."""
+"""The store's prices as sales need them: read by whoever writes a sale, moved by their owner."""
 
 from dataclasses import dataclass
 from decimal import Decimal
@@ -37,4 +37,13 @@ class PendingSaleRepricer(Protocol):
         ...
 
 
+class StorePrices(Protocol):
+    """The store's effective retail prices as they stand in a transaction."""
+
+    async def current(self, session: AsyncSession, org_id: UUID) -> tuple[ProductPriceChange, ...]:
+        """Every priced good of the assortment, one per SKU."""
+        ...
+
+
 PENDING_SALE_PRICES: PortKey[PendingSaleRepricer] = PortKey("sales.pending_prices")
+STORE_PRICES: PortKey[StorePrices] = PortKey("sales.store_prices")

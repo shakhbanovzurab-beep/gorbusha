@@ -23,6 +23,7 @@ MAX_LIMIT = 200
 
 @dataclass(frozen=True, slots=True)
 class SaleItemFacts:
+    id: UUID
     sku: str
     name: str
     quantity: int
@@ -198,7 +199,7 @@ async def _items(
     grouped: dict[UUID, list[SaleItemFacts]] = {}
     for row in rows:
         grouped.setdefault(row.sale_id, []).append(
-            SaleItemFacts(row.sku, row.name, row.quantity, row.price, row.cost)
+            SaleItemFacts(row.id, row.sku, row.name, row.quantity, row.price, row.cost)
         )
     return {key: tuple(value) for key, value in grouped.items()}
 

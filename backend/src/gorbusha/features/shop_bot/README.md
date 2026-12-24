@@ -114,6 +114,9 @@ commands keep working.
   the same transaction. Deleting a sale deletes its request with it. A request is placed at the
   prices of its own transaction (`STORE_PRICES`), and a store's basket and favorites show the
   current prices ([ADR 0124](../../../../../docs/adr/0124-pending-sales-follow-the-store-s-prices.md)).
+- The store edits the lines of a sale awaiting payment in `/store/sales`; `RequestOrigin.sale_edited` gives
+  the request the same lines and total in the same transaction, and `shop_bot.order.items_changed` queues a
+  message to the buyer with the new composition ([ADR 0129](../../../../../docs/adr/0129-the-store-edits-an-order-awaiting-payment.md)).
 - The last line of a product card is «Предзаказ» for a good in stock and «Нет в наличии» otherwise.
 - **After confirming a request** the checkout card is replaced in place by the request
   status message with a «В меню» button beneath it; no duplicate confirmation stays

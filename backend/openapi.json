@@ -12135,6 +12135,92 @@
         }
       }
     },
+    "/v1/sales/{sale_id}/items": {
+      "put": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Edit Sale Items",
+        "description": "Replace the lines of a sale awaiting payment; a bot buyer is told of the change.",
+        "operationId": "edit_sale_items_v1_sales__sale_id__items_put",
+        "parameters": [
+          {
+            "name": "sale_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sale Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleLinesIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/sales/{sale_id}/invoice/link": {
       "post": {
         "tags": [
@@ -41412,6 +41498,37 @@
         "title": "ActionReason",
         "description": "Why the admin acts, as a code the audit log keeps."
       },
+      "AddedSaleLineIn": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Sku"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 9999.0,
+            "minimum": 1.0,
+            "title": "Quantity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku",
+          "name",
+          "quantity"
+        ],
+        "title": "AddedSaleLineIn",
+        "description": "A good to add by its SKU; the server takes its price from the store's assortment."
+      },
       "AdminAiModel": {
         "properties": {
           "id": {
@@ -52602,6 +52719,29 @@
         "description": "The room as the join page and the call show it."
       },
       "JsonValue": {},
+      "KeptSaleLineIn": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 9999.0,
+            "minimum": 1.0,
+            "title": "Quantity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "quantity"
+        ],
+        "title": "KeptSaleLineIn",
+        "description": "A line the sale already has, by its id, with its quantity."
+      },
       "KeyDraftIn": {
         "properties": {
           "name": {
@@ -64666,6 +64806,11 @@
       },
       "SaleItemOut": {
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
           "sku": {
             "type": "string",
             "title": "Sku"
@@ -64691,6 +64836,7 @@
         },
         "type": "object",
         "required": [
+          "id",
           "sku",
           "name",
           "quantity",
@@ -64756,6 +64902,34 @@
         ],
         "title": "SaleLineIn",
         "description": "One incoming sale line."
+      },
+      "SaleLinesIn": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/KeptSaleLineIn"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Items"
+          },
+          "added": {
+            "items": {
+              "$ref": "#/components/schemas/AddedSaleLineIn"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Added",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SaleLinesIn",
+        "description": "The whole composition: an existing line that is not listed is removed."
       },
       "SaleOut": {
         "properties": {

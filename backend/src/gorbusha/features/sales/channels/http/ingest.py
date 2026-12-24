@@ -11,7 +11,7 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.sales.application.ingest import SalesIngest
 from gorbusha.features.sales.channels.http.access import SalesAccess, require_store
-from gorbusha.features.sales.channels.http.sales import SaleOut, sale_out
+from gorbusha.features.sales.channels.http.sale_shape import SaleOut, sale_out
 from gorbusha.features.sales.domain.sales import SaleChannel, SaleDraft, SaleLine, SaleStatus
 
 

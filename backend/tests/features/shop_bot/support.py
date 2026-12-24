@@ -15,10 +15,10 @@ from gorbusha.features.inventory.contracts.assortment import (
     StorefrontCategory,
     StorefrontProduct,
 )
-from gorbusha.features.inventory.contracts.prices import STORE_PRICES
 from gorbusha.features.sales.application.open_sales import OpenSaleService
 from gorbusha.features.sales.contracts.events import SALES_EVENTS
 from gorbusha.features.sales.contracts.open import OPEN_SALES
+from gorbusha.features.sales.contracts.prices import STORE_PRICES
 from gorbusha.features.shop_bot.application.assistant import ShopAssistant
 from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog
