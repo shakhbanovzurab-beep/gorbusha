@@ -3,13 +3,14 @@
 A scheduled event may ask for a video room; the room is made once per event and owner, its
 link is the invitation, and the event keeps the room's id. A second request for the same
 event answers the room already made, so a retried save never opens a second one. A closed room
-never opens again: an event asking after its room closed gets a new room and a new link.
+never opens again: an event asking after its room closed gets a new room and a new link. The
+room carries the event's title, so renaming the event renames the meeting.
 """
 
 from uuid import UUID
 
 import structlog
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -73,6 +74,21 @@ class EventRooms:
         log.info("Комната события открыта", room_id=str(record.id), event_ref=event_ref)
         return RoomLink(
             record.id, room_link(self._origin, record.invite_token), RoomState(record.state)
+        )
+
+    async def rename(
+        self, session: AsyncSession, owner_id: UUID, room_id: UUID, title: str
+    ) -> None:
+        """Give an event's room the event's title; a room of no event keeps its own."""
+        await session.execute(
+            update(RoomRecord)
+            .where(
+                RoomRecord.id == room_id,
+                RoomRecord.owner_id == owner_id,
+                RoomRecord.event_ref.is_not(None),
+                RoomRecord.title.is_distinct_from(title),
+            )
+            .values(title=title, updated_at=func.now())
         )
 
     async def link(self, session: AsyncSession, owner_id: UUID, room_id: UUID) -> RoomLink:

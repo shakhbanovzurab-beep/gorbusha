@@ -135,6 +135,7 @@ class CalendarEvents:
             if draft.wants_room or renewed:
                 link = await self._links.open_room(session, row, row.created_by)
                 parts = replace(parts, link=link)
+            await self._links.rename_room(session, row)
             await self._outbox.add(
                 session,
                 EventChanged(event_id=row.id, account_id=account_id, starts_at=row.starts_at),

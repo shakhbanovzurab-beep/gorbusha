@@ -17,7 +17,7 @@ const recurrenceOf = (row: EventRow): EventRecurrence | null =>
 export function eventOf(row: EventRow, occurrence?: CalendarEvent): CalendarEvent {
   return {
     id: occurrence?.id ?? row.occurrence_id,
-    seriesId: row.series_id ?? undefined,
+    seriesId: row.series_id ?? occurrence?.seriesId,
     title: row.title,
     description: row.description,
     start: occurrence?.start ?? new Date(row.starts_at),
@@ -64,6 +64,12 @@ export function draftOf(event: CalendarEvent): EventDraft {
     linkedId: event.linkedId,
     linkTitle: event.linkTitle,
   };
+}
+
+/** Копия события: у копии встречи своя комната и своя ссылка — общую закрыло бы завершение любой из двух встреч. */
+export function copyOf(event: CalendarEvent): EventDraft {
+  const draft = draftOf(event);
+  return draft.linkedType === "room" ? { ...draft, linkedId: null, linkTitle: null } : draft;
 }
 
 export function bodyOf(event: EventDraft): EventBody {

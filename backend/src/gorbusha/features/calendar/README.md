@@ -14,7 +14,7 @@ The account's own calendar: events, categories, repeating series and reminders, 
 
 - A series is one row and a recurrence rule; `domain/recurrence.py` computes which occurrences fall in a window, so a list never reads more than its window.
 - A link to a platform object is a type and an id, checked under the viewer's access when it is saved and when it is read.
-- A video room made for an event stays open until the event, or the last turn of its series, is an hour past (`application/pending_rooms.py`, the `meetings.pending_events` port); an event moved ahead after its room closed gets a new room and link when it is saved.
+- A video room made for an event stays open until the event, or the last turn of its series, is an hour past (`application/pending_rooms.py`, the `meetings.pending_events` port); an event moved ahead after its room closed gets a new room and link when it is saved. Saving an event gives its room the event's title (`RoomLinks.rename`), so a renamed event is a renamed meeting; a room not made for an event keeps its own title.
 - The reminder sweep runs every minute and writes one delivery per person and occurrence; the cabinet acknowledges it.
 
 ## Routes

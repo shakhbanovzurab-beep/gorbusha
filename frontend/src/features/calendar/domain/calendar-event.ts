@@ -1,4 +1,4 @@
-import { addDays } from "date-fns";
+import { addDays, differenceInCalendarDays, set } from "date-fns";
 
 export type EventPriority = "none" | "low" | "medium" | "high";
 
@@ -61,6 +61,23 @@ export const shiftEvent = (event: CalendarEvent, days: number): CalendarEvent =>
   start: addDays(event.start, days),
   end: event.end ? addDays(event.end, days) : undefined,
 });
+
+/**
+ * The draft of one shown occurrence as the whole series keeps it: the series moves by as many days as the occurrence
+ * did and takes its new time and length. A draft that no longer repeats stays on the day the person sees.
+ */
+export function onSeries(draft: EventDraft, shown: CalendarEvent, stored: CalendarEvent): EventDraft {
+  if (!draft.recurrence) return draft;
+  const day = addDays(stored.start, differenceInCalendarDays(draft.start, shown.start));
+  const start = set(day, {
+    hours: draft.start.getHours(),
+    minutes: draft.start.getMinutes(),
+    seconds: draft.start.getSeconds(),
+    milliseconds: draft.start.getMilliseconds(),
+  });
+  const length = draft.end ? draft.end.getTime() - draft.start.getTime() : null;
+  return { ...draft, start, end: length === null ? undefined : new Date(start.getTime() + length) };
+}
 
 /** The event's own colour, then its category's, then the platform accent. */
 export const eventColor = (event: CalendarEvent): string => event.color ?? event.categoryColor ?? "var(--primary)";

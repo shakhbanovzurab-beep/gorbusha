@@ -126,6 +126,12 @@ class CalendarLinks:
         row.linked_type, row.linked_id = "room", room.room_id
         return LinkFacts("room", room.room_id, row.title, room.url)
 
+    async def rename_room(self, session: AsyncSession, row: Event) -> None:
+        """The event's room, if it has one, named as the event is now."""
+        if row.linked_type == "room" and row.linked_id is not None:
+            rooms = self._ports.get(ROOM_LINKS)
+            await rooms.rename(session, row.created_by, row.linked_id, row.title)
+
     async def room_ended(self, session: AsyncSession, row: Event) -> bool:
         """Whether the event's room is closed: its link no longer lets anyone in."""
         if row.linked_type != "room" or row.linked_id is None:

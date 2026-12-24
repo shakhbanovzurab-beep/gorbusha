@@ -61,6 +61,12 @@ class RoomLinks(Protocol):
         """The event's open room, made once per `event_ref`; a closed one is replaced."""
         ...
 
+    async def rename(
+        self, session: AsyncSession, owner_id: UUID, room_id: UUID, title: str
+    ) -> None:
+        """Give an event's room the event's title; a room of no event keeps its own."""
+        ...
+
     async def link(self, session: AsyncSession, owner_id: UUID, room_id: UUID) -> RoomLink:
         """The owner's room's link and state; `RoomNotFoundError` for any other room."""
         ...

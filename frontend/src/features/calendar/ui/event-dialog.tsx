@@ -37,7 +37,7 @@ export function EventDialog({
       <DialogContent className="min-w-0 overflow-x-hidden sm:max-w-2xl">
         {editor ? (
           <EventForm
-            key={`${editor.seriesId ?? "new"}:${editor.draft.start.toISOString()}`}
+            key={`${editor.event?.id ?? "new"}:${editor.draft.start.toISOString()}`}
             draft={editor.draft}
             categories={categories}
             onCreateCategory={onCreateCategory}

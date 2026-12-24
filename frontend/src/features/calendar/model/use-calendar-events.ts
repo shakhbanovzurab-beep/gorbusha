@@ -13,7 +13,8 @@ import { copyText } from "@/lib/copy-text";
 
 import { type CategoryRow, calendarApi } from "../api/calendar-api";
 import { type CalendarEvent, type EventDraft, type EventSlot, shiftEvent } from "../domain/calendar-event";
-import { bodyOf, draftOf, eventOf } from "./event-map";
+import { changeEvent } from "./change-event";
+import { bodyOf, copyOf, draftOf, eventOf } from "./event-map";
 import { useEventWhen } from "./use-event-when";
 
 type EventNameRequest = {
@@ -23,7 +24,8 @@ type EventNameRequest = {
   onSubmit: (name: string) => void;
 };
 
-export type EventEditor = { draft: EventDraft; seriesId?: string };
+/** Открытая форма: `event` — изменяемое событие, у нового его нет. */
+export type EventEditor = { draft: EventDraft; event?: CalendarEvent };
 
 const listKey = ["calendar", "events"] as const;
 const categoriesKey = ["calendar", "categories"] as const;
@@ -66,15 +68,15 @@ export function useCalendarEvents() {
         : { from: start, to: end },
     );
 
-  const save = (draft: EventDraft, seriesId?: string): Promise<void> => {
-    const request = seriesId ? calendarApi.update(seriesId, bodyOf(draft)) : calendarApi.create(bodyOf(draft));
+  const save = (draft: EventDraft, edited?: CalendarEvent): Promise<void> => {
+    const request = edited ? changeEvent(edited, draft) : calendarApi.create(bodyOf(draft));
     return request.then(
       (row) => {
         setEditor(null);
         // Комнату открыло сохранение: карточка события сразу показывает ссылку, которую пора отправить участникам.
         if (draft.linkedType === "room" && !draft.linkedId) setDetail(eventOf(row));
         refresh();
-        toast.success(t(seriesId ? "updated" : "created"));
+        toast.success(t(edited ? "updated" : "created"));
       },
       (error: unknown) => {
         fail(error);
@@ -86,8 +88,7 @@ export function useCalendarEvents() {
   const update = (id: string, patch: (event: CalendarEvent) => Partial<CalendarEvent>) => {
     const event = find(id);
     if (!event) return;
-    const changed = { ...event, ...patch(event) };
-    void calendarApi.update(event.seriesId ?? event.id, bodyOf(draftOf(changed))).then(refresh, fail);
+    void changeEvent(event, draftOf({ ...event, ...patch(event) })).then(refresh, fail);
   };
   const open = (event: CalendarEvent) => {
     setDetail(event);
@@ -101,7 +102,7 @@ export function useCalendarEvents() {
     open,
     edit: (event: CalendarEvent) => {
       setDetail(null);
-      setEditor({ draft: draftOf(event), seriesId: event.seriesId });
+      setEditor({ draft: draftOf(event), event });
     },
     rename: (id: string) => {
       const event = find(id);
@@ -120,7 +121,7 @@ export function useCalendarEvents() {
       const event = find(id);
       if (!event) return;
       void calendarApi
-        .create(bodyOf({ ...draftOf(event), title: t("copyName", { title: event.title }) }))
+        .create(bodyOf({ ...copyOf(event), title: t("copyName", { title: event.title }) }))
         .then(refresh, fail);
     },
     copyDetails: (id: string) => {

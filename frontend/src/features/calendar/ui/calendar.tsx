@@ -127,7 +127,7 @@ export function Calendar() {
         detail={detail}
         categories={categories}
         onCreateCategory={actions.createCategory}
-        onSave={(draft) => save(draft, editor?.seriesId)}
+        onSave={(draft) => save(draft, editor?.event)}
         onCancel={editor ? closeEditor : closeDetail}
         onEdit={actions.edit}
         onDelete={(event) => actions.remove(event.id)}
