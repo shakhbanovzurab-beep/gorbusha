@@ -66,7 +66,7 @@ class LoadToolsetInput(Strict):
 
     name: str = Field(
         max_length=TOOLSET_NAME_MAX,
-        description="One of the toolsets this tool's description lists as available.",
+        description="An available toolset from this tool's description.",
     )
 
 
@@ -82,7 +82,7 @@ class NavigateInput(Strict):
     to: str = Field(
         max_length=PATH_MAX,
         description=(
-            "A page of the Gorbusha web app with its ids filled in, in the person's panel: /app/ "
+            "A page path with its ids filled in, in the person's panel: /app/ "
             "for suppliers and personal workspaces, /store/ for stores, such as /app/kanban or "
             "/store/kanban for boards and every task, /app/notes or /store/notes for meetings' "
             "notes, /app/file-manager or /store/file-manager for files, /store/my-products for "
@@ -105,22 +105,17 @@ class AskUserInput(Strict):
     question: str = Field(
         min_length=1,
         max_length=QUESTION_MAX,
-        description="A short question in the person's language.",
+        description="In the person's language.",
     )
     options: list[Annotated[str, Field(min_length=1, max_length=OPTION_MAX)]] = Field(
         min_length=OPTIONS_MIN,
         max_length=OPTIONS_MAX,
-        description="Concrete short answers, entirely in the person's language.",
+        description="Short answers, in the person's language.",
     )
-    allow_free_text: bool = Field(
-        default=True, description="Whether free-form answers are allowed."
-    )
+    allow_free_text: bool = Field(default=True, description="Whether free text is allowed.")
     allow_multiple: bool = Field(
         default=False,
-        description=(
-            "Set true when more than one option can be right at once, such as which sections, "
-            "goods or suppliers to include; false when the options exclude each other."
-        ),
+        description="Whether several options can be right at once.",
     )
 
 
@@ -175,7 +170,7 @@ ASK_USER: Final = ToolSpec(
     toolset="core",
     description=(
         "Ask a short clarifying question with 2-5 concrete options when the request is "
-        "ambiguous; the run pauses until the person answers, then continues with that answer."
+        "ambiguous; the run continues with the person's answer."
     ),
     input=AskUserInput,
     output=AskUserOutput,
