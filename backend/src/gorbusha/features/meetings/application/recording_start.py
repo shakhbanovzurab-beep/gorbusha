@@ -19,6 +19,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.files.contracts.written_files import WRITTEN_FILES
 from gorbusha.features.identity.contracts import Principal as Person
 from gorbusha.features.meetings.application.joining import FoundRoom
+from gorbusha.features.meetings.application.presence import owner_in_room
 from gorbusha.features.meetings.application.recording_parts import Capture, RecordingParts
 from gorbusha.features.meetings.application.recording_rows import (
     active_recording,
@@ -81,10 +82,11 @@ class CaptureControl:
         )
         return plan.record
 
-    async def start_for_notes(self, found: FoundRoom) -> None:
-        """Start recording for a room that takes notes when its call is already live.
+    async def start_for_notes(self, found: FoundRoom) -> bool:
+        """Record a room that takes notes once its owner is in the call; False while waiting.
 
-        The first participant's webhook runs this: notes are not a manual switch beyond the
+        Guests waiting for the organizer are not a meeting, so nothing of theirs is recorded.
+        Every participant's webhook runs this: notes are not a manual switch beyond the
         room's own notes flag, and the recording is the source of the transcript. A refusal
         (an active recording, a missing call) is logged and never fails the SFU's webhook;
         the next participant may retry it while the call is live.
@@ -94,13 +96,20 @@ class CaptureControl:
         ) as session:
             room = await session.get(RoomRecord, found.room_id)
             if room is None or not room.notes_on:
-                return
+                return True
+            call = await live_call(session, found.room_id)
+            came, room_name = call is not None and call.owner_joined_at, room.lk_room_name
+        # Вебхук о входе организатора мог потеряться: тогда о нём знает сам SFU.
+        if not came and not await owner_in_room(self._parts.server, room_name, found.owner_id):
+            log.info("Автозапись ждёт организатора", room_id=str(found.room_id))
+            return False
         owner = Person(user_id=found.owner_id, token_version=0, account_id=found.org_id)
         try:
             # Заметкам нужны только голоса: композитное видео — действие человека.
             await self.start(owner, found.room_id, video=False)
         except AppError as refused:
             log.info("Автозапись не начата", room_id=str(found.room_id), code=refused.code)
+        return True
 
     async def stop(self, person: Person, room_id: UUID) -> RoomRecordingRecord:
         """Stop the room's recording; one already ending is answered as it is."""

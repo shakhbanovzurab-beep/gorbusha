@@ -4,11 +4,13 @@ The SFU opens a room when somebody reaches the lobby, and guests may wait in it 
 organizer, so an open call alone is not a meeting. The SFU says who is in the room now; the
 meeting began when the owner first joined, so a reload of the owner's page does not restart it.
 A room the SFU does not answer for is kept if its owner has joined, its count unknown.
+Leo's notes follow the same rule: their recording waits for the owner's first join.
 """
 
 import asyncio
 from collections.abc import Sequence
 from dataclasses import replace
+from uuid import UUID
 
 from gorbusha.features.meetings.application.room_reads import RoomView
 from gorbusha.features.meetings.domain.principals import Principal, principal_of
@@ -24,6 +26,13 @@ async def with_owner(server: VideoServer, views: Sequence[RoomView]) -> list[Roo
     seats = await asyncio.gather(*(_seats(server, view.room.lk_room_name) for view in views))
     found = (_going_on(view, people) for view, people in zip(views, seats, strict=True))
     return [view for view in found if view is not None]
+
+
+async def owner_in_room(server: VideoServer, lk_room_name: str, owner_id: UUID) -> bool:
+    """Whether the SFU sees the room's owner in it now; False when it does not answer."""
+    people = await _seats(server, lk_room_name) or ()
+    owner = Principal.of_user(owner_id)
+    return any(principal_of(person.identity) == owner for person in people)
 
 
 async def _seats(server: VideoServer, lk_room_name: str) -> Sequence[SfuParticipant] | None:

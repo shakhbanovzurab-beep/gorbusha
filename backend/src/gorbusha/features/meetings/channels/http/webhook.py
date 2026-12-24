@@ -22,8 +22,8 @@ from gorbusha.features.meetings.infrastructure.meetings_metrics import MeetingsM
 
 # Подпись считается по всему телу, поэтому тело читается до проверки отправителя.
 MAX_WEBHOOK_BYTES: Final = 1024 * 1024
-# A call records itself for notes as soon as someone is in the room; the room's notes flag
-# is the consent switch. Other webhook kinds cannot start a recording.
+# A call records itself for notes once its owner is in it; the room's notes flag is the
+# consent switch. Other webhook kinds cannot start a recording.
 AUTO_RECORDING = frozenset({WebhookKind.PARTICIPANT_JOINED})
 
 

@@ -2,11 +2,11 @@
 
 Two things are recorded. The person's «record the meeting» is the room's composite video, and
 it starts only when they ask for it. Leo's notes need the voices alone: on a room that takes
-notes, the first participant's arrival starts a capture without the composite, and every
-microphone track is recorded as its own channel. The owner's video may join that capture
-later. `Recordings` is what the routes, the SFU's webhook and the sweep call; the work is its
-collaborators': `recording_start`, `recording_voices`, `recording_reports` with
-`recording_publishing`, and `recording_sweep`.
+notes, the owner's arrival starts a capture without the composite, and every microphone track
+is recorded as its own channel; guests waiting for the owner are not recorded. The owner's
+video may join that capture later. `Recordings` is what the routes, the SFU's webhook and the
+sweep call; the work is its collaborators': `recording_start`, `recording_voices`,
+`recording_reports` with `recording_publishing`, and `recording_sweep`.
 """
 
 import asyncio
@@ -76,9 +76,9 @@ class Recordings:
         """
         return await self._control.start(person, room_id, video=video)
 
-    async def start_automatically(self, found: FoundRoom) -> None:
-        """Start the voices of a room that takes notes; a refusal never fails the webhook."""
-        await self._control.start_for_notes(found)
+    async def start_automatically(self, found: FoundRoom) -> bool:
+        """Start the voices of a room that takes notes; False while it waits for its owner."""
+        return await self._control.start_for_notes(found)
 
     async def stop(self, person: Person, room_id: UUID) -> RoomRecordingRecord:
         """Stop the room's recording; one already ending is answered as it is."""
@@ -118,7 +118,8 @@ class Recordings:
             return
         capture = await self._capture_of(found)
         if capture is None:
-            await self.start_automatically(found)
+            if not await self.start_automatically(found):
+                return
             capture = await self._capture_of(found)
         if capture is None:
             log.warning("Записи для дорожки нет", room_id=str(found.room_id))
