@@ -130,6 +130,8 @@ class RoomCallRecord(ModelBase):
     lk_room_sid: Mapped[str] = mapped_column(Text, unique=True)
     state: Mapped[str] = mapped_column(Text, server_default=CallState.LIVE.value)
     started_at: Mapped[datetime] = moment()
+    # Первый вход владельца: с него встреча идёт; без него звонок — лишь ожидающие гости.
+    owner_joined_at: Mapped[datetime | None] = moment(nullable=True)
     emptied_at: Mapped[datetime | None] = moment(nullable=True)
     ended_at: Mapped[datetime | None] = moment(nullable=True)
     ceiling: Mapped[int] = mapped_column(Integer)

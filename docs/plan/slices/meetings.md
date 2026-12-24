@@ -164,7 +164,7 @@ I read `/root/whisperer/backend/src/meetassist/`:
 
 | Item | What | Consumers |
 |---|---|---|
-| `RoomLinks` port | the room of a calendar event: made for its owner, its link and its state | calendar (B5) |
+| `RoomLinks` port | the room of a calendar event: made for its owner, its link and its state, and its title kept as the event's | calendar (B5) |
 | `PendingEvents` port (owned here, bound by calendar) | is a room's event still pending; bound by calendar since 2026-12-24 | the sweep |
 | Notes ports, owned by notes (B1, B3) | `RoomMeetings`:<br>• `.open(call)` — the owner's meeting `source=room` in the room's scope, with its participants as known speakers;<br>• `.add_tracks(meeting, files)` — the participants' track files;<br>• `.end(call)` — the meeting's run;<br>• `.attach_chat(meeting, messages)`;<br>• `.attach_board(meeting, file)` | meetings |
 | Capture's track ingest, owned by capture (B4) | `WS /v1/ws/rooms/tracks` inside the plane: one participant's PCM per stream, bound by a signed one-time ticket | LiveKit track egress |
@@ -180,7 +180,7 @@ I read `/root/whisperer/backend/src/meetassist/`:
 | Route | Who | Notes |
 |---|---|---|
 | `POST /v1/meetings/rooms` | person | `Idempotency-Key`; the scope is Personal or a workspace; returns the room with its link (A1: the pass comes from the join, which the cabinet makes for the owner too) |
-| `GET /v1/meetings/rooms?state=live` | person | the section's Live (cursor page) |
+| `GET /v1/meetings/rooms?state=live` | person | the section's Live (cursor page): only rooms whose owner is in the call now (owner's decision, 2026-12-24) — guests waiting for the organizer are not a meeting |
 | `GET/PATCH /v1/meetings/rooms/{id}` | owner | title, notes on or off; another person's room is 404 |
 | `POST /v1/meetings/rooms/{id}/end` | owner | close first, then stop egress, announce, `DeleteRoom` |
 | `POST /v1/meetings/join/{token}` | anyone, 10 per minute per IP | optional sign-in; both homes in parallel; returns `{room, livekit_url, livekit_token (10 min), room_pass, role, ceiling, marks}`; refusals `not_found`, `room_finished`, `room_full`, `removed` |
@@ -220,7 +220,7 @@ I read `/root/whisperer/backend/src/meetassist/`:
 ### 3.4 Data (each home)
 
 - `rooms`: `id`, `owner_id`, `org_id`, `title` (≤ 200), `lk_room_name` (unique, `r-<hex>`), `invite_token` (unique; 12 characters for new rooms, migrated verbatim), `state` (`open`, `closed`), `notes_on`, `closed_at`, `closed_by` (`owner`, `idle`, `admin`, `account`), `event_ref` (B5), `broadcast_id`, timestamps. Partial indexes on open rooms and on emptied open rooms.
-- `room_calls`: `id`, `room_id`, `org_id`, `lk_room_sid` (unique: one row per LiveKit room instance), `started_at`, `emptied_at`, `ended_at`, `ceiling`, `meeting_id` (B2), `board_upload_id` (the latest picture), `peak_participants`.
+- `room_calls`: `id`, `room_id`, `org_id`, `lk_room_sid` (unique: one row per LiveKit room instance), `started_at`, `owner_joined_at` (the owner's first join: the meeting goes on since then), `emptied_at`, `ended_at`, `ceiling`, `meeting_id` (B2), `board_upload_id` (the latest picture), `peak_participants`.
 - `room_bans`: `(room_id, principal)` unique, `banned_by`, `created_at`.
 - `room_chat_messages`: UUIDv7, `call_id`, `org_id`, `seq` (unique per call), `principal`, `author` (≤ 100), `text` (≤ 2 000), `sent_at`. Kept for the call only: handed to notes at its end (B3) and then deleted in the same transaction; a call with notes off deletes it when it ends.
 - `room_tracks` (B2): `call_id`, `principal`, `name`, `track_sid`, `egress_id` (unique), `s3_key`, `started_ms` (offset from the call's start), `state`.

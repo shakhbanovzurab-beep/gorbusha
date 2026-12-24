@@ -81,9 +81,9 @@ LIST_LIVE: Final = ToolSpec(
     name="meetings.list_live",
     toolset=TOOLSET,
     description=(
-        "List the user's own Gorbusha meeting rooms where a call is going on now: title, invite "
-        "link, start time, how many are in the call and whether Leo takes notes. Meetings in "
-        "Google Meet, Zoom or Teams are not here."
+        "List the user's Gorbusha meetings going on now, that is, whose organizer is in the call: "
+        "title, invite link, start time, how many are in the call and whether Leo takes notes. "
+        "Meetings in Google Meet, Zoom or Teams are not here."
     ),
     input=NoArguments,
     output=LiveCalls,

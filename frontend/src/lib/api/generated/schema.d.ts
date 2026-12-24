@@ -7780,7 +7780,7 @@ export interface paths {
         };
         /**
          * List Meeting Rooms
-         * @description Your rooms with a call going on, latest call first.
+         * @description Your meetings going on: the room's owner is in the call; the latest call first.
          */
         get: operations["list_meeting_rooms_v1_meetings_rooms_get"];
         put?: never;
@@ -39378,7 +39378,7 @@ export interface operations {
     list_meeting_rooms_v1_meetings_rooms_get: {
         parameters: {
             query?: {
-                /** @description `live`: rooms with a call going on. */
+                /** @description `live`: rooms whose owner is in the call now. */
                 state?: "live";
                 /** @description A workspace; Personal if absent. */
                 workspace_id?: string | null;

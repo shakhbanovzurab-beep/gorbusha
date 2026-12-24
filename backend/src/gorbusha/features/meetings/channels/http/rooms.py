@@ -1,11 +1,11 @@
 """The owner's rooms: `/v1/meetings/rooms` (meetings plan §3.3, frontend/docs/meetings-api.md).
 
 "New meeting" opens a room once per `Idempotency-Key` and answers its link; the section's
-Live lists the person's rooms with a call going on, by cursor; the owner reads, renames,
-switches notes for and ends a room. Another person's room, or one in a space the person is
-not in, is `room_not_found`. Errors use the platform's envelope: `room_not_found`,
-`workspace_not_found`, `room_closed`, `title_too_long`, `video_unavailable`, `invalid_cursor`,
-`validation_error`, `idempotency_key_reused`.
+Live lists the person's meetings going on — the room's owner is in the call — by cursor; the
+owner reads, renames, switches notes for and ends a room. Another person's room, or one in a
+space the person is not in, is `room_not_found`. Errors use the platform's envelope:
+`room_not_found`, `workspace_not_found`, `room_closed`, `title_too_long`, `video_unavailable`,
+`invalid_cursor`, `validation_error`, `idempotency_key_reused`.
 """
 
 from datetime import datetime
@@ -131,13 +131,13 @@ def build_rooms_router(
         principal: signed_in,
         page: PageParameters,
         state: Annotated[
-            Literal["live"], Query(description="`live`: rooms with a call going on.")
+            Literal["live"], Query(description="`live`: rooms whose owner is in the call now.")
         ] = "live",
         workspace_id: Annotated[
             UUID | None, Query(description="A workspace; Personal if absent.")
         ] = None,
     ) -> RoomsPageOut:
-        """Your rooms with a call going on, latest call first."""
+        """Your meetings going on: the room's owner is in the call; the latest call first."""
         del state
         views, cursor = await book.live(principal, workspace_id, page)
         return RoomsPageOut(items=[room_out(view, origin) for view in views], next_cursor=cursor)

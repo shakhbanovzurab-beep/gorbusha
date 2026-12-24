@@ -44,7 +44,7 @@ async def start_call(bench: RoomsBench, person: uuid.UUID, room: dict[str, objec
         )  # fmt: skip
         lk_name = record.lk_room_name
     await bench.sfu.create_room(RoomSpec(lk_name, 4, "{}"))
-    bench.sfu.seat(lk_name, ["guest-0123456789ab__0a1b2c3d", "guest-0123456789ab__0a1b2c3e"])
+    bench.sfu.seat(lk_name, ["guest-0123456789ab__0a1b2c3d", f"{person}__0a1b2c3e"])
 
 
 async def test_new_meeting_opens_a_room_once_per_key_with_its_link(rooms_bench: RoomsBench) -> None:

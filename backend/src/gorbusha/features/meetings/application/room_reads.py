@@ -47,6 +47,8 @@ class CallView:
 
     started_at: datetime
     participants: int | None
+    # Первый вход владельца в этот звонок; None, пока его не было.
+    owner_joined_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,7 +136,10 @@ async def live_rooms(
     page: PageRequest,
     account_id: UUID | None = None,
 ) -> tuple[list[RoomView], str | None]:
-    """A page of the owner's rooms in the space with a call going on, latest call first."""
+    """A page of the owner's rooms in the space with a call open in the SFU, latest call first.
+
+    Whether the meeting goes on is `presence.with_owner`'s answer: guests may be waiting.
+    """
     after = None if page.cursor is None else LIVE_CURSOR.decode(page.cursor)
     space = RoomRecord.org_id.is_(None) if org_id is None else RoomRecord.org_id == org_id
     visible = RoomRecord.owner_id == owner_id
@@ -164,7 +169,9 @@ async def live_rooms(
             room=room_of(rooms[call.room_id]),
             invite_token=rooms[call.room_id].invite_token,
             created_at=rooms[call.room_id].created_at,
-            call=CallView(started_at=call.started_at, participants=None),
+            call=CallView(
+                started_at=call.started_at, participants=None, owner_joined_at=call.owner_joined_at
+            ),
         )
         for call in shown
     ]

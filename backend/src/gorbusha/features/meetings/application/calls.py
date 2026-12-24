@@ -4,9 +4,10 @@ A webhook names an SFU room by its LiveKit name; the room is through the
 tables' owner's function and its call is written in the owner's scope. The first event of an
 SFU room instance opens its call — once per sid, by a unique key — and publishes
 `meetings.call.started`; every event folds into the call as the domain says, the same in any
-order and under replays; the finish moves it to `ending` once, publishes
-`meetings.call.ended` and queues the call's handover. The handover is the task that later
-passes the chat, the board and the participants' tracks to notes (B2, B3); it ends the call.
+order and under replays. The owner's first join is when the meeting began. The finish moves the
+call to `ending` once, publishes `meetings.call.ended` and queues its handover. The handover is
+the task that later passes the chat, the board and the participants' tracks to notes (B2, B3).
+It ends the call.
 """
 
 from collections.abc import Callable
@@ -28,6 +29,7 @@ from gorbusha.features.meetings.application.handover import HAND_OVER_CALL, Call
 from gorbusha.features.meetings.application.joining import FoundRoom
 from gorbusha.features.meetings.contracts.events import CallEnded, CallStarted, RecordingEnded
 from gorbusha.features.meetings.domain.calls import CallState
+from gorbusha.features.meetings.domain.principals import Principal, principal_of
 from gorbusha.features.meetings.domain.recordings import ACTIVE_STATES
 from gorbusha.features.meetings.domain.rooms import CEILING_MIN
 from gorbusha.features.meetings.domain.video_server import SfuWebhook, WebhookKind
@@ -52,6 +54,15 @@ CALL_EVENTS = frozenset(
     }
 )
 log = structlog.stdlib.get_logger(__name__)
+
+
+def owner_joined(webhook: SfuWebhook, owner_id: UUID) -> bool:
+    """Whether the webhook tells that the room's owner joined, from any device."""
+    return (
+        webhook.kind is WebhookKind.PARTICIPANT_JOINED
+        and webhook.identity is not None
+        and principal_of(webhook.identity) == Principal.of_user(owner_id)
+    )
 
 
 class Calls:
@@ -79,6 +90,8 @@ class Calls:
         async with self._transactions.begin(scope) as session:
             call_id = await self._open(session, found, (webhook.room_sid, webhook.ceiling), at)
             await self._seen(session, call_id, at, webhook.participants)
+            if owner_joined(webhook, found.owner_id):
+                await self._owner_joined(session, call_id, at)
             finished = webhook.kind is WebhookKind.ROOM_FINISHED and await self.finish(
                 session, found, call_id, at
             )
@@ -212,6 +225,14 @@ class Calls:
                     RoomCallRecord.peak_participants, participants or 0
                 ),
             )
+        )
+
+    async def _owner_joined(self, session: AsyncSession, call_id: UUID, at: datetime) -> None:
+        """Keep the owner's earliest join: the meeting goes on since then."""
+        await session.execute(
+            update(RoomCallRecord)
+            .where(RoomCallRecord.id == call_id)
+            .values(owner_joined_at=func.least(RoomCallRecord.owner_joined_at, at))
         )
 
     async def _lookup(self, lk_room_name: str) -> FoundRoom | None:

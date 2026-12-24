@@ -75,6 +75,8 @@ async def test_the_live_calls_and_a_call_ended_for_everyone(rooms_bench: RoomsBe
     await rooms_bench.sfu.create_room(RoomSpec(room.lk_room_name, 4, "{}"))
     rooms_bench.sfu.seat(room.lk_room_name, ["guest-0a1b2c3d4e5f__0a1b2c3d", "EG_recorder"])
 
+    waiting = await meeting.listed(NoArguments(), context(owner))
+    rooms_bench.sfu.seat(room.lk_room_name, [f"{owner}__0a1b2c3d", "EG_recorder"])
     listed = await meeting.listed(NoArguments(), context(owner))
     hidden = await meeting.plan_end(EndCall(room_id=room.id), context(stranger))
     planned = await meeting.plan_end(EndCall(room_id=room.id), context(owner))
@@ -84,9 +86,11 @@ async def test_the_live_calls_and_a_call_ended_for_everyone(rooms_bench: RoomsBe
     again = await meeting.end(planned, context(owner), "action-2:0")
     after = await meeting.plan_end(EndCall(room_id=room.id), context(owner))
 
+    assert waiting.output is not None
+    assert waiting.output.calls == []
     assert listed.output is not None
     assert [(call.room_id, call.title, call.participants) for call in listed.output.calls] == [
-        (room.id, "Standup", 2)
+        (room.id, "Standup", 1)
     ]
     assert isinstance(hidden, ToolError)
     assert hidden.code is ToolErrorCode.NOT_FOUND

@@ -34,6 +34,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal
+from gorbusha.features.meetings.application.presence import with_owner
 from gorbusha.features.meetings.application.room_reads import (
     RoomView,
     live_call,
@@ -158,7 +159,7 @@ class RoomBook:
     async def live(
         self, principal: Principal, workspace_id: UUID | None, page: PageRequest
     ) -> tuple[list[RoomView], str | None]:
-        """A page of the person's rooms in the space with a call going on."""
+        """The person's meetings going on in the space: the room's owner is in the call."""
         space = workspace_id if workspace_id is not None else principal.account_id
         scope = TenancyScope(principal.user_id, space)
         async with self._transactions.begin(scope, read_only=True) as session:
@@ -167,7 +168,7 @@ class RoomBook:
             views, cursor = await live_rooms(
                 session, principal.user_id, space, page, principal.account_id
             )
-        return await with_counts(self._server, views), cursor
+        return await with_owner(self._server, views), cursor
 
     async def read(self, principal: Principal, room_id: UUID) -> RoomView:
         """The person's room with its call, if one goes on."""
