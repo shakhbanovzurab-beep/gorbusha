@@ -5,6 +5,7 @@ recurrence. A recurring event is stored once; the list expands its occurrences i
 window so the cabinet's grid shows the right blocks without duplicating rows.
 """
 
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
 from http import HTTPStatus
@@ -23,6 +24,7 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.calendar.application.event_facts import (
     EventFacts,
     EventParts,
+    draft_of,
     event_facts,
     event_parts,
     occurrences_of,
@@ -119,28 +121,47 @@ class CalendarEvents:
     ) -> EventFacts:
         """Replace the event's fields and its reminders, recurrence and link."""
         draft = checked(draft)
-        if draft.linked_type == "event" and draft.linked_id == event_id:
-            raise AppError("event_link_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             row = _owned(await session.get(Event, event_id, with_for_update=True), account_id)
-            parts = await self._parts(session, row, draft, user_id)
-            fill(row, draft)
-            row.updated_at = datetime.now(UTC)
-            await drop_parts(session, event_id)
-            add_parts(session, row, draft)
-            # Встречу перенесли после закрытия комнаты: прежняя ссылка никого не впустит.
-            renewed = is_pending(row, draft.recurrence, "UTC", row.updated_at) and (
-                await self._links.room_ended(session, row)
-            )
-            if draft.wants_room or renewed:
-                link = await self._links.open_room(session, row, row.created_by)
-                parts = replace(parts, link=link)
-            await self._links.rename_room(session, row)
-            await self._outbox.add(
-                session,
-                EventChanged(event_id=row.id, account_id=account_id, starts_at=row.starts_at),
-            )
-            return event_facts(row, parts)
+            return await self._save(session, row, user_id, draft)
+
+    async def amend(
+        self,
+        account_id: UUID,
+        user_id: UUID,
+        event_id: UUID,
+        change: Callable[[EventDraft], EventDraft],
+    ) -> EventFacts:
+        """Change the event as it is stored now: what the change leaves alone stays."""
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
+            row = _owned(await session.get(Event, event_id, with_for_update=True), account_id)
+            stored = draft_of(event_facts(row, await event_parts(session, row)))
+            return await self._save(session, row, user_id, checked(change(stored)))
+
+    async def _save(
+        self, session: AsyncSession, row: Event, user_id: UUID, draft: EventDraft
+    ) -> EventFacts:
+        """Write the checked draft over the locked event, its room following it."""
+        if draft.linked_type == "event" and draft.linked_id == row.id:
+            raise AppError("event_link_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+        parts = await self._parts(session, row, draft, user_id)
+        fill(row, draft)
+        row.updated_at = datetime.now(UTC)
+        await drop_parts(session, row.id)
+        add_parts(session, row, draft)
+        # Встречу перенесли после закрытия комнаты: прежняя ссылка никого не впустит.
+        renewed = is_pending(row, draft.recurrence, "UTC", row.updated_at) and (
+            await self._links.room_ended(session, row)
+        )
+        if draft.wants_room or renewed:
+            link = await self._links.open_room(session, row, row.created_by)
+            parts = replace(parts, link=link)
+        await self._links.rename_room(session, row)
+        await self._outbox.add(
+            session,
+            EventChanged(event_id=row.id, account_id=row.account_id, starts_at=row.starts_at),
+        )
+        return event_facts(row, parts)
 
     async def delete(self, account_id: UUID, event_id: UUID) -> None:
         """Cancel the event; its reminders and recurrence cascade."""
@@ -161,7 +182,10 @@ class CalendarEvents:
         if draft.linked_type is not None and draft.linked_id is not None:
             target = LinkTarget(draft.linked_type, draft.linked_id, row.created_by)
             viewer = Viewer(user_id=user_id, account_id=row.account_id)
-            link = await self._links.required(session, viewer, target)
+            # Прежняя ссылка остаётся, даже если объект удалён или этому человеку не открыт.
+            kept = (row.linked_type, row.linked_id) == (draft.linked_type, draft.linked_id)
+            resolve = self._links.find if kept else self._links.required
+            link = await resolve(session, viewer, target)
         repeat = None if draft.recurrence is None else recurrence_facts(draft.recurrence)
         return EventParts(category, draft.reminders, repeat, link)
 

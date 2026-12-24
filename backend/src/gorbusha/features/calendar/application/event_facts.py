@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.features.calendar.application.links import LinkFacts
-from gorbusha.features.calendar.domain.events import RecurrenceDraft
+from gorbusha.features.calendar.domain.events import EventDraft, RecurrenceDraft
 from gorbusha.features.calendar.domain.recurrence import Occurrence, Window, occurrences, zone_of
 from gorbusha.features.calendar.infrastructure.records import (
     Calendar,
@@ -98,6 +98,23 @@ def event_facts(row: Event, parts: EventParts, occurrence: Occurrence | None = N
         created_at=row.created_at,
         updated_at=row.updated_at,
     )
+
+
+def draft_of(facts: EventFacts) -> EventDraft:
+    """The stored event as the draft that would write it again unchanged."""
+    repeat = facts.recurrence
+    return EventDraft(
+        title=facts.title, starts_at=facts.starts_at, ends_at=facts.ends_at,
+        all_day=facts.all_day, description=facts.description, display=facts.display,
+        group_id=facts.group_id, color=facts.color, category_id=facts.category_id,
+        priority=facts.priority, reminders=facts.reminders,
+        recurrence=(
+            None
+            if repeat is None
+            else RecurrenceDraft(repeat.frequency, repeat.interval, repeat.until, repeat.count)
+        ),
+        linked_type=facts.linked_type, linked_id=facts.linked_id,
+    )  # fmt: skip
 
 
 def recurrence_facts(stored: Recurrence | RecurrenceDraft) -> RecurrenceFacts:

@@ -12,6 +12,8 @@ from gorbusha.features.calendar.channels import agent_previews as words
 TOOLSET: Final = "calendar"
 BUDGET: Final = 3_500
 CALENDAR_DOMAIN: Final = ("calendar",)
+LinkType = Literal["room", "meeting", "task", "order", "supplier", "store", "user", "note", "event"]
+Clearable = Literal["ends_at", "color", "category", "reminders", "recurrence", "link"]
 
 
 class Strict(BaseModel):
@@ -34,6 +36,8 @@ class EventItem(BaseModel):
     category_id: UUID | None = Field(default=None, description="Its category's id, if any.")
     category_name: str | None = Field(default=None, description="Its category's name, if any.")
     priority: str = Field(default="none", description="none, low, medium or high.")
+    repeats: bool = Field(default=False, description="Whether it is one turn of a series.")
+    reminders: list[int] = Field(default=[], description="Minutes before it that remind.")
 
 
 class EventsOutput(BaseModel):
@@ -71,10 +75,9 @@ class EventFields(Strict):
     recurrence: RecurrenceFields | None = Field(
         default=None, description="How it repeats; null for a single event."
     )
-    linked_type: (
-        Literal["room", "meeting", "task", "order", "supplier", "store", "user", "note", "event"]
-        | None
-    ) = Field(default=None, description="What platform object it points at.")
+    linked_type: LinkType | None = Field(
+        default=None, description="What platform object it points at."
+    )
     linked_id: UUID | None = Field(
         default=None,
         description="That object's id; null for a room, which the save opens.",
@@ -85,8 +88,50 @@ class CreateEvent(EventFields):
     """One event to create."""
 
 
-class UpdateEvent(EventFields):
+class UpdateEvent(Strict):
+    """What changes in an event; a field that is absent or null stays as it is."""
+
     event_id: UUID = Field(description="The id of an event the account may read.")
+    title: str | None = Field(
+        default=None, min_length=1, max_length=200, description="Its new title."
+    )
+    starts_at: datetime | None = Field(
+        default=None,
+        description="Its new start, with the time zone; the end moves with it unless given.",
+    )
+    ends_at: datetime | None = Field(default=None, description="Its new end.")
+    occurrence_starts_at: datetime | None = Field(
+        default=None,
+        description=(
+            "Required with a new time of a repeating event: the start calendar.events shows for "
+            "the turn being moved. The whole series moves with it."
+        ),
+    )
+    all_day: bool | None = Field(default=None, description="Whether it lasts the whole day.")
+    description: str | None = Field(default=None, max_length=10_000, description="Its new details.")
+    display: Literal["auto", "background"] | None = Field(
+        default=None, description="auto for a normal event, background for a busy block."
+    )
+    color: str | None = Field(default=None, description="Its new colour, #RRGGBB.")
+    category_id: UUID | None = Field(default=None, description="The category to file it under.")
+    priority: Literal["none", "low", "medium", "high"] | None = Field(
+        default=None, description="How important it is."
+    )
+    reminders: list[int] | None = Field(
+        default=None,
+        max_length=10,
+        description="Minutes before it to remind, the kept ones included.",
+    )
+    recurrence: RecurrenceFields | None = Field(default=None, description="How it now repeats.")
+    linked_type: LinkType | None = Field(
+        default=None, description="What platform object it now points at; room for a video call."
+    )
+    linked_id: UUID | None = Field(
+        default=None, description="That object's id; absent for a new video room."
+    )
+    clear: list[Clearable] | None = Field(
+        default=None, description="What to remove, only when the person asks for it."
+    )
 
 
 class DeleteEvent(Strict):
@@ -146,7 +191,8 @@ CREATE: Final = _write(
 )
 UPDATE: Final = _write(
     "calendar.update",
-    "Change an event's title, time, details or all-day flag; read the event first.",
+    "Change an event: send only what changes, everything else stays, its video call link "
+    "included. Read the event first.",
     (UpdateEvent, EventChanged),
     Reversibility.REVERSIBLE,
 )

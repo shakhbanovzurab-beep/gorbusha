@@ -24,3 +24,5 @@ The account's own calendar: events, categories, repeating series and reminders, 
 ## Leo
 
 `calendar.events` reads; `calendar.create`, `calendar.update` and `calendar.delete` change an event after the person approves the card.
+
+`calendar.update` carries only what changes: the card freezes the sent fields and `CalendarEvents.amend` lays them over the event as it is stored when the card runs (`channels/agent_event_drafts.py`), so a rename keeps the video link, the reminders and the recurrence. An absent or null field stays; `clear` names what to remove. A new time of a repeating event names the turn the person means (`occurrence_starts_at`), and the series moves by as much.

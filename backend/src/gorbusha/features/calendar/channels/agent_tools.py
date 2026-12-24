@@ -7,7 +7,6 @@ key: the card shows the action, the title and the time before the person approve
 
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
-from typing import Final
 from uuid import UUID
 
 from pydantic import JsonValue
@@ -24,9 +23,17 @@ from gorbusha.core.agent_tools.results import (
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.features.calendar.application.event_facts import EventFacts
+from gorbusha.features.calendar.application.event_facts import EventFacts, draft_of
 from gorbusha.features.calendar.application.events import CalendarEvents
 from gorbusha.features.calendar.channels import agent_previews as words
+from gorbusha.features.calendar.channels.agent_event_drafts import (
+    changed_draft,
+    frozen_change,
+    new_draft,
+    refused,
+    refused_change,
+    shown_start,
+)
 from gorbusha.features.calendar.channels.agent_event_specs import (
     CREATE,
     DELETE,
@@ -42,53 +49,7 @@ from gorbusha.features.calendar.channels.agent_event_specs import (
     EventsOutput,
     UpdateEvent,
 )
-from gorbusha.features.calendar.domain.events import EventDraft, RecurrenceDraft, checked
-
-# Поле инструмента, которое нарушило правило календаря: модель исправляет его, а не гадает.
-FIELD_OF: Final = {
-    "event_title_invalid": "title",
-    "event_display_invalid": "display",
-    "event_time_invalid": "ends_at",
-    "event_color_invalid": "color",
-    "event_priority_invalid": "priority",
-    "event_reminder_invalid": "reminders",
-    "event_link_invalid": "linked_id",
-    "event_recurrence_invalid": "recurrence",
-}
-
-
-def _draft(fields: EventFields) -> EventDraft:
-    repeat = fields.recurrence
-    return EventDraft(
-        title=fields.title,
-        starts_at=fields.starts_at,
-        ends_at=fields.ends_at,
-        all_day=fields.all_day,
-        description=fields.description,
-        display=fields.display,
-        color=fields.color,
-        category_id=fields.category_id,
-        priority=fields.priority,
-        reminders=tuple(sorted(set(fields.reminders))),
-        recurrence=(
-            None
-            if repeat is None
-            else RecurrenceDraft(repeat.frequency, repeat.interval, repeat.until, repeat.count)
-        ),
-        linked_type=fields.linked_type,
-        linked_id=fields.linked_id,
-    )
-
-
-def _refused(fields: EventFields) -> ToolError | None:
-    """The field that breaks the calendar's rules, named for the model."""
-    try:
-        checked(_draft(fields))
-    except AppError as refused:
-        return ToolError(
-            ToolErrorCode.INVALID_ARGUMENTS, {FIELD_OF.get(refused.code, "event"): "invalid"}
-        )
-    return None
+from gorbusha.features.calendar.domain.events import EventDraft
 
 
 def _data(action: str, fields: EventFields, event_id: UUID | None = None) -> dict[str, JsonValue]:
@@ -166,6 +127,8 @@ class CalendarTools:
                         category_id=item.category_id,
                         category_name=item.category_name,
                         priority=item.priority,
+                        repeats=item.recurrence is not None,
+                        reminders=list(item.reminders),
                     )
                     for item in found
                 ]
@@ -176,9 +139,9 @@ class CalendarTools:
         self, arguments: CreateEvent, context: ToolContext
     ) -> PlannedEffect | ToolError:
         """Freeze the new event's fields."""
-        refused = _refused(arguments)
-        if refused is not None:
-            return refused
+        invalid = refused(new_draft(arguments))
+        if invalid is not None:
+            return invalid
         org = context.scope.org_id
         if org is None:
             return ToolError(ToolErrorCode.FORBIDDEN)
@@ -187,14 +150,22 @@ class CalendarTools:
     async def plan_update(
         self, arguments: UpdateEvent, context: ToolContext
     ) -> PlannedEffect | ToolError:
-        """Freeze the change of an event the account may read."""
-        refused = _refused(arguments)
-        if refused is not None:
-            return refused
+        """Freeze what changes in an event the account may read, and only that."""
         found = await self._event(arguments.event_id, context)
         if isinstance(found, ToolError):
             return found
-        data = _data("update", arguments, arguments.event_id)
+        stored = draft_of(found)
+        invalid = refused_change(stored, arguments)
+        if invalid is not None:
+            return invalid
+        when = arguments.starts_at or shown_start(stored, arguments)
+        data: dict[str, JsonValue] = {
+            "action": "update",
+            "event_id": str(arguments.event_id),
+            "title": arguments.title or stored.title,
+            "starts_at": when.isoformat(),
+            "change": arguments.model_dump(mode="json", exclude_none=True),
+        }
         return PlannedEffect((str(arguments.event_id),), data, org_id=context.scope.org_id)
 
     async def plan_delete(
@@ -247,7 +218,7 @@ class CalendarTools:
         account = _account(context)
         if account is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        draft = _draft(_fields(planned.data))
+        draft = new_draft(_fields(planned.data))
 
         async def effect() -> EventChanged:
             return _changed(await self._events.create(*account, draft))
@@ -263,13 +234,13 @@ class CalendarTools:
         account = _account(context)
         if account is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        event_id = _event_id(planned.data)
-        if event_id is None:
-            return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS)
-        draft = _draft(_fields(planned.data))
+        change = frozen_change(planned.data)
+
+        def laid_over(stored: EventDraft) -> EventDraft:
+            return changed_draft(stored, change)
 
         async def effect() -> EventChanged:
-            return _changed(await self._events.update(*account, event_id, draft))
+            return _changed(await self._events.amend(*account, change.event_id, laid_over))
 
         async with self._transactions.begin(context.scope) as session:
             outcome = await self._items.once(session, (key, UPDATE.name, 1), EventChanged, effect)
