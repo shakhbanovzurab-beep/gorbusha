@@ -126,6 +126,29 @@ async def test_a_repeated_row_is_named_in_the_report(db: DatabaseAccess, run_slo
     ]
 
 
+async def test_a_repeated_second_article_joins_its_own_product(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org = uuid.uuid4()
+    _, _, price_id = await seed_list(db, org)
+    rows = (
+        article(CHEAP, "153800"),
+        replace(article(DEAR, "154400", 3), row=3),
+        replace(article(DEAR, "154500", 5), row=4),
+    )
+    await importer(db)._write(org, price_id, ParseResult(rows, ()))
+
+    assert {sku: line[1:] for sku, line in (await listed(db, org)).items()} == {
+        CHEAP: (153800, 2),
+        DEAR: (154400, 3),
+    }
+    async with db.transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
+        run = await session.scalar(sa.select(PriceListImport))
+    assert run is not None
+    assert [(item["row"], item["code"]) for item in run.errors] == [(4, "duplicate_sku")]
+
+
 async def test_a_stock_list_without_countries_updates_each_article(
     db: DatabaseAccess, run_slot: RunSlot
 ) -> None:

@@ -133,8 +133,8 @@ def _resolve_sync(data: _MatchInput) -> list[ResolvedRow]:
     found = [known or index.by_alias_or_sku(line) for line, known in zip(lines, found, strict=True)]
     resolved: list[ResolvedRow] = []
     for line, known in zip(lines, found, strict=True):
-        # Ключ проверяется ещё раз: такой товар могла создать предыдущая строка файла.
-        given = known or index.by_key(line) or index.by_spelling(line)
+        # Артикул и ключ проверяются ещё раз: такой товар могла создать предыдущая строка файла.
+        given = known or index.by_article(line) or index.by_key(line) or index.by_spelling(line)
         created: dict[str, object] | None = None
         if given is None:
             if data.purpose is Purpose.RESTOCK_KNOWN:
