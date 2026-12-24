@@ -21,6 +21,23 @@ export function redirectRoute(path: string, target: string): RouteObject {
   };
 }
 
+/**
+ * Короткие ссылки, которые люди пересылают друг другу: встреча и трансляция. Граница ведёт их на страницу кабинета
+ * сама, но переход внутри кабинета и прежний service worker до неё не доходят — тогда ведёт этот маршрут.
+ */
+const inviteRoute = (path: string, page: string): RouteObject => ({
+  path: `${path}/:token`,
+  loader: ({ params }: LoaderFunctionArgs) => redirect(`${page}/${encodeURIComponent(params.token ?? "")}`),
+  Component: NoContent,
+});
+
+export const inviteRoutes: RouteObject[] = [
+  inviteRoute("/meet", "/app/meet"),
+  inviteRoute("/j", "/app/meet"),
+  inviteRoute("/rooms/join", "/app/meet"),
+  inviteRoute("/live", "/app/live"),
+];
+
 /** Старые адреса кабинета внутри /app и /admin: экраны, ставшие вкладками. */
 export const legacyRedirects: RouteObject[] = [
   redirectRoute("/admin/analytics", "/admin/dashboard"),

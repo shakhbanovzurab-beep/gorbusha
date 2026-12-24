@@ -11,6 +11,7 @@ from gorbusha.features.calendar.application.account_data import ACCOUNT_DATA, Ca
 from gorbusha.features.calendar.application.categories import CalendarCategories
 from gorbusha.features.calendar.application.events import CalendarEvents
 from gorbusha.features.calendar.application.link_options import CalendarLinkOptions
+from gorbusha.features.calendar.application.pending_rooms import PendingRoomEvents
 from gorbusha.features.calendar.application.reminders import CalendarReminders
 from gorbusha.features.calendar.channels.agent_event_specs import CALENDAR_TOOLS
 from gorbusha.features.calendar.channels.agent_tools import CalendarTools
@@ -22,7 +23,7 @@ from gorbusha.features.calendar.channels.tasks import PERIODIC_JOBS, task_handle
 from gorbusha.features.calendar.contracts import CALENDAR_EVENTS
 from gorbusha.features.calendar.infrastructure.records import CALENDAR_MODELS
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER
-from gorbusha.features.meetings.contracts import ROOM_LINKS
+from gorbusha.features.meetings.contracts import PENDING_EVENTS, ROOM_LINKS
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 
 
@@ -48,7 +49,10 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         task_handlers=task_handlers(reminders),
         periodic_jobs=PERIODIC_JOBS,
         agent_tools=tools.bound(),
-        provides=(ACCOUNT_DATA_HANDLERS.bind(CalendarAccountData(services.transactions)),),
+        provides=(
+            ACCOUNT_DATA_HANDLERS.bind(CalendarAccountData(services.transactions)),
+            PENDING_EVENTS.bind(PendingRoomEvents()),
+        ),
     )
 
 

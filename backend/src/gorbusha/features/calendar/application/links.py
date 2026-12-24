@@ -13,7 +13,7 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.calendar.infrastructure.records import Event
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER
-from gorbusha.features.meetings.contracts import ROOM_LINKS, RoomNotFoundError
+from gorbusha.features.meetings.contracts import ROOM_LINKS, RoomNotFoundError, RoomState
 from gorbusha.features.notes.contracts import MEETING_READER
 from gorbusha.features.orders.contracts.open import OPEN_ORDERS
 from gorbusha.features.tasks.contracts import TASK_READER
@@ -125,6 +125,13 @@ class CalendarLinks:
         )
         row.linked_type, row.linked_id = "room", room.room_id
         return LinkFacts("room", room.room_id, row.title, room.url)
+
+    async def room_ended(self, session: AsyncSession, row: Event) -> bool:
+        """Whether the event's room is closed: its link no longer lets anyone in."""
+        if row.linked_type != "room" or row.linked_id is None:
+            return False
+        room = await self._ports.get(ROOM_LINKS).link(session, row.created_by, row.linked_id)
+        return room.state is RoomState.CLOSED
 
     async def _found_room(self, query: _LinkQuery) -> LinkFacts | None:
         try:

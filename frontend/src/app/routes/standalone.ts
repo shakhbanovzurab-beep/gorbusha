@@ -5,7 +5,7 @@ import { adminLoginPathOf } from "@/features/admin-sign-in/domain/login-path";
 import { adminPanelRoutes } from "./admin-panel";
 import { adminSignInGuard, signedInGuard } from "./guards";
 import { page, pageWithData } from "./lazy-page";
-import { redirectRoute } from "./redirects";
+import { inviteRoutes, redirectRoute } from "./redirects";
 
 // Экраны админки (`/admin/<экран>`): адрес входа не может занять ни один из них.
 const ADMIN_SCREENS = adminPanelRoutes.flatMap((route) => route.children ?? []).flatMap((child) => child.path ?? []);
@@ -38,6 +38,7 @@ export const standaloneRoutes: RouteObject[] = [
   // Комната встречи: войти может и гость по ссылке, поэтому вне охраны панели (meetings A9).
   { path: "/app/meet/:token", ...page(() => import("../pages/standalone/meet")) },
   { path: "/store/meet/:token", ...page(() => import("../pages/standalone/meet")) },
+  ...inviteRoutes,
   // Трансляция: зритель входит по ссылке и гостем (meetings A12a).
   { path: "/app/live/:token", ...page(() => import("../pages/standalone/live")) },
   // Публичная ссылка на файл: пароль, если он задан, проверяется на странице (файлы FL-D9).

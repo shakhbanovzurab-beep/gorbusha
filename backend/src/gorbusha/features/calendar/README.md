@@ -4,7 +4,7 @@ The account's own calendar: events, categories, repeating series and reminders, 
 
 - Plan: [docs/gorbusha/14-G8-RETAINED.md](../../../../../docs/gorbusha/14-G8-RETAINED.md) (G8.5).
 - Public surface: `contracts.py` — the events `calendar.event.created`, `.changed` and `.cancelled`.
-- Provides `ACCOUNT_DATA_HANDLERS`: the attendee rows a person appears in, for export and erasure.
+- Provides `ACCOUNT_DATA_HANDLERS`: the attendee rows a person appears in, for export and erasure; and `meetings.pending_events`: the rooms whose event is still to come.
 
 ## Tables
 
@@ -14,6 +14,7 @@ The account's own calendar: events, categories, repeating series and reminders, 
 
 - A series is one row and a recurrence rule; `domain/recurrence.py` computes which occurrences fall in a window, so a list never reads more than its window.
 - A link to a platform object is a type and an id, checked under the viewer's access when it is saved and when it is read.
+- A video room made for an event stays open until the event, or the last turn of its series, is an hour past (`application/pending_rooms.py`, the `meetings.pending_events` port); an event moved ahead after its room closed gets a new room and link when it is saved.
 - The reminder sweep runs every minute and writes one delivery per person and occurrence; the cabinet acknowledges it.
 
 ## Routes

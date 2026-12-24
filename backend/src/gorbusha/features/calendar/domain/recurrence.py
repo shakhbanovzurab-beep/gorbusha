@@ -82,6 +82,19 @@ def occurrences(
     return found
 
 
+def has_occurrence_from(
+    original: Occurrence, recurrence: RecurrenceLike, zone: ZoneInfo, moment: datetime
+) -> bool:
+    """Whether some turn of the series ends at or after the moment."""
+    duration = timedelta(0) if original.ends_at is None else original.ends_at - original.starts_at
+    base = original.starts_at.astimezone(zone)
+    index = _first_index(base, recurrence, moment - duration)
+    if recurrence.count is not None and index >= recurrence.count:
+        return False
+    starts_at = _at(base, recurrence.frequency, recurrence.interval * index).astimezone(UTC)
+    return recurrence.until is None or starts_at <= recurrence.until
+
+
 def _first_index(base: datetime, recurrence: RecurrenceLike, first: datetime) -> int:
     """The number of the first occurrence whose end is at or after `first`."""
     if first <= base.astimezone(UTC):

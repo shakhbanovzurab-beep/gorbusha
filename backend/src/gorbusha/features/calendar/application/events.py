@@ -36,6 +36,7 @@ from gorbusha.features.calendar.application.event_rows import (
     fill,
 )
 from gorbusha.features.calendar.application.links import CalendarLinks, LinkTarget
+from gorbusha.features.calendar.application.pending_rooms import is_pending
 from gorbusha.features.calendar.contracts import EventCancelled, EventChanged, EventCreated
 from gorbusha.features.calendar.domain.events import EventDraft, checked
 from gorbusha.features.calendar.domain.recurrence import Window, as_utc
@@ -127,7 +128,11 @@ class CalendarEvents:
             row.updated_at = datetime.now(UTC)
             await drop_parts(session, event_id)
             add_parts(session, row, draft)
-            if draft.wants_room:
+            # Встречу перенесли после закрытия комнаты: прежняя ссылка никого не впустит.
+            renewed = is_pending(row, draft.recurrence, "UTC", row.updated_at) and (
+                await self._links.room_ended(session, row)
+            )
+            if draft.wants_room or renewed:
                 link = await self._links.open_room(session, row, row.created_by)
                 parts = replace(parts, link=link)
             await self._outbox.add(

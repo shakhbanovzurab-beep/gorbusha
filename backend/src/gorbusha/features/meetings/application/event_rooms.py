@@ -2,13 +2,14 @@
 
 A scheduled event may ask for a video room; the room is made once per event and owner, its
 link is the invitation, and the event keeps the room's id. A second request for the same
-event answers the room already made, so a retried save never opens a second one.
+event answers the room already made, so a retried save never opens a second one. A closed room
+never opens again: an event asking after its room closed gets a new room and a new link.
 """
 
 from uuid import UUID
 
 import structlog
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,7 +36,16 @@ class EventRooms:
         event_ref: str,
         title: str | None,
     ) -> RoomLink:
-        """The room of the event, made once per owner and event."""
+        """The event's open room, made once per owner and event; a closed one is replaced."""
+        await session.execute(
+            update(RoomRecord)
+            .where(
+                RoomRecord.owner_id == owner_id,
+                RoomRecord.event_ref == event_ref,
+                RoomRecord.state == RoomState.CLOSED.value,
+            )
+            .values(event_ref=None)
+        )
         await session.execute(
             insert(RoomRecord)
             .values(
