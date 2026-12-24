@@ -187,6 +187,7 @@
   },
   "clarification": {
     "label": "Netleştirme sorusu",
+    "several": "Birden fazla seçenek seçebilirsiniz",
     "answer": "Yanıtınız",
     "placeholder": "Yanıtınızı yazın",
     "submit": "Yanıtı gönder",

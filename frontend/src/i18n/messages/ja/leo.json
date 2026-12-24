@@ -187,6 +187,7 @@
   },
   "clarification": {
     "label": "確認の質問",
+    "several": "複数選択できます",
     "answer": "回答",
     "placeholder": "回答を入力してください",
     "submit": "回答を送信",

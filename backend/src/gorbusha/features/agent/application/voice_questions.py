@@ -45,6 +45,7 @@ async def ask_aloud(offer: TurnOffer, work: RunWork, events: VoiceEvents, argume
         "question": question,
         "options": options,
         "allow_free_text": bool(raw.get("allow_free_text", True)),
+        "allow_multiple": bool(raw.get("allow_multiple", False)),
         "instruction": ASK_ALOUD,
     }
     return json.dumps(answer, ensure_ascii=False)

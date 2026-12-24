@@ -3,7 +3,7 @@
 import { RotateCcw } from "lucide-react";
 import { useTranslations } from "use-intl";
 
-import type { LeoClarification } from "../domain/clarification";
+import type { ClarificationAnswer, LeoClarification } from "../domain/clarification";
 import { withoutCites } from "../domain/markdown-cites";
 import type { LeoProposal } from "../domain/proposals";
 import type { LeoSource } from "../domain/sources";
@@ -22,7 +22,7 @@ interface AssistantMessageProps {
   readonly isLast: boolean;
   readonly canRegenerate: boolean;
   readonly onRegenerate: () => void;
-  readonly onClarificationAnswer?: (clarification: LeoClarification, answer: string) => Promise<void>;
+  readonly onClarificationAnswer?: (clarification: LeoClarification, answer: ClarificationAnswer) => Promise<void>;
 }
 
 interface AssistantMessageWithProposalProps extends AssistantMessageProps {
@@ -97,7 +97,7 @@ function MessageExtras({
 }: {
   readonly message: LeoMessage;
   readonly showClarification: boolean;
-  readonly onClarificationAnswer?: (clarification: LeoClarification, answer: string) => Promise<void>;
+  readonly onClarificationAnswer?: (clarification: LeoClarification, answer: ClarificationAnswer) => Promise<void>;
   readonly onProposal: (proposal: LeoProposal) => void;
 }) {
   const artifacts = message.artifacts ?? [];

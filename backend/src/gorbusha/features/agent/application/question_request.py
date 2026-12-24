@@ -15,5 +15,6 @@ class QuestionRequest:
     question: str
     options: tuple[str, ...]
     allow_free_text: bool
+    allow_multiple: bool
     taint: Taint
     taint_sources: tuple[str, ...]

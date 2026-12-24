@@ -1,8 +1,9 @@
 """Leo's clarifying questions: read one and answer it inside the same run.
 
 `GET /v1/agent/clarifications/{id}` returns the question, its options and status;
-`POST /v1/agent/clarifications/{id}/answer {answer}` records the answer once and resumes the
-paused run on the `agent` queue, so the model continues the original task with that answer.
+`POST /v1/agent/clarifications/{id}/answer {choices, answer}` records the chosen options and the
+person's own words once — several of them when the question allows it — and resumes the paused
+run on the `agent` queue, so the model continues the original task with that answer.
 Retrying the same answer is idempotent: while the run is paused it hands it over again; the
 sweep does the same in the background. Errors use the platform's envelope:
 `clarification_not_found` (404), `clarification_not_pending` (409),
@@ -39,7 +40,7 @@ def build_clarifications_router(clarifications: Clarifications, mount: Mount) ->
         principal: person, clarification_id: UUID, body: ClarificationAnswerBody
     ) -> ClarificationOut:
         """Answer the question and resume its run in the same task."""
-        record = await clarifications.answer(principal, clarification_id, body.answer)
+        record = await clarifications.answer(principal, clarification_id, body.person_answer())
         return ClarificationOut.model_validate(card_of(record))
 
     return router

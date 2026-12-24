@@ -15,7 +15,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { MemoryCandidateLine } from "@/features/memory/ui/memory-candidate-line";
 
-import type { LeoClarification } from "../domain/clarification";
+import type { ClarificationAnswer, LeoClarification } from "../domain/clarification";
 import type { LeoProposal } from "../domain/proposals";
 import type { LeoMessage } from "../domain/types";
 import type { LeoChat } from "../model/leo-chat";
@@ -35,7 +35,7 @@ interface LeoMessageListProps {
   /** Карточка одобрения, сделанная из артефакта ответа (дайджест чата), — в этот же ответ. */
   readonly onProposal: (messageId: string, proposal: LeoProposal) => void;
   /** Ответ на уточняющий вопрос Leo. */
-  readonly onClarificationAnswer?: (clarification: LeoClarification, answer: string) => Promise<void>;
+  readonly onClarificationAnswer?: (clarification: LeoClarification, answer: ClarificationAnswer) => Promise<void>;
 }
 
 export function LeoMessageList({

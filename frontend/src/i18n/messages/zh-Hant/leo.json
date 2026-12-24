@@ -187,6 +187,7 @@
   },
   "clarification": {
     "label": "釐清問題",
+    "several": "可選擇多項",
     "answer": "你的回答",
     "placeholder": "輸入你的回答",
     "submit": "傳送回答",

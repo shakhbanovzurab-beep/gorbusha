@@ -64,6 +64,7 @@ async def clarification_round(
                 str(raw.get("question") or ""),
                 tuple(str(option) for option in raw.get("options") or []),
                 bool(raw.get("allow_free_text", True)),
+                bool(raw.get("allow_multiple", False)),
                 work.taint,
                 tuple(work.taint_sources),
             )

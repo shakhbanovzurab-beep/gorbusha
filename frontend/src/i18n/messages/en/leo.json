@@ -187,6 +187,7 @@
   },
   "clarification": {
     "label": "Clarifying question",
+    "several": "You can choose several",
     "answer": "Your answer",
     "placeholder": "Type your answer",
     "submit": "Send answer",

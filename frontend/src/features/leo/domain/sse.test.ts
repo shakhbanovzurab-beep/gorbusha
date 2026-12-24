@@ -82,6 +82,7 @@ describe("the stream of a turn", () => {
       question: "Which categories?",
       options: ["My products", "Catalogue"],
       allow_free_text: true,
+      allow_multiple: false,
       status: "proposed" as const,
       answer: null,
       created_at: "2026-12-20T10:00:00Z",

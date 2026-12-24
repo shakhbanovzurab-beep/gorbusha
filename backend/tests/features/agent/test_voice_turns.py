@@ -186,7 +186,7 @@ async def test_ask_user_in_voice_asks_aloud_without_a_paused_clarification(
     runs = await fetch_rows(turn_bench.connection, RUNS, (talk.thread_id,))
     assert told == {
         "status": "asking", "question": "Which status?", "options": ["Paid", "Pending"],
-        "allow_free_text": True, "instruction": ASK_ALOUD,
+        "allow_free_text": True, "allow_multiple": False, "instruction": ASK_ALOUD,
     }  # fmt: skip
     assert heard.steps == [("core.ask_user", "running"), ("core.ask_user", "done")]
     assert clarifications[0]["n"] == 0

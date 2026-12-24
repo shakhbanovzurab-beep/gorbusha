@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import type { AgentRoutes } from "../api/agent-api";
-import type { LeoClarification } from "../domain/clarification";
+import type { ClarificationAnswer, LeoClarification } from "../domain/clarification";
 import { messagesKey } from "./agent-thread";
 import { followRun } from "./run-follower";
 
@@ -10,7 +10,7 @@ export async function answerClarification(
   routes: AgentRoutes,
   queryClient: QueryClient,
   clarification: LeoClarification,
-  answer: string,
+  answer: ClarificationAnswer,
 ): Promise<void> {
   const updated = await routes.answerClarification(clarification.id, answer);
   await queryClient.invalidateQueries({ queryKey: messagesKey(updated.thread_id) });

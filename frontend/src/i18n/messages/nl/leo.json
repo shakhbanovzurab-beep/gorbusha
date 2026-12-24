@@ -187,6 +187,7 @@
   },
   "clarification": {
     "label": "Verduidelijkingsvraag",
+    "several": "Je kunt meerdere opties kiezen",
     "answer": "Je antwoord",
     "placeholder": "Typ je antwoord",
     "submit": "Antwoord verzenden",

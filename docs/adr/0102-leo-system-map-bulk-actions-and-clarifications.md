@@ -84,3 +84,18 @@ supplier catalogue's product categories.
   one card with the frozen count, not batches of 50 or repeated approvals.
 - The policy and system-map text grow the first model round; the deterministic evaluation
   records the new baseline and keeps the first round under the 12 000-token objective.
+
+## Amendment, 2026-12-24: several answers to one question
+
+- `core.ask_user` takes `allow_multiple` (false by default); the model sets it when more than one
+  option can be right at once, such as which sections, goods or suppliers to include. The card
+  then shows checkboxes, and the person's own words join the chosen options instead of
+  replacing them.
+- `POST /v1/agent/clarifications/{id}/answer` takes `choices` beside `answer`. The server checks
+  them against the question: only its options, one of them unless it allows several, own words
+  only when it allows free text. A client that sends `answer` alone keeps working.
+- The answer stays one text, each chosen option on its own line, so the model, the history and an
+  older cabinet read it without a new shape. Migration `b7e3d1f9a4c6` adds the column with a
+  constant default; the running release ignores it.
+- Joining the options in the cabinet was rejected: a question without free text would refuse the
+  joined text, and the server could not tell options from the person's words.

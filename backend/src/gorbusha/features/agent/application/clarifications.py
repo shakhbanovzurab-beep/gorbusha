@@ -21,13 +21,16 @@ from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.agent.application.question_request import QuestionRequest
 from gorbusha.features.agent.domain.clarifications import (
-    ANSWER_MAX,
     CLARIFICATION_EXPIRY,
     OPTION_MAX,
     OPTIONS_MAX,
     OPTIONS_MIN,
     QUESTION_MAX,
     ClarificationStatus,
+    PersonAnswer,
+    QuestionForm,
+    answer_text,
+    one_line,
 )
 from gorbusha.features.agent.domain.runs import RunStatus
 from gorbusha.features.agent.infrastructure.clarification_records import AgentClarificationRecord
@@ -96,6 +99,7 @@ def card_of(record: AgentClarificationRecord) -> dict[str, JsonValue]:
         "question": record.question,
         "options": list(record.options),
         "allow_free_text": record.allow_free_text,
+        "allow_multiple": record.allow_multiple,
         "status": record.status,
         "answer": record.answer,
         "created_at": record.created_at.isoformat(),
@@ -121,7 +125,7 @@ class Clarifications:
         """Store one pending question for the run; the run pauses on it."""
         payload = request.payload
         clean_question = request.question.strip()
-        clean_options = [option.strip() for option in request.options]
+        clean_options = [one_line(option) for option in request.options]
         valid = (
             1 <= len(clean_question) <= QUESTION_MAX
             and OPTIONS_MIN <= len(clean_options) <= OPTIONS_MAX
@@ -139,7 +143,7 @@ class Clarifications:
         record = CLARIFICATION(
             id=new_id(), user_id=user_id, thread_id=payload.thread_id, run_id=payload.run_id,
             call_id=request.call_id, question=clean_question, options=clean_options,
-            allow_free_text=request.allow_free_text,
+            allow_free_text=request.allow_free_text, allow_multiple=request.allow_multiple,
             status=ClarificationStatus.PROPOSED.value, taint=int(request.taint),
             taint_sources=list(request.taint_sources),
             expires_at=now + CLARIFICATION_EXPIRY, created_at=now, updated_at=now,
@@ -161,14 +165,11 @@ class Clarifications:
         return record
 
     async def answer(
-        self, principal: Principal, clarification_id: UUID, answer: str
+        self, principal: Principal, clarification_id: UUID, answer: PersonAnswer
     ) -> AgentClarificationRecord:
         """Record the person's answer once and hand the paused run back to the queue."""
-        clean = answer.strip()
-        if not 1 <= len(clean) <= ANSWER_MAX:
-            raise invalid_answer()
         record, send_needed = await self._record_answer(
-            principal, clarification_id, clean, self._clock()
+            principal, clarification_id, answer, self._clock()
         )
         if send_needed:
             await self._send(principal.user_id, record)
@@ -178,7 +179,7 @@ class Clarifications:
         self,
         principal: Principal,
         clarification_id: UUID,
-        clean: str,
+        answer: PersonAnswer,
         now: datetime,
     ) -> tuple[AgentClarificationRecord, bool]:
         """Store the answer once, or accept the same retry while the run is still paused."""
@@ -199,6 +200,8 @@ class Clarifications:
                     AgentRunRecord.user_id == principal.user_id,
                 )
             )
+            form = QuestionForm(record.options, record.allow_free_text, record.allow_multiple)
+            clean = answer_text(form, answer)
             if record.status == ClarificationStatus.ANSWERED.value:
                 if record.answer != clean or run_status is None:
                     raise not_pending()
@@ -207,7 +210,7 @@ class Clarifications:
                 raise not_pending()
             if record.expires_at <= now or run_status != RunStatus.PAUSED.value:
                 raise not_pending()
-            if not record.allow_free_text and clean not in record.options:
+            if clean is None:
                 raise invalid_answer()
             updated = await session.scalar(
                 update(CLARIFICATION)

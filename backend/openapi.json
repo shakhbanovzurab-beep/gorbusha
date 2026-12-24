@@ -46158,19 +46158,34 @@
       "ClarificationAnswerBody": {
         "properties": {
           "answer": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 1,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Answer"
+          },
+          "choices": {
+            "items": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Choices",
+            "default": []
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "required": [
-          "answer"
-        ],
         "title": "ClarificationAnswerBody",
-        "description": "The person's answer to the question."
+        "description": "The person's answer: chosen options, their own words, or both when several fit."
       },
       "ClarificationOut": {
         "properties": {
@@ -46203,6 +46218,10 @@
           "allow_free_text": {
             "type": "boolean",
             "title": "Allow Free Text"
+          },
+          "allow_multiple": {
+            "type": "boolean",
+            "title": "Allow Multiple"
           },
           "status": {
             "type": "string",
@@ -46256,6 +46275,7 @@
           "question",
           "options",
           "allow_free_text",
+          "allow_multiple",
           "status",
           "answer",
           "created_at",

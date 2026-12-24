@@ -57,6 +57,7 @@ class AgentClarificationRecord(ModelBase):
     question: Mapped[str] = mapped_column(Text)
     options: Mapped[list[str]] = mapped_column(JSONB)
     allow_free_text: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    allow_multiple: Mapped[bool] = mapped_column(Boolean, server_default="false")
     status: Mapped[str] = mapped_column(Text, server_default="proposed")
     answer: Mapped[str | None] = mapped_column(Text)
     taint: Mapped[int] = mapped_column(Integer, server_default="0")

@@ -10771,11 +10771,16 @@ export interface components {
         };
         /**
          * ClarificationAnswerBody
-         * @description The person's answer to the question.
+         * @description The person's answer: chosen options, their own words, or both when several fit.
          */
         ClarificationAnswerBody: {
             /** Answer */
-            answer: string;
+            answer?: string | null;
+            /**
+             * Choices
+             * @default []
+             */
+            choices: string[];
         };
         /**
          * ClarificationOut
@@ -10803,6 +10808,8 @@ export interface components {
             options: string[];
             /** Allow Free Text */
             allow_free_text: boolean;
+            /** Allow Multiple */
+            allow_multiple: boolean;
             /**
              * Status
              * @enum {string}

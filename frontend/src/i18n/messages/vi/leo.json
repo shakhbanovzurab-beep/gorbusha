@@ -187,6 +187,7 @@
   },
   "clarification": {
     "label": "Câu hỏi làm rõ",
+    "several": "Bạn có thể chọn nhiều mục",
     "answer": "Câu trả lời của bạn",
     "placeholder": "Nhập câu trả lời",
     "submit": "Gửi câu trả lời",

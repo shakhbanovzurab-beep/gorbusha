@@ -100,6 +100,7 @@ describe("a thread's history", () => {
       question: "Which categories?",
       options: ["My products", "Catalogue"],
       allow_free_text: true,
+      allow_multiple: false,
       status: "answered" as const,
       answer: "My products",
       created_at: "2026-12-20T10:00:00Z",

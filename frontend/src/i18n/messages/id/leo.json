@@ -187,6 +187,7 @@
   },
   "clarification": {
     "label": "Pertanyaan klarifikasi",
+    "several": "Anda bisa memilih beberapa",
     "answer": "Jawaban Anda",
     "placeholder": "Ketik jawaban Anda",
     "submit": "Kirim jawaban",

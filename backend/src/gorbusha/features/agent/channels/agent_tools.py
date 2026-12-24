@@ -21,7 +21,7 @@ from gorbusha.features.agent.application.result_pages import ResultPages
 from gorbusha.features.agent.domain import core_tools as tool_names
 from gorbusha.features.agent.domain.cabinet_pages import PAGE_LIST, is_cabinet_page
 from gorbusha.features.agent.domain.clarifications import (
-    ANSWER_MAX,
+    ANSWER_LINES_MAX,
     OPTION_MAX,
     OPTIONS_MAX,
     OPTIONS_MIN,
@@ -108,17 +108,29 @@ class AskUserInput(Strict):
         description="A short question in the person's language.",
     )
     options: list[Annotated[str, Field(min_length=1, max_length=OPTION_MAX)]] = Field(
-        min_length=OPTIONS_MIN, max_length=OPTIONS_MAX, description="Concrete short answers."
+        min_length=OPTIONS_MIN,
+        max_length=OPTIONS_MAX,
+        description="Concrete short answers, entirely in the person's language.",
     )
     allow_free_text: bool = Field(
         default=True, description="Whether free-form answers are allowed."
+    )
+    allow_multiple: bool = Field(
+        default=False,
+        description=(
+            "Set true when more than one option can be right at once, such as which sections, "
+            "goods or suppliers to include; false when the options exclude each other."
+        ),
     )
 
 
 class AskUserOutput(BaseModel):
     """The person's answer to the clarifying question."""
 
-    answer: str = Field(max_length=ANSWER_MAX, description="The person's answer.")
+    answer: str = Field(
+        max_length=ANSWER_LINES_MAX,
+        description="The person's answer; several chosen options come one per line.",
+    )
 
 
 READ_RESULT: Final = ToolSpec(
