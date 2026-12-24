@@ -53,7 +53,7 @@ from gorbusha.features.catalog.infrastructure.snapshot_metrics import (
 )
 
 # Версия растёт с содержимым тела: отпечаток видит данные, а не правила, по которым собран ответ.
-CACHE_NAMESPACE: Final = "catalog.bulk.v3"
+CACHE_NAMESPACE: Final = "catalog.bulk.v4"
 SNAPSHOT_TTL: Final = timedelta(hours=24)  # свежесть проверяет отпечаток (ADR 0097)
 LOCK_TTL: Final = timedelta(seconds=30)
 # Чужая сборка с повтором укладывается в это время; дольше читатель не ждёт и строит сам.

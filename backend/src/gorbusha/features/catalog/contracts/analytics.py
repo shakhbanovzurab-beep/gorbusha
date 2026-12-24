@@ -14,7 +14,11 @@ from gorbusha.core.ports.keys import PortKey
 
 @dataclass(frozen=True, slots=True)
 class SupplierCatalogSnapshot:
-    """One supplier's live catalogue and when its prices were last parsed."""
+    """One supplier's live catalogue and when its prices were last parsed.
+
+    `products` counts positions, as the supplier's own screen lists them: a model offered from
+    three countries is three lines, each with its own price and stock.
+    """
 
     products: int
     in_stock: int
@@ -45,7 +49,7 @@ class CatalogAnalytics(Protocol):
     async def supplier_snapshots(
         self, session: AsyncSession, account_ids: Collection[UUID]
     ) -> Mapping[UUID, SupplierCatalogSnapshot]:
-        """Each supplier's catalogue, or no entry for one without listings."""
+        """Each supplier's catalogue, or no entry for one without offers."""
         ...
 
     async def supplier_ids_changed(

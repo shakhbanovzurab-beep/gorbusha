@@ -39,7 +39,9 @@ export async function createCatalogExport(input: {
   format: ExportFormat;
   scope: ExportScope;
   fields: string[];
+  /** The products of the chosen positions, and those positions themselves. */
   keys: string[];
+  offers: string[];
   filters: CatalogFilters;
   sort: CatalogSort;
 }): Promise<ExportJob> {
@@ -51,6 +53,7 @@ export async function createCatalogExport(input: {
           scope: input.scope,
           fields: input.fields,
           keys: input.scope === "selected" ? input.keys : [],
+          offers: input.scope === "selected" ? input.offers : [],
           filters: input.scope === "filtered" ? filtersForApi(input.filters, input.sort) : {},
         },
       }),

@@ -24,6 +24,7 @@ from gorbusha.features.catalog.channels.http.access import (
 )
 from gorbusha.features.catalog.channels.http.bulk_json import market_body, supplier_body
 from gorbusha.features.catalog.channels.http.catalog_rows import (
+    BestOfferOut,
     CatalogFacetsOut,
     CatalogRowOut,
     CatalogTotalsOut,
@@ -41,10 +42,16 @@ SNAPSHOT_VERSION_HEADER = "X-Catalog-Snapshot-Version"
 SNAPSHOT_ITEMS_HEADER = "X-Catalog-Snapshot-Items"
 
 
+class CatalogBulkRowOut(CatalogRowOut):
+    """One product with all its offers: the cabinet shows each as a line of its own."""
+
+    offers: list[BestOfferOut]
+
+
 class CatalogBulkOut(BaseModel):
     """Every product of the supplier's catalogue in one body."""
 
-    items: list[CatalogRowOut]
+    items: list[CatalogBulkRowOut]
     totals: CatalogTotalsOut
     facets: CatalogFacetsOut
 

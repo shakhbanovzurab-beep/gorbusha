@@ -27,6 +27,7 @@ from gorbusha.features.analytics.infrastructure.records import (
 )
 from gorbusha.features.catalog.contracts.analytics import CATALOG_ANALYTICS
 from gorbusha.features.catalog.infrastructure.analytics_reader import CATALOG_ANALYTICS_READER
+from gorbusha.features.catalog.infrastructure.records import PriceList, ProductOffer, Vendor
 from gorbusha.features.orders.application.drafts import AddLine
 from gorbusha.features.orders.contracts.analytics import ORDERS_ANALYTICS
 from gorbusha.features.orders.infrastructure.analytics_reader import ORDERS_ANALYTICS_READER
@@ -59,10 +60,50 @@ def ports() -> PortDirectory:
     return directory
 
 
+async def offered(db: DatabaseAccess, supplier: uuid.UUID, product: uuid.UUID) -> None:
+    """The product in two countries: two positions of the price list, one of them sold out."""
+    vendor, price_list = uuid.uuid4(), uuid.uuid4()
+    async with db.transactions.begin(TenancyScope(org_id=supplier)) as session:
+        session.add(Vendor(id=vendor, org_id=supplier, name="Acme", normalized_name="acme"))
+        await session.flush()
+        session.add(
+            PriceList(
+                id=price_list,
+                org_id=supplier,
+                vendor_id=vendor,
+                kind="price",
+                file_name="price.csv",
+                file_key=f"transient/{price_list}.csv",
+                file_size=10,
+                status="ready",
+                uploaded_at=datetime.now(UTC),
+            )
+        )
+        await session.flush()
+        session.add_all(
+            ProductOffer(
+                id=uuid.uuid4(),
+                org_id=supplier,
+                product_id=product,
+                price_list_id=price_list,
+                vendor_id=vendor,
+                price=Decimal(1000),
+                place_kind="country",
+                place_code=country,
+                stock=stock,
+                sku=f"A-{country}",
+                source_name="Phone",
+            )
+            for country, stock in (("HK", 5), ("JP", 0))
+        )
+
+
 async def test_the_projection_matches_the_orders_and_its_catalogue(
     db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     store, user, offers = await seed(db)
+    for supplier, product in offers:
+        await offered(db, supplier, product)
     drafts, sender, _ = services(db)
     draft = await drafts.create(store, user)
     added = await drafts.add_items(
@@ -104,7 +145,7 @@ async def test_the_projection_matches_the_orders_and_its_catalogue(
             assert health is not None
             assert row.orders == 1
             assert row.margin > 0
-            assert (health.products, health.in_stock) == (1, 1)
+            assert (health.products, health.in_stock, health.out_of_stock) == (2, 1, 1)
 
 
 async def test_a_foreign_store_cannot_read_or_write_another_accounts_day(

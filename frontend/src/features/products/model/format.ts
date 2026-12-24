@@ -1,5 +1,6 @@
 import type { CatalogOffer } from "@/features/prices/domain/catalog";
 import { chipName, countryName } from "@/features/prices/domain/places";
+import { pluralizeRu } from "@/lib/plural";
 
 const MONEY = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 });
 const INTEGER = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
@@ -8,6 +9,10 @@ const SHORT_DATE = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "sh
 export const money = (value: number) => MONEY.format(value);
 
 export const integer = (value: number) => INTEGER.format(value);
+
+/** «1 063 позиции»: how many lines the catalogue shows now. */
+export const positionCount = (count: number) =>
+  `${INTEGER.format(count)} ${pluralizeRu(count, ["позиция", "позиции", "позиций"])}`;
 
 export const shortDate = (iso: string) => SHORT_DATE.format(new Date(iso));
 

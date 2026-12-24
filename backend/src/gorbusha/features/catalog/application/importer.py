@@ -19,12 +19,22 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.errors import ObjectNotFoundError
 from gorbusha.core.storage.port import ObjectStorage
-from gorbusha.features.catalog.application.import_rows import replace_offers, restock_offers
+from gorbusha.features.catalog.application.import_rows import (
+    WrittenRows,
+    replace_offers,
+    restock_offers,
+)
 from gorbusha.features.catalog.application.listing_rebuild import lock_catalogue
 from gorbusha.features.catalog.application.price_intake_adapter import parse_price_list_intake
 from gorbusha.features.catalog.contracts.events import PriceListUpdated
 from gorbusha.features.catalog.contracts.price_lists import PriceListReader
-from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult, PriceListKind, RowError
+from gorbusha.features.catalog.domain.imports import (
+    MAX_ERRORS,
+    ParsedRow,
+    ParseResult,
+    PriceListKind,
+    RowError,
+)
 from gorbusha.features.catalog.infrastructure.records import PriceList, PriceListImport
 
 
@@ -139,7 +149,8 @@ class PriceListImporter:
                     ),
                 )
                 return
-            imported = await self._import_rows(session, org_id, record, result.rows, now)
+            rows = await self._import_rows(session, org_id, record, result.rows)
+            imported = rows.written
             status = "ready" if imported else "failed"
             record.status = status
             record.error_code = None if imported else "no_rows"
@@ -152,10 +163,10 @@ class PriceListImporter:
                 ImportOutcome(
                     status,
                     imported,
-                    result.skipped,
+                    result.skipped + len(rows.repeated),
                     None if imported else "no_rows",
                     now,
-                    result.errors,
+                    (*result.errors, *rows.repeated)[:MAX_ERRORS],
                 ),
             )
             await self._outbox.add(
@@ -171,11 +182,10 @@ class PriceListImporter:
         org_id: UUID,
         record: PriceList,
         rows: tuple[ParsedRow, ...],
-        now: datetime,
-    ) -> int:
+    ) -> WrittenRows:
         kind = PriceListKind(record.kind)
         if kind is PriceListKind.STOCK:
-            return await restock_offers(session, org_id, record, rows, self._outbox)
+            return WrittenRows(await restock_offers(session, org_id, record, rows, self._outbox))
         return await replace_offers(session, org_id, record, rows, self._outbox)
 
 

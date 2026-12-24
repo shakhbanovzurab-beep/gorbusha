@@ -27,10 +27,10 @@ class CatalogAnalyticsReader(CatalogAnalytics):
             return {}
         rows = (
             await session.execute(
-                select(MarketListing.org_id, MarketListing.stock, CatalogProduct.category)
-                .join(CatalogProduct, CatalogProduct.id == MarketListing.product_id)
-                .where(MarketListing.org_id.in_(list(account_ids)))
-                .order_by(MarketListing.org_id)
+                select(ProductOffer.org_id, ProductOffer.stock, CatalogProduct.category)
+                .join(CatalogProduct, CatalogProduct.id == ProductOffer.product_id)
+                .where(ProductOffer.org_id.in_(list(account_ids)))
+                .order_by(ProductOffer.org_id)
             )
         ).all()
         categories: dict[UUID, dict[str, int]] = {}

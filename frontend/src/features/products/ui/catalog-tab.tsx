@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 
 import { updateCatalogProduct } from "../model/catalog-api";
+import { positionId, positionsOf } from "../model/catalog-positions";
+import { positionCount } from "../model/format";
 import { CatalogBulkBar } from "./catalog-bulk-bar";
 import { CatalogEmpty } from "./catalog-empty";
 import { CatalogOverlays } from "./catalog-overlays";
@@ -26,9 +28,10 @@ interface CatalogTabProps {
   onRowUpdated: (row: CatalogRow, previousKey?: string) => void;
 }
 
-/** The catalogue: filters, saved views, a table with offers, import and export. */
+/** The catalogue: a line per position of the price lists, filters, saved views, import and export. */
 export function CatalogTab({ rows, focusListId, onImport, onUpload, onRowUpdated }: CatalogTabProps) {
-  const catalog = useCatalogFilters(rows, focusListId);
+  const positions = positionsOf(rows);
+  const catalog = useCatalogFilters(positions, focusListId);
   const { selected, allSelected, toggle, toggleAll, clear } = useCatalogSelection(catalog.filtered);
   const { mode, changeMode } = useCatalogMode();
   const [columns, setColumns] = useState<Record<ColumnKey, boolean>>(DEFAULT_COLUMNS);
@@ -36,7 +39,7 @@ export function CatalogTab({ rows, focusListId, onImport, onUpload, onRowUpdated
   const [exportOpen, setExportOpen] = useState(false);
   const [exportSelected, setExportSelected] = useState(false);
   const [saveViewOpen, setSaveViewOpen] = useState(false);
-  const selectedRows = rows.filter((row) => selected.has(row.product.key));
+  const selectedRows = positions.filter((row) => selected.has(positionId(row)));
   const sheetRow = sheetKey ? (rows.find((row) => row.product.key === sheetKey) ?? null) : null;
   const preferOffer = (key: string, priceListId: string | null, country: string) => {
     const current = rows.find((row) => row.product.key === key);
@@ -78,8 +81,12 @@ export function CatalogTab({ rows, focusListId, onImport, onUpload, onRowUpdated
         onResetFilters={catalog.resetFilters}
       />
 
-      {selected.size > 0 && mode === "table" ? (
-        <CatalogBulkBar count={selected.size} onExport={() => openExport(true)} onClear={clear} />
+      <p className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
+        {positionCount(catalog.filtered.length)}
+      </p>
+
+      {selectedRows.length > 0 && mode === "table" ? (
+        <CatalogBulkBar count={selectedRows.length} onExport={() => openExport(true)} onClear={clear} />
       ) : null}
 
       <CatalogTabBody
@@ -113,7 +120,7 @@ export function CatalogTab({ rows, focusListId, onImport, onUpload, onRowUpdated
         exportOpen={exportOpen}
         onExportOpenChange={setExportOpen}
         exportSelected={exportSelected}
-        all={rows}
+        all={positions}
         filtered={catalog.filtered}
         selectedRows={selectedRows}
         filters={catalog.filters}

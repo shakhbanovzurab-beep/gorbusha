@@ -1,6 +1,7 @@
 """The rows of a parsed price list in the catalogue: offers replaced, or their stock updated."""
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
@@ -13,9 +14,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.features.catalog.application.listing_rebuild import recompute_listings
-from gorbusha.features.catalog.application.product_matching import ResolvedRow, resolve_rows
+from gorbusha.features.catalog.application.product_matching import (
+    Purpose,
+    ResolvedRow,
+    resolve_rows,
+)
 from gorbusha.features.catalog.application.supplier_groups import file_products
-from gorbusha.features.catalog.domain.imports import ParsedRow
+from gorbusha.features.catalog.domain.imports import ParsedRow, RowError
 from gorbusha.features.catalog.domain.places import place_key
 from gorbusha.features.catalog.infrastructure.records import (
     CatalogAlias,
@@ -27,20 +32,28 @@ from gorbusha.features.catalog.infrastructure.records import (
 BATCH = 1000
 
 
+@dataclass(frozen=True, slots=True)
+class WrittenRows:
+    """How many rows the catalogue took and which ones repeat a row above them."""
+
+    written: int
+    repeated: tuple[RowError, ...] = ()
+
+
 async def replace_offers(
     session: AsyncSession,
     org_id: UUID,
     record: PriceList,
     rows: tuple[ParsedRow, ...],
     outbox: EventOutbox,
-) -> int:
+) -> WrittenRows:
     """Match the rows to products, replace the list's offers and recompute its listings."""
     if not rows:
-        return 0
+        return WrittenRows(0)
     now = datetime.now(UTC)
     resolved = await resolve_rows(session, org_id, record.vendor_id, rows)
     if not resolved:
-        return 0
+        return WrittenRows(0)
     fresh = [item.new_product for item in resolved if item.new_product is not None]
     await _insert_batches(session, CatalogProduct, fresh)
     await file_products(session, org_id, resolved, now)
@@ -58,9 +71,14 @@ async def replace_offers(
         )
     )
     offers: dict[tuple[UUID, str], dict[str, Any]] = {}
+    repeated: list[RowError] = []
     for item in resolved:
         key = (item.product_id, place_key(item.row.place))
         if key in offers:
+            # Строка не пропадает молча: отчёт импорта называет её и причину.
+            same = item.row.sku is not None and item.row.sku == offers[key]["sku"]
+            code = "duplicate_sku" if same else "duplicate_product"
+            repeated.append(RowError(row=item.row.row, code=code))
             continue
         row = item.row
         offers[key] = {
@@ -85,7 +103,7 @@ async def replace_offers(
     await _insert_batches(session, ProductOffer, rows_to_insert)
     products = {item.product_id for item in resolved}
     await recompute_listings(session, org_id, products | old_products, outbox, now)
-    return len(rows_to_insert)
+    return WrittenRows(len(rows_to_insert), tuple(repeated))
 
 
 async def _store_aliases(
@@ -104,9 +122,13 @@ async def _store_aliases(
             )
         )
     }
+    # Два артикула с одним названием не отбирают его друг у друга: порядок строк бывает любым.
+    named: dict[str, set[UUID]] = {}
+    for item in resolved:
+        named.setdefault(item.alias, set()).add(item.product_id)
     aliases: dict[str, dict[str, Any]] = {}
     for item in resolved:
-        if item.alias in aliases or known.get(item.alias) == item.product_id:
+        if item.alias in aliases or known.get(item.alias) in named[item.alias]:
             continue
         aliases[item.alias] = {
             "id": new_id(),
@@ -182,11 +204,15 @@ async def _apply_stock(
         )
     )
     by_product = {offer.product_id: offer for offer in offers}
+    # У товара предложение на каждую страну: артикул называет, чей это остаток.
+    by_article = {(offer.product_id, offer.sku): offer for offer in offers if offer.sku}
     affected: set[UUID] = set()
     changed = 0
     now = datetime.now(UTC)
     for item in resolved:
-        offer = by_product.get(item.product_id)
+        offer = by_article.get((item.product_id, item.row.sku or "")) or by_product.get(
+            item.product_id
+        )
         if offer is None:
             if item.row.price is None:
                 continue
@@ -213,8 +239,8 @@ async def restock_offers(
     priced = tuple(row for row in rows if row.price is not None)
     unpriced = tuple(row for row in rows if row.price is None)
     resolved = [
-        *await resolve_rows(session, org_id, record.vendor_id, priced, create=True),
-        *await resolve_rows(session, org_id, record.vendor_id, unpriced, create=False),
+        *await resolve_rows(session, org_id, record.vendor_id, priced, Purpose.RESTOCK),
+        *await resolve_rows(session, org_id, record.vendor_id, unpriced, Purpose.RESTOCK_KNOWN),
     ]
     if not resolved:
         return 0

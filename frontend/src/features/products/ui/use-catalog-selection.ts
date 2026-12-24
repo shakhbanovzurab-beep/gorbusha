@@ -4,7 +4,9 @@ import { useState } from "react";
 
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 
-/** The checkbox selection over the rows currently shown. */
+import { positionId } from "../model/catalog-positions";
+
+/** The checkbox selection over the positions currently shown. */
 export function useCatalogSelection(visible: CatalogRow[]) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
@@ -20,15 +22,15 @@ export function useCatalogSelection(visible: CatalogRow[]) {
     setSelected((previous) => {
       const next = new Set(previous);
       for (const row of visible) {
-        if (checked) next.add(row.product.key);
-        else next.delete(row.product.key);
+        if (checked) next.add(positionId(row));
+        else next.delete(positionId(row));
       }
       return next;
     });
 
   return {
     selected,
-    allSelected: visible.length > 0 && visible.every((row) => selected.has(row.product.key)),
+    allSelected: visible.length > 0 && visible.every((row) => selected.has(positionId(row))),
     toggle,
     toggleAll,
     clear: () => setSelected(new Set()),

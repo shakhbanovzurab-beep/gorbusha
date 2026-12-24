@@ -6,9 +6,10 @@ import { type Markup, type MarkupKind, type MarkupScope, markupPercent } from "@
 import type { components } from "@/lib/api/generated/schema";
 
 type CatalogRowOut = components["schemas"]["CatalogRowOut"];
+type CatalogBulkRowOut = components["schemas"]["CatalogBulkRowOut"];
 type CatalogDetailOut = components["schemas"]["CatalogDetailOut"];
 
-function offerOf(offer: CatalogRowOut["best_offer"]): CatalogOffer {
+function offerOf(offer: CatalogRowOut["best_offer"], bestId: string): CatalogOffer {
   return {
     id: offer.id,
     priceListId: offer.price_list_id,
@@ -21,7 +22,7 @@ function offerOf(offer: CatalogRowOut["best_offer"]): CatalogOffer {
     sku: offer.sku,
     placeKey: offer.place_key,
     uploadedAt: offer.uploaded_at,
-    best: true,
+    best: offer.id === bestId,
   };
 }
 
@@ -62,8 +63,10 @@ function markupOf(kind: string, value: number, source: string | null): Markup {
   };
 }
 
-export function catalogRowOf(row: CatalogRowOut): CatalogRow {
-  const offer = offerOf(row.best_offer);
+/** A row of the bulk read carries every offer; a page of the older read, only the best one. */
+export function catalogRowOf(row: CatalogRowOut | CatalogBulkRowOut): CatalogRow {
+  const found = "offers" in row && row.offers.length > 0 ? row.offers : [row.best_offer];
+  const offers = found.map((offer) => offerOf(offer, row.best_offer.id));
   const markup = markupOf(row.markup.kind, Number(row.markup.value), row.markup.source);
   const purchase = Number(row.purchase);
   return {
@@ -72,7 +75,7 @@ export function catalogRowOf(row: CatalogRowOut): CatalogRow {
       row.name,
       row.brand,
       row.category,
-      [offer],
+      offers,
       row.updated_at,
       row.storage,
       row.color,

@@ -31,7 +31,7 @@ from gorbusha.features.catalog.application.product_values import (
 )
 from gorbusha.features.catalog.domain.markup import MarkupKind
 from gorbusha.features.catalog.domain.places import stored_place_key
-from gorbusha.features.catalog.domain.products import product_key
+from gorbusha.features.catalog.domain.products import renamed_key
 from gorbusha.features.catalog.infrastructure.market_records import MarketListing, MarkupOverride
 from gorbusha.features.catalog.infrastructure.records import CatalogProduct, PriceList, ProductOffer
 
@@ -152,7 +152,7 @@ async def _renamed(
     brand = str(changes.get("brand", product.brand)).strip()
     if not 1 <= len(name) <= NAME_MAX or len(brand) > BRAND_MAX:
         raise AppError("product_name_invalid", HTTPStatus.UNPROCESSABLE_CONTENT)
-    key = product_key(brand, name)
+    key = renamed_key(product.key, (product.brand, product.name), (brand, name))
     if key != product.key:
         taken = await session.scalar(
             select(CatalogProduct.id).where(

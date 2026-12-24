@@ -96,6 +96,7 @@ def _row(fact: CatalogRowFacts) -> dict[str, Any]:
         },
         "stock": fact.stock,
         "updated_at": fact.updated_at,
+        "offers": [_best(offer) for offer in fact.offers],
     }
 
 

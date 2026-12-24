@@ -93,6 +93,30 @@ async def test_model_analyzes_every_sheet_and_applies_a_block_plan() -> None:
     )
 
 
+async def test_a_plan_that_misses_the_prices_gives_way_to_the_code() -> None:
+    # Лист «Marshall»: план модели принял страну и цену за другие колонки, и строка теряла цену.
+    offer = ("07292774525", "25 Dec", "🎧", "6 500", 114.0)
+    sheet = RawSheet("Marshall", (("Marshall Minor IV Black",) * 5, offer))
+    plan = SheetPlan(
+        layout=SheetKind.BLOCKS,
+        columns={"sku": 0, "delivery_date": 1, "stock": 3},
+        price_columns=(PriceColumn(column=2, price_type=PriceType.BASE),),
+        name_from_above=True,
+        sheet_category="Audio",
+    )
+    pipeline = PriceIntakePipeline(
+        PriceFileReader(DocumentReader()), RecordingMapper(plan), CodeExtractor()
+    )
+    result = await pipeline.parse_workbook(WorkbookData("Price - List 23.12.26.xlsx", (sheet,)))
+    [row] = result.rows
+    assert (row.sku, row.price, row.stock_qty, row.category) == (
+        "07292774525",
+        Decimal(6500),
+        114,
+        "Audio",
+    )
+
+
 async def test_a_text_layout_hands_the_whole_sheet_to_the_model() -> None:
     sheet = RawSheet("Прайс", (("iPhone 15 128Gb Black 🇮🇳 53 050",),))
     mapper = RecordingMapper(SheetPlan(layout=SheetKind.TEXT))

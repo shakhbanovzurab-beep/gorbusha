@@ -1,7 +1,7 @@
 """Server-built catalogue exports: create, status and the build task (G1.6c)."""
 
 import asyncio
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -28,6 +28,12 @@ from gorbusha.features.catalog.application.export_files import (
     TYPES,
     build_export,
 )
+from gorbusha.features.catalog.application.export_lines import (
+    ExportLine,
+    export_lines,
+    offer_conditions,
+    product_filters,
+)
 from gorbusha.features.catalog.application.tasks import (
     BUILD_EXPORT,
     BuildExportPayload,
@@ -35,7 +41,8 @@ from gorbusha.features.catalog.application.tasks import (
 )
 from gorbusha.features.catalog.infrastructure.work_records import CatalogExport
 
-MAX_KEYS = 500
+MAX_KEYS = 5_000
+CHOSEN = "offer_ids"
 LIFETIME = timedelta(days=1)
 SUPPORTED = frozenset({"csv", "xlsx", "md"})
 SCOPES = frozenset({"all", "filtered", "selected"})
@@ -50,6 +57,7 @@ class ExportDraft:
     export_format: str
     fields: tuple[str, ...]
     keys: tuple[str, ...] = ()
+    offers: tuple[UUID, ...] = ()
     filters: Mapping[str, object] = field(default_factory=dict)
 
 
@@ -91,7 +99,7 @@ class CatalogExports:
             state="queued",
             format=draft.export_format,
             scope=draft.scope,
-            filters=dict(draft.filters),
+            filters=_stored_filters(draft),
             keys=list(draft.keys),
             fields=list(draft.fields),
         )
@@ -133,10 +141,12 @@ class CatalogExports:
         await self._set_state(org_id, export_id, "running")
         try:
             filters = _filters_from(row)
-            exported = await self._reads.all_rows(org_id, filters)
-            offers = await self._reads.offers_for_keys(org_id, [item.key for item in exported])
+            exported = await self._reads.all_rows(org_id, product_filters(filters))
+            offers = await self._reads.offers_for_keys(
+                org_id, [item.key for item in exported], offer_conditions(filters)
+            )
             data, content_type, extension = await asyncio.to_thread(
-                build_export, row.format, row.fields, exported, offers
+                _file_of, row, export_lines(exported, offers, filters.sort)
             )
             key = f"exports/{user_id}/{export_id}.{extension}"
             await self._objects.put(key, data, content_type=content_type)
@@ -190,6 +200,18 @@ class CatalogExports:
                 _close(record, code)
 
 
+def _file_of(row: CatalogExport, lines: Sequence[ExportLine]) -> tuple[bytes, str, str]:
+    return build_export(row.format, row.fields, lines)
+
+
+def _stored_filters(draft: ExportDraft) -> dict[str, object]:
+    """The toolbar as the job keeps it, with the chosen positions of their products."""
+    stored = {name: value for name, value in draft.filters.items() if name != CHOSEN}
+    if draft.offers:
+        stored[CHOSEN] = [str(item) for item in draft.offers]
+    return stored
+
+
 def _close(record: CatalogExport, code: str) -> None:
     record.state = "failed"
     record.error_code = code
@@ -228,5 +250,6 @@ def _filters_from(row: CatalogExport) -> CatalogFilters:
             None if raw.get("price_list_id") is None else UUID(str(raw["price_list_id"]))
         ),
         keys=tuple(row.keys),
+        offer_ids=tuple(UUID(str(item)) for item in raw.get(CHOSEN, [])),
         sort=CatalogSort(str(raw.get("sort", "name"))),
     )

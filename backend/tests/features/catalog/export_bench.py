@@ -86,7 +86,7 @@ def row(  # noqa: PLR0913, PLR0917 — one argument per parsed column of the fix
     )
 
 
-async def seed(db: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
+async def seed(db: DatabaseAccess, *rows: ParsedRow) -> tuple[uuid.UUID, uuid.UUID]:
     org, user, vendor, price_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(
@@ -132,7 +132,8 @@ async def seed(db: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
         org,
         price_id,
         ParseResult(
-            (
+            rows
+            or (
                 row("iPhone 15", "Apple", "1000", "IPHONE", 5, "IN"),
                 row("AirPods Pro", "Apple", "200", "AIRPODS", 10, "US"),
             ),

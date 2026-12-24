@@ -17,6 +17,7 @@ import { DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import type { CatalogFilters, CatalogRow, CatalogSort } from "@/features/prices/domain/catalog-view";
 import { downloadBlob } from "@/features/prices/domain/export";
 
+import { positionId } from "../model/catalog-positions";
 import { CATEGORY_LABELS } from "../model/category-labels";
 import {
   createCatalogExport,
@@ -115,7 +116,8 @@ export function ExportForm({
       format,
       scope,
       fields: chosen,
-      keys: source.map((row) => row.product.key),
+      keys: [...new Set(source.map((row) => row.product.key))],
+      offers: source.map(positionId),
       filters,
       sort,
     })

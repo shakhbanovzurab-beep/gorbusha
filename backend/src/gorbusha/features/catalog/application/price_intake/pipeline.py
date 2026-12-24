@@ -14,13 +14,11 @@ from typing import Final
 
 import structlog
 
+from gorbusha.features.catalog.application.price_intake.block_reading import read_blocks
 from gorbusha.features.catalog.application.price_intake.file_result import FileResult
 from gorbusha.features.catalog.application.price_intake.repair import repaired
 from gorbusha.features.catalog.domain.price_intake.blocks import BlockContext, parse_blocks
-from gorbusha.features.catalog.domain.price_intake.blocks_plan import (
-    PlannedBlockContext,
-    parse_planned_blocks,
-)
+from gorbusha.features.catalog.domain.price_intake.blocks_plan import PlannedBlockContext
 from gorbusha.features.catalog.domain.price_intake.brands import sheet_brand, sheet_category
 from gorbusha.features.catalog.domain.price_intake.columns import heuristic_plan, parse_table
 from gorbusha.features.catalog.domain.price_intake.enums import Availability, PriceType, SheetKind
@@ -158,7 +156,7 @@ class PriceIntakePipeline:
                 availability=text_context.availability,
                 sheet_brand=sheet_brand(sheet.name),
             )
-            block_outcome = parse_planned_blocks(sheet, plan, block_context)
+            block_outcome = read_blocks(sheet, plan, block_context)
             done = await repaired(
                 self._extractor,
                 sheet,

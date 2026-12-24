@@ -12,9 +12,19 @@ from openpyxl import load_workbook
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.features.catalog.application.catalog_facts import OfferFacts
+from gorbusha.features.catalog.application.catalog_query import CatalogFilters, CatalogSort
+from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.export_files import build_export
+from gorbusha.features.catalog.application.export_lines import ExportLine, export_lines
 from gorbusha.features.catalog.application.exports import CatalogExports, ExportDraft
-from tests.features.catalog.export_bench import Storage, Tasks, await_rows, only_file, seed
+from tests.features.catalog.export_bench import (
+    Storage,
+    Tasks,
+    await_rows,
+    only_file,
+    row,
+    seed,
+)
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
@@ -94,7 +104,7 @@ async def test_an_xlsx_export_lists_every_supplier_and_country(
 
 
 def test_an_xlsx_export_writes_one_line_per_offer() -> None:
-    [row] = await_rows()
+    [facts] = await_rows()
     offers = (
         OfferFacts(
             id=uuid.uuid4(),
@@ -135,8 +145,7 @@ def test_an_xlsx_export_writes_one_line_per_offer() -> None:
     data, _, _ = build_export(
         "xlsx",
         ("name", "supplier", "country", "purchase", "sale", "margin"),
-        (row,),
-        {row.key: offers},
+        export_lines((facts,), {facts.key: offers}, CatalogSort.NAME),
     )
     workbook = load_workbook(io.BytesIO(data))
     catalogue = list(workbook["Catalogue"].iter_rows(values_only=True))
@@ -180,11 +189,72 @@ async def test_another_member_cannot_read_the_job(db: DatabaseAccess, run_slot: 
 
 
 async def test_the_file_builders_produce_openable_formats() -> None:
-    rows = await_rows()
-    md, _, _ = build_export("md", ("name", "sale"), rows)
-    xlsx, _, _ = build_export("xlsx", ("name", "sale"), rows)
-    csv, _, _ = build_export("csv", ("name", "sale"), rows)
+    [facts] = await_rows()
+    best = facts.best_offer
+    offer = OfferFacts(
+        best.id, best.vendor_id, best.vendor, best.price, "RUB", best.stock, best.sku,
+        best.country, best.category_emoji, best.place_key, best.price_list_id, best.uploaded_at,
+    )  # fmt: skip
+    lines = (ExportLine(facts, offer),)
+    md, _, _ = build_export("md", ("name", "sale"), lines)
+    xlsx, _, _ = build_export("xlsx", ("name", "sale"), lines)
+    csv, _, _ = build_export("csv", ("name", "sale"), lines)
 
     assert b"|" in md
     assert xlsx.startswith(b"PK")
     assert csv.startswith(b"\xef\xbb\xbf")
+
+
+async def _csv_of(
+    db: DatabaseAccess, ids: tuple[uuid.UUID, uuid.UUID], draft: ExportDraft
+) -> list[str]:
+    """The SKUs of the built file, in its order."""
+    user, org = ids
+    storage = Storage()
+    exports = CatalogExports(db.transactions, cast("ObjectStorage", storage), Tasks())
+    created = await exports.create(org, user, draft)
+    await exports.run(org, user, created.id)
+    return (await only_file(storage)).splitlines()[1:]
+
+
+async def test_a_file_repeats_the_positions_the_cabinet_lists(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    """Every offer is a line; the toolbar's price, stock and words judge the offer itself."""
+    del run_slot
+    user, org = await seed(
+        db,
+        row("iPhone 15", "Apple", "1000", "IN-15", 5, "IN"),
+        row("iPhone 15", "Apple", "1300", "JP-15", 0, "JP"),
+        row("AirPods Pro", "Apple", "200", "AIRPODS", 10, "US"),
+    )
+    ids, sku = (user, org), ("sku",)
+    assert await _csv_of(db, ids, ExportDraft("all", "csv", sku)) == ["AIRPODS", "IN-15", "JP-15"]
+    dear: dict[str, object] = {"min_price": 1200}
+    assert await _csv_of(db, ids, ExportDraft("filtered", "csv", sku, filters=dear)) == ["JP-15"]
+    empty: dict[str, object] = {"stock": "out"}
+    assert await _csv_of(db, ids, ExportDraft("filtered", "csv", sku, filters=empty)) == ["JP-15"]
+    words: dict[str, object] = {"query": "jp-15"}
+    assert await _csv_of(db, ids, ExportDraft("filtered", "csv", sku, filters=words)) == ["JP-15"]
+    order: dict[str, object] = {"sort": "price-desc"}
+    assert await _csv_of(db, ids, ExportDraft("filtered", "csv", sku, filters=order)) == [
+        "JP-15",
+        "IN-15",
+        "AIRPODS",
+    ]
+
+
+async def test_a_chosen_position_leaves_the_product_s_others_out(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    user, org = await seed(
+        db,
+        row("iPhone 15", "Apple", "1000", "IN-15", 5, "IN"),
+        row("iPhone 15", "Apple", "1300", "JP-15", 0, "JP"),
+    )
+    [facts] = await CatalogReads(db.transactions).all_rows(org, CatalogFilters())
+    offers = await CatalogReads(db.transactions).offers_for_keys(org, [facts.key])
+    chosen = next(offer.id for offer in offers[facts.key] if offer.sku == "JP-15")
+    draft = ExportDraft("selected", "csv", ("sku",), keys=(facts.key,), offers=(chosen,))
+    assert await _csv_of(db, (user, org), draft) == ["JP-15"]

@@ -10,7 +10,7 @@ import {
 
 import { COLUMN_LABELS, COLUMN_ORDER, type ColumnKey } from "./columns";
 
-/** Which catalogue columns to show; the product name and the best price always stay. */
+/** Which catalogue columns to show; the product name and the price always stay. */
 export function ColumnsMenu({
   columns,
   onChange,

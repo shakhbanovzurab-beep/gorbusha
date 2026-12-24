@@ -1,13 +1,13 @@
 """The whole supplier catalogue in one read for the bulk snapshot.
 
-The listing rows are joined in one statement; the offer count and the worst place
-overlap are counted from one small offer projection in Python, so no correlated
+The listing rows are joined in one statement and every offer is read in another; the
+offer count and the worst place overlap are counted from them in Python, so no correlated
 subquery runs per product. The fingerprint is taken in the same repeatable-read
 transaction as the rows, so a published snapshot is one consistent state.
 """
 
 import asyncio
-from collections import Counter, defaultdict
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
@@ -21,6 +21,11 @@ from sqlalchemy.orm import aliased
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.account_markup import account_markup
+from gorbusha.features.catalog.application.bulk_offers import (
+    offers_by_product,
+    overlap_of,
+    supplier_offers_statement,
+)
 from gorbusha.features.catalog.application.catalog_facts import (
     BestOfferFacts,
     CatalogFacets,
@@ -75,20 +80,6 @@ def supplier_rows_statement(org_id: UUID) -> Select[Any]:
     )
 
 
-def supplier_offers_statement(org_id: UUID) -> Select[Any]:
-    """The fields the offer count and the place overlap are counted from."""
-    return cast(
-        "Select[Any]",
-        select(
-            ProductOffer.product_id,
-            ProductOffer.vendor_id,
-            ProductOffer.place_kind,
-            ProductOffer.place_code,
-            ProductOffer.place_emoji,
-        ).where(ProductOffer.org_id == org_id),
-    )
-
-
 def supplier_fingerprint_statement(org_id: UUID) -> Select[Any]:
     """A cheap identity of the supplier catalogue: rows, last change and vendor names."""
     vendors = (
@@ -134,7 +125,8 @@ async def supplier_source(transactions: Transactions, org_id: UUID) -> SupplierS
         fingerprint = await _supplier_state(session, org_id)
 
     def page() -> CatalogPageFacts:
-        facts = _supplier_facts(rows, *_offer_stats(offers), rules, overrides)
+        names = {item.value: item.label for item in vendors}
+        facts = _supplier_facts(rows, offers_by_product(offers, names), rules, overrides)
         facets = CatalogFacets(_category_facets(facts), vendors)
         return CatalogPageFacts(facts, None, _supplier_totals(facts), facets)
 
@@ -154,27 +146,9 @@ async def _vendor_facets(session: AsyncSession, org_id: UUID) -> tuple[VendorFac
     return tuple(VendorFacet(row[0], row[1], int(row[2])) for row in rows)
 
 
-def _offer_stats(
-    offers: Sequence[Sequence[Any]],
-) -> tuple[dict[UUID, int], dict[UUID, int]]:
-    """The offer count and the worst same-place vendor overlap of every product."""
-    counts: dict[UUID, int] = {}
-    places: dict[UUID, dict[tuple[object, object, object], set[UUID]]] = defaultdict(dict)
-    for product_id, vendor_id, kind, code, emoji in offers:
-        counts[product_id] = counts.get(product_id, 0) + 1
-        per_place = places[product_id].setdefault((kind, code, emoji), set())
-        per_place.add(vendor_id)
-    overlaps = {
-        product_id: max((len(vendors) for vendors in per_place.values()), default=0)
-        for product_id, per_place in places.items()
-    }
-    return counts, overlaps
-
-
 def _supplier_facts(
     rows: Sequence[Sequence[Any]],
-    counts: dict[UUID, int],
-    overlaps: dict[UUID, int],
+    offers: Mapping[UUID, tuple[BestOfferFacts, ...]],
     rules: tuple[MarkupRule, ...],
     overrides: Mapping[UUID, MarkupOverride],
 ) -> tuple[CatalogRowFacts, ...]:
@@ -201,6 +175,7 @@ def _supplier_facts(
             cache[key] = markup
         sale = price_with_markup(best.price, markup)
         margin = sale - best.price
+        own = offers.get(product.id, ())
         facts.append(
             CatalogRowFacts(
                 key=product.key,
@@ -212,8 +187,8 @@ def _supplier_facts(
                 preferred_price_list_id=product.preferred_price_list_id,
                 preferred_place=product.preferred_place,
                 country_preferences=dict(product.country_preferences),
-                offers_count=counts.get(product.id, 0),
-                overlap_vendors=overlaps.get(product.id, 0),
+                offers_count=len(own),
+                overlap_vendors=overlap_of(own),
                 best_offer=_best(best, vendor_name),
                 purchase=best.price,
                 sale=sale,
@@ -224,6 +199,7 @@ def _supplier_facts(
                 markup_source=None if markup.source is None else markup.source.value,
                 stock=listing.stock,
                 updated_at=listing.updated_at,
+                offers=own,
             )
         )
     return tuple(facts)

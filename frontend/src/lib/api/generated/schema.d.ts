@@ -10385,9 +10385,58 @@ export interface components {
          */
         CatalogBulkOut: {
             /** Items */
-            items: components["schemas"]["CatalogRowOut"][];
+            items: components["schemas"]["CatalogBulkRowOut"][];
             totals: components["schemas"]["CatalogTotalsOut"];
             facets: components["schemas"]["CatalogFacetsOut"];
+        };
+        /**
+         * CatalogBulkRowOut
+         * @description One product with all its offers: the cabinet shows each as a line of its own.
+         */
+        CatalogBulkRowOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Brand */
+            brand: string;
+            /** Storage */
+            storage: string | null;
+            /** Color */
+            color: string | null;
+            /** Category */
+            category: string;
+            /** Preferred Price List Id */
+            preferred_price_list_id: string | null;
+            /** Preferred Place */
+            preferred_place: string | null;
+            /** Country Preferences */
+            country_preferences?: {
+                [key: string]: string | null;
+            };
+            /** Offers Count */
+            offers_count: number;
+            /** Overlap Vendors */
+            overlap_vendors: number;
+            best_offer: components["schemas"]["BestOfferOut"];
+            /** Purchase */
+            purchase: string;
+            /** Sale */
+            sale: string;
+            /** Margin */
+            margin: string;
+            /** Margin Percent */
+            margin_percent: string;
+            markup: components["schemas"]["MarkupOut"];
+            /** Stock */
+            stock: number | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Offers */
+            offers: components["schemas"]["BestOfferOut"][];
         };
         /**
          * CatalogDetailOut
@@ -12680,6 +12729,11 @@ export interface components {
             fields: string[];
             /** Keys */
             keys?: string[];
+            /**
+             * Offers
+             * @description The positions of these products to write; none means every one.
+             */
+            offers?: string[];
             /** Filters */
             filters?: {
                 [key: string]: unknown;

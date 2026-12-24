@@ -116,7 +116,9 @@ class SummaryOutput(BaseModel):
         description="Every order of the account by its status now, whatever the period."
     )
     open_drafts: int | None = Field(description="A store's baskets not sent yet.")
-    products: int | None = Field(description="Products in a supplier's catalogue.")
+    products: int | None = Field(
+        description="Positions in a supplier's catalogue: one per country and SKU of a product."
+    )
     out_of_stock: int | None = Field(description="Those of them with no stock.")
 
 

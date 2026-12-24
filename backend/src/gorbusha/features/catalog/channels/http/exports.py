@@ -21,7 +21,12 @@ class ExportIn(BaseModel):
     scope: str = "all"
     format: str
     fields: list[str] = Field(min_length=1)
-    keys: list[str] = Field(default_factory=list, max_length=500)
+    keys: list[str] = Field(default_factory=list, max_length=5_000)
+    offers: list[UUID] = Field(
+        default_factory=list,
+        max_length=5_000,
+        description="The positions of these products to write; none means every one.",
+    )
     filters: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -69,6 +74,7 @@ def build_exports_router(
                 export_format=body.format,
                 fields=tuple(body.fields),
                 keys=tuple(body.keys),
+                offers=tuple(body.offers),
                 filters=body.filters,
             ),
         )

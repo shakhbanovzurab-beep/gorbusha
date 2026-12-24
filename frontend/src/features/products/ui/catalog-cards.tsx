@@ -1,6 +1,7 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 
+import { positionId } from "../model/catalog-positions";
 import { CATEGORY_LABELS } from "../model/category-labels";
 import { integer, money, placeLabel, shortDate, stockLabel } from "../model/format";
 
@@ -11,18 +12,19 @@ interface CatalogCardsProps {
   onOpen: (key: string) => void;
 }
 
-/** The catalogue on a narrow screen: one card per product instead of a wide table. */
+/** The catalogue on a narrow screen: one card per position instead of a wide table. */
 export function CatalogCards({ rows, selected, onToggle, onOpen }: CatalogCardsProps) {
   return (
     <div className="flex flex-col gap-2">
       {rows.map((row) => {
         const { product, purchase, stock } = row;
+        const id = positionId(row);
         return (
-          <div key={product.key} className="flex flex-col gap-2 rounded-xl border bg-card p-3">
+          <div key={id} className="flex flex-col gap-2 rounded-xl border bg-card p-3">
             <div className="flex items-start gap-2">
               <Checkbox
-                checked={selected.has(product.key)}
-                onCheckedChange={(checked) => onToggle(product.key, checked === true)}
+                checked={selected.has(id)}
+                onCheckedChange={(checked) => onToggle(id, checked === true)}
                 aria-label={`Выбрать ${product.name}`}
                 className="mt-0.5"
               />
@@ -36,14 +38,19 @@ export function CatalogCards({ rows, selected, onToggle, onOpen }: CatalogCardsP
                   {CATEGORY_LABELS[product.category]} · {product.brand}
                 </span>
               </button>
-              <span className="shrink-0 rounded-md border px-1.5 py-0.5 text-muted-foreground text-xs">
-                {integer(row.offersCount)}
-              </span>
+              {row.offersCount > 1 ? (
+                <span className="shrink-0 rounded-md border px-1.5 py-0.5 text-muted-foreground text-xs">
+                  ещё {integer(row.offersCount - 1)} предл.
+                </span>
+              ) : null}
             </div>
             <div className="flex flex-col gap-0.5 ps-7">
               <span className="text-muted-foreground text-xs">Цена</span>
               <span className="font-medium text-sm tabular-nums">{money(purchase)}</span>
-              <span className="truncate text-muted-foreground text-xs">{placeLabel(product.best)}</span>
+              <span className="truncate text-muted-foreground text-xs">
+                {placeLabel(product.best)}
+                {product.best.sku ? ` · ${product.best.sku}` : ""}
+              </span>
             </div>
             <div className="flex items-center justify-between ps-7 text-muted-foreground text-xs">
               <span>Остаток: {stockLabel(stock)}</span>

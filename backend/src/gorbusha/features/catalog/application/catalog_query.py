@@ -56,6 +56,7 @@ class CatalogFilters:
     price_list_id: UUID | None = None
     key: str | None = None
     keys: tuple[str, ...] = ()
+    offer_ids: tuple[UUID, ...] = ()
     sort: CatalogSort = CatalogSort.NAME
 
 
@@ -95,6 +96,15 @@ def overlap_vendors(org_id: UUID) -> ColumnElement[int]:
     return select(func.coalesce(func.max(per_place.c.vendors), 0)).scalar_subquery()
 
 
+def product_term(term: str) -> ColumnElement[bool]:
+    """Whether the product itself, not one of its offers, has this word."""
+    return or_(
+        term_condition(CatalogProduct.name, term),
+        term_condition(CatalogProduct.brand, term),
+        term_condition(CatalogProduct.category, term),
+    )
+
+
 def filters_of(
     filters: CatalogFilters, org_id: UUID, count: ColumnElement[int]
 ) -> list[ColumnElement[bool]]:
@@ -110,12 +120,7 @@ def filters_of(
                     term_condition(ProductOffer.sku, term),
                 )
             )
-            return or_(
-                term_condition(CatalogProduct.name, term),
-                term_condition(CatalogProduct.brand, term),
-                term_condition(CatalogProduct.category, term),
-                sku,
-            )
+            return or_(product_term(term), sku)
 
         found.append(search_condition(filters.query, match_term))
     found.extend(_toolbar(filters, org_id, count))

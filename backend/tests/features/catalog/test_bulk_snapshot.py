@@ -266,7 +266,10 @@ async def test_the_bulk_bodies_match_the_page_endpoints(
     page = catalog_page_out(
         await CatalogReads(db.transactions).products(org, CatalogFilters(), PageRequest(100))
     ).model_dump(mode="json")
-    assert supplier["items"] == page["items"]
+    items = cast("list[dict[str, object]]", supplier["items"])
+    offers = [cast("list[object]", item.pop("offers")) for item in items]
+    assert items == page["items"]
+    assert [found[0] for found in offers] == [item["best_offer"] for item in items]
     assert supplier["totals"] == page["totals"]
     assert supplier["facets"] == page["facets"]
 

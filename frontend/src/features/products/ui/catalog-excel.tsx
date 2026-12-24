@@ -70,7 +70,7 @@ export function CatalogExcel({
       estimateSize={44}
       minWidth="1260px"
       ariaLabel="Каталог в режиме Excel"
-      rowClassName={(line) => (line.offer.id === line.row.product.best.id ? "bg-emerald-500/5" : undefined)}
+      rowClassName={(line) => (line.offer.best && line.row.offersCount > 1 ? "bg-emerald-500/5" : undefined)}
       renderCells={(line, index) => (
         <CatalogExcelCells
           line={line}

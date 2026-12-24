@@ -2,7 +2,7 @@ export type ColumnKey = "brand" | "offers" | "stock" | "sku" | "updated";
 
 export const COLUMN_LABELS: Record<ColumnKey, string> = {
   brand: "Бренд, категория, память и цвет",
-  offers: "Страны и предложения",
+  offers: "Страна и предложения",
   stock: "Остаток",
   sku: "Артикул",
   updated: "Обновлено",

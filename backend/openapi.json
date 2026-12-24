@@ -45234,7 +45234,7 @@
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/CatalogRowOut"
+              "$ref": "#/components/schemas/CatalogBulkRowOut"
             },
             "type": "array",
             "title": "Items"
@@ -45254,6 +45254,166 @@
         ],
         "title": "CatalogBulkOut",
         "description": "Every product of the supplier's catalogue in one body."
+      },
+      "CatalogBulkRowOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "brand": {
+            "type": "string",
+            "title": "Brand"
+          },
+          "storage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storage"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "preferred_price_list_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Price List Id"
+          },
+          "preferred_place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Place"
+          },
+          "country_preferences": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Country Preferences"
+          },
+          "offers_count": {
+            "type": "integer",
+            "title": "Offers Count"
+          },
+          "overlap_vendors": {
+            "type": "integer",
+            "title": "Overlap Vendors"
+          },
+          "best_offer": {
+            "$ref": "#/components/schemas/BestOfferOut"
+          },
+          "purchase": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Purchase"
+          },
+          "sale": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Sale"
+          },
+          "margin": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Margin"
+          },
+          "margin_percent": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Margin Percent"
+          },
+          "markup": {
+            "$ref": "#/components/schemas/MarkupOut"
+          },
+          "stock": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/BestOfferOut"
+            },
+            "type": "array",
+            "title": "Offers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "brand",
+          "storage",
+          "color",
+          "category",
+          "preferred_price_list_id",
+          "preferred_place",
+          "offers_count",
+          "overlap_vendors",
+          "best_offer",
+          "purchase",
+          "sale",
+          "margin",
+          "margin_percent",
+          "markup",
+          "stock",
+          "updated_at",
+          "offers"
+        ],
+        "title": "CatalogBulkRowOut",
+        "description": "One product with all its offers: the cabinet shows each as a line of its own."
       },
       "CatalogDetailOut": {
         "properties": {
@@ -51068,8 +51228,18 @@
               "type": "string"
             },
             "type": "array",
-            "maxItems": 500,
+            "maxItems": 5000,
             "title": "Keys"
+          },
+          "offers": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "title": "Offers",
+            "description": "The positions of these products to write; none means every one."
           },
           "filters": {
             "additionalProperties": true,

@@ -49,18 +49,28 @@ prices, stock and the supplier profile.
 
 `GET /api/v2/catalog/bulk` and `GET /api/v2/catalog/market/bulk` return the whole view
 in one gzipped body. The body is prepared from one `REPEATABLE READ` transaction and kept
-in the LRU cache under `catalog.bulk.v2`, with a version, generation time and a fingerprint
+in the LRU cache under `catalog.bulk.v4`, with a version, generation time and a fingerprint
 of PostgreSQL in a header line. Every read checks the fingerprint; a mismatch, a miss or
 a cache outage rebuilds from PostgreSQL, and the response reports `cache` or `database`.
 A single `SET` switches the complete version atomically. The price-list parse task
 rebuilds both snapshots after a committed import; a rebuild failure never fails the
 import. The page endpoints stay for filtered and paginated reads.
 
-The supplier read joins listings with one offer projection instead of running correlated
-counts per product; the market read selects `market_catalog_bulk`, which omits the page
+The supplier read joins listings in one statement and reads every offer in another, so nothing
+is counted by a subquery per product; the market read selects `market_catalog_bulk`, which omits the page
 view's two per-row counts and has them folded once. Both set `enable_nestloop = off` for
 the bulk transaction. The cabinet loads the bulk endpoint first and falls back to the page
 loop if the deployment does not serve it; the tables render through `@tanstack/react-virtual`.
+
+## Positions (ADR 0130)
+
+A supplier's screen, its export and its dashboard count positions: one line per offer, as the price
+list is written. The bulk body gives every product with all its `offers`; the cabinet turns each into
+a line. One name with several SKUs in one country is several products: the first keeps the plain key,
+the key of each other one ends with `|#<sku>` (`domain/products.py`), so prices and stock never mix.
+`application/catalog_index.py` finds an article by its SKU before its name. A row that repeats a SKU
+or a nameless duplicate is counted as skipped and named in the import's errors (`duplicate_sku`,
+`duplicate_product`).
 
 ## Goods for on-demand sales (ADR 0125)
 

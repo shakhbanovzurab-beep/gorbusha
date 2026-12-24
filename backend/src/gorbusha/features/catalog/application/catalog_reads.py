@@ -5,7 +5,7 @@ from http import HTTPStatus
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import Select, select
+from sqlalchemy import ColumnElement, Select, select
 from sqlalchemy.orm import aliased
 
 from gorbusha.core.db.transactions import Transactions
@@ -112,9 +112,9 @@ class CatalogReads:
         return tuple(found)
 
     async def offers_for_keys(
-        self, org_id: UUID, keys: Sequence[str]
+        self, org_id: UUID, keys: Sequence[str], conditions: Sequence[ColumnElement[bool]] = ()
     ) -> Mapping[str, tuple[OfferFacts, ...]]:
-        """Every offer of these products by product key, cheapest first."""
+        """The offers of these products that meet the conditions, cheapest first, by key."""
         wanted = tuple(dict.fromkeys(key for key in keys if key))
         if not wanted:
             return {}
@@ -128,6 +128,7 @@ class CatalogReads:
                         ProductOffer.org_id == org_id,
                         CatalogProduct.org_id == org_id,
                         CatalogProduct.key.in_(wanted),
+                        *conditions,
                     )
                     .order_by(CatalogProduct.key, ProductOffer.price, ProductOffer.id)
                 )

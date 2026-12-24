@@ -8,7 +8,7 @@ from uuid import UUID
 
 @dataclass(frozen=True, slots=True)
 class BestOfferFacts:
-    """The cheapest in-stock offer of a catalogue row."""
+    """One offer of a catalogue row: its cheapest one, or any other in the bulk read."""
 
     id: UUID
     price_list_id: UUID
@@ -48,6 +48,8 @@ class CatalogRowFacts:
     markup_source: str | None
     stock: int | None
     updated_at: datetime
+    # Все предложения читает только общий снимок; постраничное чтение оставляет их пустыми.
+    offers: tuple[BestOfferFacts, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
