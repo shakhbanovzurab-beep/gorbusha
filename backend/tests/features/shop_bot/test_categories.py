@@ -55,7 +55,7 @@ async def test_without_categories_the_store_immediately_shows_all_products(
     assert "Категории" not in labels(sc.sender.keyboards[-1])
 
 
-async def test_nested_store_categories_keep_hierarchy_without_parent_products(
+async def test_nested_store_categories_keep_hierarchy_and_the_parent_s_own_products(
     db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
@@ -102,17 +102,21 @@ async def test_nested_store_categories_keep_hierarchy_without_parent_products(
     await submit(sc, Step(704, buyer, next_id + 1, callback=apple_data, message_id=1))
     apple_screen = sc.sender.keyboards[-1]
     assert "Apple" in sc.sender.edited[-1][1]
-    assert "Подкатегории:" in sc.sender.edited[-1][1]
+    assert "Подкатегории и товары:" in sc.sender.edited[-1][1]
+    own = next(label for label in labels(apple_screen) if "Apple Care" in label)
     assert labels(apple_screen) == [
         "iPhone ▸",
         "MacBook",
+        "Цена ↓",
+        "Цена ↑",
+        own,
         "Корзина",
         "Поиск",
         "← Назад",
     ]
     assert all(
         product not in "\n".join(labels(apple_screen))
-        for product in ("iPhone 18 Pro", "MacBook Air", "Apple Care")
+        for product in ("iPhone 18 Pro", "MacBook Air")
     )
 
     await submit(sc, Step(704, buyer, next_id + 2, callback=f"cat:{iphone.id}", message_id=1))

@@ -86,6 +86,7 @@ def parsed_row(offer: ReadOffer, kind: PriceListKind) -> ParsedRow | None:
         storage=storage_of(offer.name) or _storage(offer.storage_gb),
         place=_place(offer),
         color=offer.color,
+        group=offer.group,
     )
 
 

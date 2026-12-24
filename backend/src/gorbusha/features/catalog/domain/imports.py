@@ -10,6 +10,7 @@ from enum import StrEnum
 from typing import Final
 
 from gorbusha.features.catalog.domain.places import OfferPlace
+from gorbusha.features.catalog.domain.supplier_groups import SupplierGroup
 
 MAX_ERRORS: Final = 200
 
@@ -45,6 +46,7 @@ class ParsedRow:
     place: OfferPlace | None
     # Цвет из колонки поставщика или из названия, как его прочитал импорт.
     color: str | None = None
+    group: SupplierGroup | None = None
 
 
 @dataclass(frozen=True, slots=True)

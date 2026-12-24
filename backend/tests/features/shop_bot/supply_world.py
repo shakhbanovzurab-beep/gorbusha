@@ -124,9 +124,8 @@ async def whale(
     name: str = PHONE,
 ) -> uuid.UUID:
     """A supplier with one listing, written as an import writes it."""
-    line = replace(
-        row(name, "Apple", str(price), f"SUP-{uuid.uuid4().hex[:4]}", stock), place=place
-    )
+    brand = "Apple" if name.startswith("iPhone") else name.split(maxsplit=1)[0]
+    line = replace(row(name, brand, str(price), f"SUP-{uuid.uuid4().hex[:4]}", stock), place=place)
     return await seed_supplier(db, (line,))
 
 

@@ -112,6 +112,7 @@ class CatalogProduct(ModelBase):
         UniqueConstraint("org_id", "key", name="uq_catalog_products_org_key"),
         Index("ix_catalog_products_org_category", "org_id", "category"),
         Index("ix_catalog_products_key", "key"),
+        Index("ix_catalog_products_supplier_group_id", "supplier_group_id"),
         Index("ix_catalog_products_name_id", "name", "id"),
         trigram_index("ix_catalog_products_name_trgm", "name"),
         trigram_index("ix_catalog_products_brand_trgm", "brand"),
@@ -131,6 +132,10 @@ class CatalogProduct(ModelBase):
     preferred_place: Mapped[str | None] = mapped_column(Text, nullable=True)
     country_preferences: Mapped[dict[str, str | None]] = mapped_column(
         JSONB, server_default=text("'{}'::jsonb")
+    )
+    # Группа товара у самого поставщика: подсказка, а не категория (ADR 0128).
+    supplier_group_id: Mapped[UUID | None] = mapped_column(
+        Uuid, ForeignKey("catalog_supplier_groups.id", ondelete="SET NULL")
     )
     created_at: Mapped[datetime] = moment(default_now=True)
     updated_at: Mapped[datetime] = moment(default_now=True)

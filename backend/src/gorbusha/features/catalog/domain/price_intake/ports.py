@@ -4,7 +4,11 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from gorbusha.features.catalog.domain.price_intake.columns import ColumnPlan
-from gorbusha.features.catalog.domain.price_intake.models import CanonicalRow, QuarantineEntry
+from gorbusha.features.catalog.domain.price_intake.models import (
+    CanonicalRow,
+    QuarantineEntry,
+    SheetResult,
+)
 from gorbusha.features.catalog.domain.price_intake.sheet_plan import SheetPlan
 from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet, WorkbookData
 
@@ -48,6 +52,14 @@ class WorkbookReader(Protocol):
     """Reads an uploaded file of any supported format into sheets of cells."""
 
     async def read(self, filename: str, data: bytes) -> WorkbookData: ...
+
+
+class ExportReader(Protocol):
+    """Reads an accounting system's own export: it states every field, nothing is guessed."""
+
+    def read(self, data: bytes) -> SheetResult | None:
+        """The export's rows; None when the file is something else."""
+        ...
 
 
 class SheetMapper(Protocol):

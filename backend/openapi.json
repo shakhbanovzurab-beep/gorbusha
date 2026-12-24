@@ -15063,6 +15063,198 @@
         }
       }
     },
+    "/v1/store/supply/categories": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Read Supply Categories",
+        "description": "The models of the broadcast with their categories, the unplaced ones first.",
+        "operationId": "read_supply_categories_v1_store_supply_categories_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "unplaced",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Unplaced"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 600
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyShelfList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/store/supply/categories/moves": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Move Supply Goods",
+        "description": "File goods into a category of the store, or return them to automatic filing.",
+        "operationId": "move_supply_goods_v1_store_supply_categories_moves_post",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplyShelfMoveIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyShelfMoveOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/analytics/dashboard": {
       "get": {
         "tags": [
@@ -70659,6 +70851,31 @@
           "hidden"
         ]
       },
+      "SupplyLeftoverOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "goods": {
+            "type": "integer",
+            "title": "Goods"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "goods"
+        ],
+        "title": "SupplyLeftoverOut",
+        "description": "A category the broadcast may have created earlier; it holds no goods of the store."
+      },
       "SupplyMarkupOut": {
         "properties": {
           "kind": {
@@ -70962,6 +71179,215 @@
         ],
         "title": "SupplyScope",
         "description": "Which of the suppliers' goods the showcase takes without a decision about each."
+      },
+      "SupplyShelfList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SupplyShelfModelOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "placed_goods": {
+            "type": "integer",
+            "title": "Placed Goods"
+          },
+          "unplaced_goods": {
+            "type": "integer",
+            "title": "Unplaced Goods"
+          },
+          "leftovers": {
+            "items": {
+              "$ref": "#/components/schemas/SupplyLeftoverOut"
+            },
+            "type": "array",
+            "title": "Leftovers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor",
+          "total",
+          "placed_goods",
+          "unplaced_goods",
+          "leftovers"
+        ],
+        "title": "SupplyShelfList",
+        "description": "One page of models and the totals of the broadcast, counted in goods."
+      },
+      "SupplyShelfModelOut": {
+        "properties": {
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "skus": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skus"
+          },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Categories",
+            "description": "Empty names mean goods without a category."
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "tree",
+              "model",
+              "rule",
+              "store"
+            ],
+            "title": "Origin"
+          },
+          "doubt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nothing",
+                  "several"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doubt"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line",
+            "description": "The rule for every good of the same type and brand."
+          },
+          "line_goods": {
+            "type": "integer",
+            "title": "Line Goods"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule",
+            "description": "The store's rule in effect; drop it to file by the tree."
+          },
+          "unplaced": {
+            "type": "boolean",
+            "title": "Unplaced"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject",
+          "name",
+          "skus",
+          "categories",
+          "origin",
+          "doubt",
+          "line",
+          "line_goods",
+          "rule",
+          "unplaced"
+        ],
+        "title": "SupplyShelfModelOut",
+        "description": "One model of the suppliers' goods and the categories its variants stand in."
+      },
+      "SupplyShelfMoveIn": {
+        "properties": {
+          "skus": {
+            "items": {
+              "type": "string",
+              "pattern": "^GB-[0-9A-F]{12}$"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Skus"
+          },
+          "subjects": {
+            "items": {
+              "type": "string",
+              "maxLength": 600,
+              "pattern": "^(model|line):"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Subjects"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SupplyShelfMoveIn",
+        "description": "Where to file goods: some by SKU, or whole models and lines with their future goods.\n\n`category_id` null keeps the goods without a category; `automatic` drops the correction."
+      },
+      "SupplyShelfMoveOut": {
+        "properties": {
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "updated"
+        ],
+        "title": "SupplyShelfMoveOut",
+        "description": "How many goods of the broadcast the move reached now."
       },
       "SupplySupplierOut": {
         "properties": {

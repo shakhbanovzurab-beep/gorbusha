@@ -3,6 +3,7 @@
 - **Status:** accepted on 2026-12-23 with the owner's order to release it as Beta.
 - **Amends:** the tool list of [ADR 0083](0083-work-tool-module-toggles.md) and the assortment read of the
   inventory slice.
+- **Amended by:** [ADR 0128](0128-suppliers-goods-find-the-store-s-categories.md) — how a good gets its category.
 
 ## Context
 

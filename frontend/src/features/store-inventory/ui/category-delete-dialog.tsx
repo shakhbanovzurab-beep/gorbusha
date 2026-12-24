@@ -13,11 +13,14 @@ import { deleteCategory, type ProductCategory } from "../model/categories";
 export function CategoryDeleteDialog({
   category,
   categories,
+  goodsNote,
   onClose,
   onDeleted,
 }: {
   category: ProductCategory;
   categories: ProductCategory[];
+  /** Куда денутся товары, если не в «Без категории». */
+  goodsNote?: string;
   onClose: () => void;
   onDeleted: (names: readonly string[]) => void;
 }) {
@@ -35,7 +38,7 @@ export function CategoryDeleteDialog({
             description: "Товары перенесены в «Без категории»",
           });
         } else if (category.totalProducts > 0) {
-          toast.success("Категория удалена, товары перенесены в «Без категории»");
+          toast.success(goodsNote ? "Категория удалена" : "Категория удалена, товары перенесены в «Без категории»");
         } else {
           toast.success("Категория удалена");
         }
@@ -63,7 +66,7 @@ export function CategoryDeleteDialog({
         if (!next && !deleting) onClose();
       }}
       title={`Удалить категорию «${category.name}»?`}
-      description={description}
+      description={goodsNote ?? description}
       pending={deleting}
       onConfirm={confirm}
     />

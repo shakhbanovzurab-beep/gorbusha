@@ -31,8 +31,8 @@ commands keep working.
   account kind instead. Opening or closing the showcase updates the button and commands
   through `api_access` without blocking the settings save.
 - A store's «Каталог» mirrors the live **platform category tree** of `/store/my-products`
-  (including created empty categories): a parent category opens only its subcategories
-  (marked `▸`) and never shows products; a leaf category shows its products, with «← Назад»
+  (including created empty categories): a category opens its subcategories
+  (marked `▸`) and below them the products filed in the category itself (ADR 0128), with «← Назад»
   returning to the parent category. Category callbacks carry the platform category id; the
   bot re-reads the tree on every screen, so renames, moves, new or deleted categories appear
   without a separate bot structure. Products are never classified automatically. When the

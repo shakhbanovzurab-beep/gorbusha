@@ -15,6 +15,7 @@ from dataclasses import dataclass, replace
 from decimal import Decimal
 from uuid import UUID
 
+from gorbusha.features.inventory.domain.filing import NO_FILING, Filing
 from gorbusha.features.inventory.domain.markup import StoreMarkup, price_with_markup
 from gorbusha.features.inventory.domain.products import (
     MANUAL,
@@ -49,6 +50,8 @@ class SupplyView:
     incoming: Mapping[str, int]
     sold: Mapping[str, int]
     markup: StoreMarkup | None
+    # Куда в дереве магазина ложатся товары поставщиков (ADR 0128).
+    filing: Filing = NO_FILING
 
 
 def merge_supply(items: Iterable[AssortmentItem], view: SupplyView) -> tuple[AssortmentItem, ...]:
@@ -156,7 +159,7 @@ def _own_category(
     category = next((row.category for row in ordered if row.category.strip()), "")
     if category or chosen is None:
         return category
-    return _category(chosen, view.decisions.get(key, NO_DECISION), view.settings)
+    return _category(key, view)
 
 
 def _supplier_position(
@@ -183,7 +186,7 @@ def _supplier_position(
         stock=max(0, facts.balance) + facts.offered,
         source=SUPPLY,
         updated_at=None,
-        category=_category(chosen, decision, view.settings),
+        category=_category(key, view),
         memory=chosen.memory,
         color=chosen.color,
         country=chosen.identity.country,
@@ -272,10 +275,10 @@ def _chosen(key: str, view: SupplyView) -> Listing | None:
     return next(iter(ranked(view.listings.get(key, ()), view.settings, decision)), None)
 
 
-def _category(chosen: Listing, decision: Decision, settings: SupplySettings) -> str:
-    if decision.category is not None:
-        return decision.category
-    return settings.category_of(chosen.category)
+def _category(key: str, view: SupplyView) -> str:
+    """The store's word about this good, else the place its category tree gives the good."""
+    decided = view.decisions.get(key, NO_DECISION).category
+    return view.filing.place(key).name if decided is None else decided
 
 
 def _skus(key: str, rows: Sequence[AssortmentItem]) -> tuple[str, ...]:

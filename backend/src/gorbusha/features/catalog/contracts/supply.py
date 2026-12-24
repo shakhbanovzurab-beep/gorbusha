@@ -8,7 +8,7 @@ alone, so it survives a change of supplier.
 """
 
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Protocol
 from uuid import UUID, uuid5
@@ -16,6 +16,7 @@ from uuid import UUID, uuid5
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ports.keys import PortKey
+from gorbusha.features.catalog.contracts.traits import GoodTraits
 
 
 def good_id(product_id: UUID, country: str | None) -> UUID:
@@ -58,6 +59,8 @@ class SupplyListing:
     available: int
     # Страна, чью цену показывает карточка поставщика: её берёт заказ без страны.
     best: bool
+    # Группа товара у самого поставщика, от верхней: подсказка о типе, а не категория магазина.
+    groups: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +73,13 @@ class SupplyGoods:
     by_product: Mapping[UUID, SupplyListing]
     # Коды стран, из которых поставщики везут модель.
     countries: Mapping[str, tuple[str, ...]]
+    # Что говорит о товаре его название — одно на ключ, кто бы его ни поставлял (ADR 0128).
+    traits: Mapping[str, GoodTraits] = field(default_factory=dict)
+    # Все слова названий рынка: слово категории, которого нет у товара, но есть здесь, —
+    # это другой товар, а не непонятое слово.
+    vocabulary: frozenset[str] = frozenset()
+    # Отпечаток набора моделей: меняется, когда на рынке появляется или исчезает модель.
+    models: str = ""
 
 
 class MarketSupply(Protocol):

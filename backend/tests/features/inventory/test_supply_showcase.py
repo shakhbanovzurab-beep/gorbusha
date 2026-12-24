@@ -115,7 +115,7 @@ async def test_a_broadcast_good_takes_a_category_and_a_markup_in_bulk(db: Databa
     await whale(db)
     world = await open_on_demand(db)
     item = await world.only()
-    assert item.category == "Смартфоны"
+    assert item.category == ""
     edit = BulkEdit(category="Флагманы", markup_percent=Decimal(30))
     targets = (BulkTarget(supply_sku=item.sku),)
     assert await world.trade.products.bulk_update(world.store, targets, edit) == 1

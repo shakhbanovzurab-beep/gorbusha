@@ -125,6 +125,7 @@ class Assortment:
         *,
         query: str = "",
         category: str | None = None,
+        direct: bool = False,
         sort: str = "",
         cursor: str | None = None,
         limit: int = 50,
@@ -132,7 +133,8 @@ class Assortment:
         del org_id
         found = list(self.products)
         if category is not None:
-            scope = subtree_names(self.store_categories, category)
+            key = category.strip().casefold()
+            scope = frozenset({key}) if direct else subtree_names(self.store_categories, category)
             found = [item for item in found if item.category.strip().casefold() in scope]
         tokens = query.casefold().split()
         if tokens:

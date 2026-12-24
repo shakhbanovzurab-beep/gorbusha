@@ -16,6 +16,7 @@ from gorbusha.core.documents.extraction import DocumentReader
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.price_intake.pipeline import PriceIntakePipeline
 from gorbusha.features.catalog.infrastructure.price_intake.cache import IntakeCache
+from gorbusha.features.catalog.infrastructure.price_intake.commerceml import CommerceMlReader
 from gorbusha.features.catalog.infrastructure.price_intake.files import PriceFileReader
 from gorbusha.features.catalog.infrastructure.price_intake.llm import (
     CallLimits,
@@ -44,12 +45,13 @@ class PriceIntake:
         self._ports = ports
         self._settings = settings or PriceParserSettings()
         self._reader = PriceFileReader(DocumentReader())
+        self._exports = CommerceMlReader()
 
     def pipeline(self) -> PriceIntakePipeline:
         """A pipeline for one file, with the model when the deployment has one."""
         settings = self._settings
         if self._ai is None or not settings.llm_enabled:
-            return PriceIntakePipeline(self._reader)
+            return PriceIntakePipeline(self._reader, exports=self._exports)
         client = PlatformModelClient(
             self._ai, self.route, CallLimits(settings.deadline, settings.max_output_tokens)
         )
@@ -57,6 +59,7 @@ class PriceIntake:
             self._reader,
             LlmSheetMapper(client, self._cache),
             LlmTextExtractor(client, self._cache, settings),
+            exports=self._exports,
         )
 
     async def route(self) -> ModelRoute | None:

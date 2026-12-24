@@ -14,6 +14,7 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.features.catalog.application.listing_rebuild import recompute_listings
 from gorbusha.features.catalog.application.product_matching import ResolvedRow, resolve_rows
+from gorbusha.features.catalog.application.supplier_groups import file_products
 from gorbusha.features.catalog.domain.imports import ParsedRow
 from gorbusha.features.catalog.domain.places import place_key
 from gorbusha.features.catalog.infrastructure.records import (
@@ -42,6 +43,7 @@ async def replace_offers(
         return 0
     fresh = [item.new_product for item in resolved if item.new_product is not None]
     await _insert_batches(session, CatalogProduct, fresh)
+    await file_products(session, org_id, resolved, now)
     await _store_aliases(session, org_id, resolved, now)
     old_products = set(
         await session.scalars(
@@ -218,7 +220,9 @@ async def restock_offers(
         return 0
     fresh = [item.new_product for item in resolved if item.new_product is not None]
     await _insert_batches(session, CatalogProduct, fresh)
-    await _store_aliases(session, org_id, resolved, datetime.now(UTC))
+    now = datetime.now(UTC)
+    await file_products(session, org_id, resolved, now)
+    await _store_aliases(session, org_id, resolved, now)
     return await _apply_stock(session, org_id, record, resolved, outbox)
 
 

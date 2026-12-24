@@ -9,6 +9,8 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    ForeignKey,
+    Index,
     Integer,
     Numeric,
     Text,
@@ -38,8 +40,10 @@ class StoreSupplySettings(ModelBase):
     enabled: Mapped[bool] = mapped_column(Boolean, server_default="false")
     scope: Mapped[str] = mapped_column(Text, server_default="all")
     suppliers_off: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
-    # Код категории рынка → категория магазина; пустая строка — без категории.
+    # Больше не читается (ADR 0128); столбец остаётся, чтобы откатить выпуск без миграции.
     categories: Mapped[dict[str, str]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    # Дерево и модели рынка, по которым сомнительные товары уже разобраны нейросетью.
+    sorted_basis: Mapped[str | None] = mapped_column(Text)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -85,4 +89,44 @@ class StoreSupplyLink(ModelBase):
     linked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
-SUPPLY_MODELS = (StoreSupplySettings, StoreSupplyGood, StoreSupplyLink)
+class StoreSupplyRule(ModelBase):
+    """The store's correction for one model or for a whole type of one brand (ADR 0128)."""
+
+    __tablename__ = "store_supply_rules"
+    __table_args__ = (
+        CheckConstraint("subject ~ '^(model|line):'", name="subject_shape"),
+        Index("ix_store_supply_rules_category_id", "category_id"),
+    )
+
+    org_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    subject: Mapped[str] = mapped_column(Text, primary_key=True)
+    # None — магазин держит такие товары без категории.
+    category_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("store_product_categories.id", ondelete="CASCADE")
+    )
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class StoreSupplyVerdict(ModelBase):
+    """The category a language model chose for one model of goods, or that none fits."""
+
+    __tablename__ = "store_supply_verdicts"
+    __table_args__ = (Index("ix_store_supply_verdicts_category_id", "category_id"),)
+
+    org_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    model: Mapped[str] = mapped_column(Text, primary_key=True)
+    category_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("store_product_categories.id", ondelete="CASCADE")
+    )
+    # Дерево, для которого дан ответ: другое дерево спрашивает заново.
+    basis: Mapped[str] = mapped_column(Text)
+    decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+SUPPLY_MODELS = (
+    StoreSupplySettings,
+    StoreSupplyGood,
+    StoreSupplyLink,
+    StoreSupplyRule,
+    StoreSupplyVerdict,
+)

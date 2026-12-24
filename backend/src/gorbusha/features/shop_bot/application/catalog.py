@@ -41,6 +41,8 @@ class CatalogQuery:
     cursor: str | None = None
     limit: int = 8
     sort: str = ""
+    # Только товары самой категории магазина, без вложенных.
+    direct: bool = False
 
 
 class ShopCatalog:
@@ -73,6 +75,7 @@ class ShopCatalog:
             account_id,
             query=request.query,
             category=request.category,
+            direct=request.direct,
             sort=request.sort,
             cursor=request.cursor,
             limit=request.limit,

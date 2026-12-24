@@ -33,6 +33,7 @@ class StoreAssortmentReader:
         *,
         query: str = "",
         category: str | None = None,
+        direct: bool = False,
         sort: str = "",
         cursor: str | None = None,
         limit: int = 50,
@@ -40,7 +41,7 @@ class StoreAssortmentReader:
         items = _sellable(await self._products.assortment(org_id))
         search = parse_search(query)
         scope: frozenset[str] | None = None
-        if category and category.strip() and self._categories is not None:
+        if category and category.strip() and not direct and self._categories is not None:
             facts = await self._categories.list(org_id)
             nodes = tuple(CategoryNode(item.id, item.name, item.parent_id) for item in facts)
             scope = subtree_keys(nodes, category)

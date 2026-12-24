@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.supply import MARKET_SUPPLY, SupplyGoods
+from gorbusha.features.inventory.application.supply_filing import read_filing
 from gorbusha.features.inventory.domain.markup import MarkupKind, StoreMarkup
 from gorbusha.features.inventory.domain.positions import SupplyView
 from gorbusha.features.inventory.domain.products import AssortmentItem, normalize_sku
@@ -45,7 +46,6 @@ async def read_supply_settings(session: AsyncSession, org_id: UUID) -> SupplySet
         enabled=row.enabled,
         scope=SupplyScope(row.scope),
         suppliers_off=frozenset(UUID(item) for item in row.suppliers_off),
-        categories=dict(row.categories),
     )
 
 
@@ -92,6 +92,7 @@ async def supply_of(
         incoming=incoming,
         sold={normalize_sku(line.sku): line.quantity for line in sold},
         markup=markup,
+        filing=await read_filing(session, org_id, market),
     )
     return SupplyRead(view, market, links, purchases)
 

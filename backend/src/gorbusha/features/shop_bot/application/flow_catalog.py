@@ -14,7 +14,6 @@ from gorbusha.features.shop_bot.application.search_mode import with_exit
 from gorbusha.features.shop_bot.application.search_plan import extreme_label, parse_search_plan
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
 from gorbusha.features.shop_bot.application.store_categories import (
-    category_has_children,
     find_category,
     store_categories_screen,
     store_category_screen,
@@ -264,29 +263,24 @@ class CatalogFlow:
         self, turn: Turn, category: StorefrontCategory, cursor: str | None, sort: str = ""
     ) -> None:
         categories = await self._catalog.store_categories(turn.account_id)
-        has_children = category_has_children(categories, category.id)
-        page = (
-            None
-            if has_children
-            else await self._catalog.page(
-                turn.account_id,
-                CatalogQuery(turn.kind, category.name, "", cursor, PAGE, sort),
-            )
+        page = await self._catalog.page(
+            turn.account_id,
+            CatalogQuery(turn.kind, category.name, "", cursor, PAGE, sort, direct=True),
         )
         await self._remember(
             turn,
             {
                 "family": "",
                 "category_id": str(category.id),
-                "sort": "" if has_children else sort,
-                "cursor": "" if page is None else page.next_cursor or "",
+                "sort": sort,
+                "cursor": page.next_cursor or "",
             },
         )
         text, keyboard = store_category_screen(
             category,
             categories,
-            () if page is None else page.items,
-            has_next=page is not None and page.next_cursor is not None,
+            page.items,
+            has_next=page.next_cursor is not None,
         )
         await reply(turn, text, keyboard)
 

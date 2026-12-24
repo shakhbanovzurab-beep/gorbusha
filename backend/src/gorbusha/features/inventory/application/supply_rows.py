@@ -9,11 +9,9 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.features.inventory.application.category_tree import key_of
-from gorbusha.features.inventory.domain.supply import CATEGORY_NAMES
 from gorbusha.features.inventory.infrastructure.supply_records import (
     StoreSupplyGood,
     StoreSupplyLink,
-    StoreSupplySettings,
 )
 
 
@@ -72,20 +70,13 @@ async def write_links(
 
 
 async def refile_supply_goods(
-    session: AsyncSession, org_id: UUID, keys: Collection[str], name: str, now: datetime
+    session: AsyncSession, org_id: UUID, keys: Collection[str], name: str | None, now: datetime
 ) -> None:
-    """Move the suppliers' goods of these categories to `name`; empty means no category.
+    """Move the goods the store filed itself from these categories to `name`.
 
-    Goods filed by the market's category follow through the store's mapping, so the ones a
-    supplier brings tomorrow land in the same place.
+    None is for a deleted category: the good is filed automatically again. The goods filed by
+    the tree need nothing: their place is computed from the tree at every read (ADR 0128).
     """
-    settings = await session.get(StoreSupplySettings, org_id, with_for_update=True)
-    if settings is not None:
-        named = dict(CATEGORY_NAMES) | settings.categories
-        moved = {code: name for code, current in named.items() if key_of(current) in keys}
-        if moved:
-            settings.categories = settings.categories | moved
-            settings.updated_at = now
     rows = await session.scalars(
         select(StoreSupplyGood).where(
             StoreSupplyGood.org_id == org_id,

@@ -22,6 +22,12 @@ from gorbusha.features.catalog.contracts.price_lists import ReadOffer, ReadPrice
 from gorbusha.features.catalog.domain.price_intake.enums import Availability
 from gorbusha.features.catalog.domain.price_intake.models import CanonicalRow
 from gorbusha.features.catalog.domain.price_intake.ports import WorkbookReadError
+from gorbusha.features.catalog.domain.supplier_groups import (
+    MAX_NAME,
+    GroupSource,
+    SupplierGroup,
+    group_of_column,
+)
 
 log = structlog.stdlib.get_logger(__name__)
 KOPECK: Final = Decimal("0.01")
@@ -131,7 +137,17 @@ def _offer(
         region=first.region,
         emoji=_emoji(rows),
         source_currency=first.currency,
+        group=_group(first),
     )
+
+
+def _group(row: CanonicalRow) -> SupplierGroup | None:
+    """The supplier's group of the row: by its id in 1C, else by the name in the file."""
+    external_id, path = row.raw_payload.get("group_id"), row.raw_payload.get("group_path")
+    if isinstance(external_id, str) and external_id and isinstance(path, list):
+        names = tuple(str(name)[:MAX_NAME] for name in path)
+        return SupplierGroup(GroupSource.ONE_C, external_id[:MAX_NAME], names)
+    return group_of_column(row.category)
 
 
 def _emoji(rows: list[CanonicalRow]) -> str | None:

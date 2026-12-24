@@ -38,6 +38,9 @@ export async function loadCategories(): Promise<ProductCategory[]> {
   return page.items.map(categoryOf);
 }
 
+/** Дерево категорий магазина: один запрос на экран товаров и на настройку трансляции. */
+export const categoriesQuery = { queryKey: ["store-categories"], queryFn: loadCategories };
+
 export async function addCategory(name: string, parentId: string | null = null): Promise<ProductCategory> {
   return categoryOf(await createProductCategory(name.trim(), parentId));
 }

@@ -13,22 +13,28 @@ import pytest_asyncio
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import AUTHENTICATOR
+from gorbusha.features.inventory.application.supply_shelf import SupplyShelf
 from gorbusha.features.inventory.channels.http.supply import build_supply_router
+from gorbusha.features.inventory.channels.http.supply_shelf import build_supply_shelf_router
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from gorbusha.features.workspaces.infrastructure.organization_records import Organization
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import BearerOfTheTest, bearer
+from tests.features.inventory.test_products import category_service
 from tests.features.shop_bot.supply_world import OnDemand, open_on_demand, whale
 from tests.harness.database_access import DatabaseAccess
 
 ROOT = "/v1/store/supply"
+SHELF = f"{ROOT}/categories"
 ROUTES = (
     ("GET", ROOT, None),
     ("PATCH", ROOT, {"scope": "all"}),
     ("GET", f"{ROOT}/goods", None),
     ("POST", f"{ROOT}/goods/decisions", {"skus": ["GB-0123456789AB"], "included": True}),
     ("GET", f"{ROOT}/needs", None),
+    ("GET", SHELF, None),
+    ("POST", f"{SHELF}/moves", {"skus": ["GB-0123456789AB"]}),
 )
 
 
@@ -59,7 +65,9 @@ async def api(db: DatabaseAccess) -> AsyncIterator[SupplyApi]:
     ports = PortDirectory()
     ports.install([AUTHENTICATOR.bind(BearerOfTheTest()), ACCOUNT_READER.bind(AccountDirectory())])
     router = build_supply_router(world.desk, world.needs_reader, db.transactions, ports)
-    async with client_of(build_probe_app(extra=(router,)).app) as http:
+    shelf = SupplyShelf(db.transactions, world.trade.ports)
+    shelf_router = build_supply_shelf_router(shelf, db.transactions, ports)
+    async with client_of(build_probe_app(extra=(router, shelf_router)).app) as http:
         yield SupplyApi(http, world, supplier)
 
 
@@ -134,3 +142,36 @@ async def test_a_store_with_the_tool_off_changes_nothing(api: SupplyApi) -> None
         assert refused.status_code == HTTPStatus.CONFLICT
         assert refused.json()["error"]["code"] == "store_supply_off"
     assert (await api.http.get(ROOT, headers=head)).json()["enabled"] is False
+
+
+async def test_the_store_files_a_model_into_its_category(api: SupplyApi) -> None:
+    head = await api.head(api.world.store)
+    chosen = await category_service(api.world.db).create(api.world.store, "Витрина")
+    page = (await api.http.get(SHELF, headers=head)).json()
+    (model,) = page["items"]
+    assert (model["unplaced"], model["categories"], page["unplaced_goods"]) == (True, [""], 1)
+
+    moved = await api.http.post(
+        f"{SHELF}/moves",
+        json={"subjects": [model["subject"]], "category_id": str(chosen.id)},
+        headers=head,
+    )
+    assert (moved.status_code, moved.json()) == (HTTPStatus.OK, {"updated": 1})
+    after = (await api.http.get(SHELF, params={"unplaced": True}, headers=head)).json()
+    assert (after["items"], after["placed_goods"]) == ([], 1)
+    assert (await api.world.only()).category == "Витрина"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"category_id": None},
+        {"skus": ["GB-0123456789AB"], "subjects": ["model:phone"]},
+        {"subjects": ["everything"]},
+        {"subjects": ["model:phone"], "automatic": True, "category_id": str(uuid.uuid4())},
+    ],
+)
+async def test_an_ambiguous_move_is_refused(api: SupplyApi, body: dict[str, object]) -> None:
+    head = await api.head(api.world.store)
+    refused = await api.http.post(f"{SHELF}/moves", json=body, headers=head)
+    assert refused.status_code == HTTPStatus.UNPROCESSABLE_ENTITY

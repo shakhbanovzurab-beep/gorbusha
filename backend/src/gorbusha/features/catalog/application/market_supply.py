@@ -1,8 +1,9 @@
 """The suppliers' goods for a store's on-demand showcase (`MARKET_SUPPLY`, ADR 0125)."""
 
 import asyncio
-from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass
+import hashlib
+from collections.abc import Collection, Iterable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Any, Final
 from uuid import UUID
@@ -18,6 +19,7 @@ from gorbusha.features.catalog.contracts.supply import (
 )
 from gorbusha.features.catalog.domain.sameness import color_of
 from gorbusha.features.catalog.domain.supply import good_keys
+from gorbusha.features.catalog.domain.traits import GoodTraits, product_traits
 
 SUPPLY: Final = sa.table(
     "market_supply",
@@ -35,6 +37,7 @@ SUPPLY: Final = sa.table(
     sa.column("price"),
     sa.column("available"),
     sa.column("best"),
+    sa.column("supplier_group"),
 )
 # Отпечаток рынка: любое изменение цены, остатка, резерва или поставщика меняет его.
 FINGERPRINT: Final = sa.text(
@@ -73,7 +76,9 @@ class MarketSupplyReader:
             known = self._snapshot
             if known is not None and known.fingerprint == fingerprint:
                 return known.goods
-            goods = _indexed(_parsed(await session.execute(_listings())))
+            rows = (await session.execute(_listings())).mappings().all()
+            # Разбор тысяч названий — секунды процессора: цикл событий его не ждёт.
+            goods = await asyncio.to_thread(_described, rows)
             self._snapshot = _Snapshot(fingerprint, goods)
             return goods
 
@@ -82,7 +87,7 @@ class MarketSupplyReader:
     ) -> Mapping[UUID, SupplyListing]:
         """The listings of these products alone: one order must not cost the whole market."""
         rows = await session.execute(_listings().where(SUPPLY.c.product_id.in_(products)))
-        return _indexed(_parsed(rows)).by_product
+        return _indexed(_parsed(rows.mappings())).by_product
 
     def identify(
         self, name: str, *, memory: str = "", color: str = "", country: str = ""
@@ -96,8 +101,32 @@ def _listings() -> sa.Select[Any]:
     return sa.select(SUPPLY).order_by(SUPPLY.c.price, SUPPLY.c.listing_id, SUPPLY.c.country)
 
 
-def _parsed(rows: sa.Result[Any]) -> list[SupplyListing]:
-    return [item for row in rows.mappings() if (item := _listing(row)) is not None]
+def _parsed(rows: Iterable[sa.RowMapping]) -> list[SupplyListing]:
+    return [item for row in rows if (item := _listing(row)) is not None]
+
+
+def _described(rows: Sequence[sa.RowMapping]) -> SupplyGoods:
+    """The market with what every good's name says, for the stores' own category trees."""
+    listings = _parsed(rows)
+    brands = {row["product_id"]: row["brand"] or "" for row in rows}
+    goods = _indexed(listings)
+    traits = {key: _traits(items, brands) for key, items in goods.by_key.items()}
+    models = "\n".join(sorted({item.model for item in traits.values()}))
+    return replace(
+        goods,
+        traits=traits,
+        vocabulary=frozenset(word for item in traits.values() for word in item.words),
+        models=hashlib.sha256(models.encode()).hexdigest()[:32],
+    )
+
+
+def _traits(listings: Sequence[SupplyListing], brands: Mapping[UUID, str]) -> GoodTraits:
+    """The reading of one good: the same whichever supplier is the cheapest today."""
+    readings = [
+        product_traits(item.name, brands[item.product_id], item.identity.country, item.groups)
+        for item in sorted(listings, key=lambda item: str(item.product_id))
+    ]
+    return next((item for item in readings if item.types), readings[0])
 
 
 def _listing(row: sa.RowMapping) -> SupplyListing | None:
@@ -120,6 +149,7 @@ def _listing(row: sa.RowMapping) -> SupplyListing | None:
         price=Decimal(row["price"]),
         available=int(row["available"]),
         best=row["best"],
+        groups=tuple(row["supplier_group"] or ()),
     )
 
 

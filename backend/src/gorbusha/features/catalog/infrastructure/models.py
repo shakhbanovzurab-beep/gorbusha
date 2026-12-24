@@ -13,6 +13,7 @@ from gorbusha.features.catalog.infrastructure.records import (
     ProductOffer,
     Vendor,
 )
+from gorbusha.features.catalog.infrastructure.supplier_group_records import CatalogSupplierGroup
 from gorbusha.features.catalog.infrastructure.work_records import (
     CatalogAutomation,
     CatalogExport,
@@ -24,6 +25,7 @@ CATALOG_MODELS = (
     Vendor,
     PriceList,
     PriceListImport,
+    CatalogSupplierGroup,
     CatalogProduct,
     CatalogAlias,
     ProductOffer,

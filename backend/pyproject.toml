@@ -17,6 +17,8 @@ dependencies = [
     # Хеши паролей: хеши черновика переносятся как есть (§18.2, DATA_MAPPING §5.1).
     "bcrypt>=5.0.0",
     "cryptography>=50.0.2",
+    # Выгрузка 1С (CommerceML): XML без внешних сущностей и «миллиарда смешков» (ADR 0128).
+    "defusedxml>=0.7.1",
     "fastapi>=0.142.2",
     # Клиент Gemini Live: синхронный перевод и голос (F6, §18.2); держит websockets ниже 17.
     "filelock>=4.3.0",
@@ -81,6 +83,7 @@ dev = [
     "ruff>=0.16.10",
     # Харнесс D1: тесты сверяют маршруты слайса с контрактом черновика (contracts/README.md).
     "types-aiobotocore[s3]>=3.9.2",
+    "types-defusedxml>=0.7.0",
     "gorbusha-contracts",
     "aiosmtpd>=1.4.6",
     "types-openpyxl>=3.1.5.20261017",

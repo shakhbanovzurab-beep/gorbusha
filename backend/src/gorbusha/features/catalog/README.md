@@ -70,3 +70,14 @@ brand, model, memory, colour and country. Each country of a listing is a row wit
 its fingerprint changes. `country_stock.py` quotes, holds and delivers the units of a named country for
 `MARKET_STOCK`; `market_listings.reserved_countries` keeps what orders hold by country, and the rest of
 `reserved_stock` belongs to the country of the best offer.
+
+## What a name says (ADR 0128)
+
+`domain/traits.py` reads a product's name and a store's category name into one shape: type, brand, words,
+numbers, memory, country and what an accessory is for. Types come from `product_types.py` (model lines) and
+`type_words.py` (words in the platform's 16 languages). A supplier's own group decides the type when the name
+is uncertain. `MARKET_SUPPLY` gives these traits with every good.
+
+`catalog_supplier_groups` keeps each supplier's groups by the id of their source: a price list's category
+column, or a 1C group with its whole path. `infrastructure/price_intake/commerceml.py` reads a 1C export in
+CommerceML 2, one XML or a ZIP with `import.xml` and `offers.xml`.

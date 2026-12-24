@@ -3156,6 +3156,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/store/supply/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Supply Categories
+         * @description The models of the broadcast with their categories, the unplaced ones first.
+         */
+        get: operations["read_supply_categories_v1_store_supply_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/store/supply/categories/moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move Supply Goods
+         * @description File goods into a category of the store, or return them to automatic filing.
+         */
+        post: operations["move_supply_goods_v1_store_supply_categories_moves_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/analytics/dashboard": {
         parameters: {
             query?: never;
@@ -20524,6 +20564,21 @@ export interface components {
         /** @enum {string} */
         SupplyGoodsView: "all" | "overlaps" | "shown" | "hidden";
         /**
+         * SupplyLeftoverOut
+         * @description A category the broadcast may have created earlier; it holds no goods of the store.
+         */
+        SupplyLeftoverOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Goods */
+            goods: number;
+        };
+        /**
          * SupplyMarkupOut
          * @description A markup the store gave one good.
          */
@@ -20652,6 +20707,89 @@ export interface components {
          * @enum {string}
          */
         SupplyScope: "all" | "selected";
+        /**
+         * SupplyShelfList
+         * @description One page of models and the totals of the broadcast, counted in goods.
+         */
+        SupplyShelfList: {
+            /** Items */
+            items: components["schemas"]["SupplyShelfModelOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+            /** Placed Goods */
+            placed_goods: number;
+            /** Unplaced Goods */
+            unplaced_goods: number;
+            /** Leftovers */
+            leftovers: components["schemas"]["SupplyLeftoverOut"][];
+        };
+        /**
+         * SupplyShelfModelOut
+         * @description One model of the suppliers' goods and the categories its variants stand in.
+         */
+        SupplyShelfModelOut: {
+            /** Subject */
+            subject: string;
+            /** Name */
+            name: string;
+            /** Skus */
+            skus: string[];
+            /**
+             * Categories
+             * @description Empty names mean goods without a category.
+             */
+            categories: string[];
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "tree" | "model" | "rule" | "store";
+            /** Doubt */
+            doubt: ("nothing" | "several") | null;
+            /**
+             * Line
+             * @description The rule for every good of the same type and brand.
+             */
+            line: string | null;
+            /** Line Goods */
+            line_goods: number;
+            /**
+             * Rule
+             * @description The store's rule in effect; drop it to file by the tree.
+             */
+            rule: string | null;
+            /** Unplaced */
+            unplaced: boolean;
+        };
+        /**
+         * SupplyShelfMoveIn
+         * @description Where to file goods: some by SKU, or whole models and lines with their future goods.
+         *
+         *     `category_id` null keeps the goods without a category; `automatic` drops the correction.
+         */
+        SupplyShelfMoveIn: {
+            /** Skus */
+            skus?: string[];
+            /** Subjects */
+            subjects?: string[];
+            /** Category Id */
+            category_id?: string | null;
+            /**
+             * Automatic
+             * @default false
+             */
+            automatic: boolean;
+        };
+        /**
+         * SupplyShelfMoveOut
+         * @description How many goods of the broadcast the move reached now.
+         */
+        SupplyShelfMoveOut: {
+            /** Updated */
+            updated: number;
+        };
         /**
          * SupplySupplierOut
          * @description One supplier and whether the showcase takes its goods.
@@ -28960,6 +29098,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplyNeedList"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_supply_categories_v1_store_supply_categories_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                unplaced?: boolean;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyShelfList"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    move_supply_goods_v1_store_supply_categories_moves_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyShelfMoveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyShelfMoveOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

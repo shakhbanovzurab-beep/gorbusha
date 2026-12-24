@@ -65,8 +65,8 @@ export interface ImportEntry {
   comment: string;
 }
 
-/** The file types the importer accepts; the parser behind it will read all three. */
-// Что читает импорт прайсов: таблицы Excel и OpenDocument, CSV и текст, HTML из 1С, PDF и документы.
+// Что читает импорт прайсов: таблицы Excel и OpenDocument, CSV и текст, HTML из 1С, PDF и документы,
+// выгрузка 1С в CommerceML — один XML или ZIP с import.xml и offers.xml.
 export const PRICE_FILE_EXTENSIONS = [
   ".xlsx",
   ".xlsm",
@@ -81,6 +81,8 @@ export const PRICE_FILE_EXTENSIONS = [
   ".pdf",
   ".docx",
   ".rtf",
+  ".xml",
+  ".zip",
 ] as const;
 
 /** Значение `accept` у поля выбора файла прайса. */

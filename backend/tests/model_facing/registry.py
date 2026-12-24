@@ -43,6 +43,10 @@ from gorbusha.features.catalog.infrastructure.price_intake.text_prompt import ex
 from gorbusha.features.decisions.domain.policies import policy_wording
 from gorbusha.features.decisions.infrastructure.generation_texts import generation_texts
 from gorbusha.features.inventory.channels.agent_taxonomy_tools import TAXONOMY_TEXTS
+from gorbusha.features.inventory.infrastructure.category_prompt import (
+    PROMPT_TEXTS as CATEGORY_TEXTS,
+)
+from gorbusha.features.inventory.infrastructure.category_prompt import placement_schema
 from gorbusha.features.mail.infrastructure.leo_prompts import PROMPT_TEXTS as MAIL_PROMPTS
 from gorbusha.features.memory.infrastructure.embeddings import EMBEDDING_TEXTS
 from gorbusha.features.memory.infrastructure.extraction_prompts import EXTRACTION_TEXTS
@@ -126,6 +130,14 @@ MODEL_FACING_SOURCES: tuple[ModelFacingSource, ...] = (
     ModelFacingSource(owner="decisions", name="Jev questions", collect=lambda: [policy_wording()]),
     ModelFacingSource(owner="decisions", name="dataset tools", collect=generation_texts),
     ModelFacingSource(owner="inventory", name="taxonomy refusals", collect=lambda: TAXONOMY_TEXTS),
+    ModelFacingSource(
+        owner="inventory", name="supply category prompts", collect=lambda: CATEGORY_TEXTS
+    ),
+    ModelFacingSource(
+        owner="inventory",
+        name="supply category schema",
+        collect=lambda: [placement_schema()],
+    ),
     ModelFacingSource(owner="memory", name="extraction prompts", collect=lambda: EXTRACTION_TEXTS),
     ModelFacingSource(owner="memory", name="embedding prefixes", collect=lambda: EMBEDDING_TEXTS),
     ModelFacingSource(

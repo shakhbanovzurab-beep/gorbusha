@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import type { SupplyOverview } from "../domain/supply";
 import { SupplyGoods } from "./supply-goods";
+import { SupplyShelf } from "./supply-shelf";
 import { SupplySuppliers } from "./supply-suppliers";
 
 /** Настройка трансляции: какие товары, чьи и по какой цене попадают в витрину магазина. */
@@ -34,10 +35,14 @@ export function SupplyDialog({
         <Tabs defaultValue="goods" className="min-h-0 flex-1">
           <TabsList>
             <TabsTrigger value="goods">Товары</TabsTrigger>
+            <TabsTrigger value="categories">Категории</TabsTrigger>
             <TabsTrigger value="suppliers">Что транслировать</TabsTrigger>
           </TabsList>
           <TabsContent value="goods" className="flex min-h-0 flex-col gap-3">
             <SupplyGoods overview={overview} />
+          </TabsContent>
+          <TabsContent value="categories" className="flex min-h-0 flex-col gap-3">
+            <SupplyShelf />
           </TabsContent>
           <TabsContent value="suppliers" className="min-h-0 overflow-y-auto">
             <SupplySuppliers overview={overview} />

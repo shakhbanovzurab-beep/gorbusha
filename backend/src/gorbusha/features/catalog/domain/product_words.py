@@ -5,6 +5,7 @@ every spelling and gender of either language and compared in one. A word outside
 is never dropped: it is a characteristic of the product, whatever its alphabet.
 """
 
+import re
 from typing import Final
 
 COLORS: Final = frozenset(
@@ -55,6 +56,7 @@ LINE_WORDS: Final = frozenset({"iphone", "galaxy"})
 # Знаки сертификации и рынка, а не свойства товара.
 NOISE: Final = frozenset({"eac", "рст", "ростест", "ru", "global", "version", "new", "новый"})
 GENERIC: Final = frozenset({"with", "and", "the", "for", "gb", "tb", "edition"}) | NOISE
+_SHORT_HINT: Final = 6
 BRAND_HINTS: Final = (
     (
         "Apple",
@@ -65,19 +67,32 @@ BRAND_HINTS: Final = (
     ("Google", ("google", "pixel")),
     ("Honor", ("honor",)),
     ("OnePlus", ("oneplus",)),
-    ("HP", ("hp ", "omen", "omnibook", "spectre", "envy")),
+    ("HP", ("hp", "omen", "omnibook", "spectre", "envy")),
     ("Lenovo", ("lenovo", "ideapad", "legion", "thinkpad", "idea tab")),
     ("Meta", ("meta", "oculus", "wayfarer", "skyler")),
     ("Whoop", ("whoop",)),
 )
 
 
+# «metal case» — не Meta: слово ищется с начала, а короткое — и до конца.
+_BRANDS: Final = tuple(
+    (
+        brand,
+        re.compile(
+            "|".join(
+                rf"(?<!\w){re.escape(hint)}{r'(?![^\W\d_])' if len(hint) <= _SHORT_HINT else ''}"
+                for hint in hints
+            )
+        ),
+    )
+    for brand, hints in BRAND_HINTS
+)
+
+
 def brand_of(name: str) -> str | None:
     """The brand a name implies, for files whose sheet name is not a brand."""
     lower = name.casefold()
-    return next(
-        (brand for brand, hints in BRAND_HINTS if any(hint in lower for hint in hints)), None
-    )
+    return next((brand for brand, pattern in _BRANDS if pattern.search(lower)), None)
 
 
 def color_word(word: str) -> str:

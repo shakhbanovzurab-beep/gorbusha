@@ -6,6 +6,7 @@ it cannot read go back to the model with their context. A model outage or an inv
 falls back to the code's own routing and parsers. One broken sheet never fails the file.
 """
 
+import asyncio
 import re
 from datetime import UTC, date, datetime
 from pathlib import PurePath
@@ -27,6 +28,7 @@ from gorbusha.features.catalog.domain.price_intake.headers import ColumnPlan
 from gorbusha.features.catalog.domain.price_intake.inline import TextContext, parse_text_sheet
 from gorbusha.features.catalog.domain.price_intake.models import QuarantineEntry, SheetResult
 from gorbusha.features.catalog.domain.price_intake.ports import (
+    ExportReader,
     SheetMapper,
     SupplierContext,
     TextExtractor,
@@ -52,15 +54,23 @@ class PriceIntakePipeline:
         mapper: SheetMapper | None = None,
         extractor: TextExtractor | None = None,
         *,
+        exports: ExportReader | None = None,
         today: date | None = None,
     ) -> None:
         self._reader = reader
+        self._exports = exports
         self._mapper = mapper
         self._extractor = extractor
         self._today = today or datetime.now(UTC).date()
 
     async def parse_bytes(self, filename: str, data: bytes) -> FileResult:
         """Parse an uploaded file held in memory; `WorkbookReadError` for an unreadable one."""
+        if self._exports is not None:
+            exported = await asyncio.to_thread(self._exports.read, data)
+            if exported is not None:
+                result = FileResult(filename=filename, sheets=(exported,))
+                log.info("Выгрузка 1С разобрана", **result.summary())
+                return result
         workbook = await self._reader.read(filename, data)
         return await self.parse_workbook(workbook)
 

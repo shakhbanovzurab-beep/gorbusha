@@ -5,28 +5,14 @@ A supplier's good is told by its key: the identical product has one key whoever 
 decide about one good: whether it is shown, who supplies it and what it costs.
 """
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Sequence
+from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
 from typing import Final, Protocol
 from uuid import UUID
 
 from gorbusha.features.inventory.domain.markup import StoreMarkup
-
-# Как категории рынка называются в дереве магазина, пока он их не переименовал.
-CATEGORY_NAMES: Final[Mapping[str, str]] = {
-    "phones": "Смартфоны",
-    "laptops": "Ноутбуки",
-    "wearables": "Часы и браслеты",
-    "tablets": "Планшеты",
-    "glasses": "Очки",
-    "audio": "Аудио",
-    "desktops": "Десктопы",
-    "accessories": "Аксессуары",
-    "vr": "VR-гарнитуры",
-    "smart_home": "Умный дом",
-}
 
 
 class SupplyScope(StrEnum):
@@ -81,12 +67,6 @@ class SupplySettings:
     enabled: bool = False
     scope: SupplyScope = SupplyScope.ALL
     suppliers_off: frozenset[UUID] = frozenset()
-    # Код категории рынка → категория магазина; пустая строка — без категории.
-    categories: Mapping[str, str] = field(default_factory=dict)
-
-    def category_of(self, code: str) -> str:
-        """The store's category for a category of the market."""
-        return self.categories.get(code, CATEGORY_NAMES.get(code, ""))
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,6 +77,7 @@ class Decision:
     supplier_id: UUID | None = None
     markup: StoreMarkup | None = None
     retail_price: Decimal | None = None
+    # Пустая строка — магазин оставил товар без категории; None — раскладка решает сама.
     category: str | None = None
     settled: int = 0
 

@@ -135,6 +135,24 @@ With the account tool `on_demand` the assortment merges the store's goods with `
 `supply_purchases.py` links ordered products to goods and settles removed orders. A bought
 product is known by `good_id`: one product ordered from two countries is two bought goods.
 
+### Categories of the suppliers' goods (ADR 0128)
+
+A supplier's good takes a category the store already has; the broadcast never creates one.
+`domain/placement.py` walks the store's tree and stops at the most exact category that nothing about the good
+contradicts; `domain/filing.py` puts the store's rules above it and the model's answers below. The place is
+computed on every read (`application/supply_filing.py` remembers the latest trees), so a renamed or moved
+category needs no refiling.
+
+- `GET /v1/store/supply/categories`: every model of the broadcast with its category and who chose it, the
+  unplaced first, and `leftovers` — categories the broadcast may have created before 2026-12-24.
+- `POST /v1/store/supply/categories/moves`: file goods by SKU, or whole models and lines by `subjects`
+  together with what suppliers bring later; `automatic` drops the correction.
+
+`inventory.find_unsorted_supply` runs every 10 minutes and queues `inventory.sort_supply` for each store with
+the broadcast on. It asks the `price_import` model about the models the tree left in doubt, once per tree, and
+ends at once when the tree and the market are already settled. `application/supply_sorter.py` drops an answer
+the good's own facts refute.
+
 ## Boundaries
 
 The slice owns no order, sale or catalogue row. It reads orders and sales only through

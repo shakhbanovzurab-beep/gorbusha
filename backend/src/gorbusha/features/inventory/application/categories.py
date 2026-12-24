@@ -158,7 +158,7 @@ class StoreCategories:
                 )
                 .values(category="", updated_at=now)
             )
-            await refile_supply_goods(session, org_id, keys, "", now)
+            await refile_supply_goods(session, org_id, keys, None, now)
             await session.execute(
                 delete(StoreProductCategory).where(
                     StoreProductCategory.org_id == org_id,

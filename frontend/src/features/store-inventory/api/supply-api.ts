@@ -10,6 +10,8 @@ export type SupplyGoodListOut = Schemas["SupplyGoodList"];
 export type SupplyNeedListOut = Schemas["SupplyNeedList"];
 export type SupplyPatchIn = Schemas["SupplyPatchIn"];
 export type SupplyDecisionIn = Schemas["SupplyDecisionIn"];
+export type SupplyShelfListOut = Schemas["SupplyShelfList"];
+export type SupplyShelfMoveIn = Schemas["SupplyShelfMoveIn"];
 
 const STORE = { "X-Portal-Role": "store" } as const;
 
@@ -26,5 +28,9 @@ export const supplyApi = {
     dataOf(apiClient.GET("/v1/store/supply/goods", { headers: STORE, params: { query } })),
   decide: (body: SupplyDecisionIn): Promise<{ updated: number }> =>
     dataOf(apiClient.POST("/v1/store/supply/goods/decisions", { headers: STORE, body })),
+  shelf: (query: { q: string; unplaced: boolean; cursor?: string }): Promise<SupplyShelfListOut> =>
+    dataOf(apiClient.GET("/v1/store/supply/categories", { headers: STORE, params: { query } })),
+  file: (body: SupplyShelfMoveIn): Promise<{ updated: number }> =>
+    dataOf(apiClient.POST("/v1/store/supply/categories/moves", { headers: STORE, body })),
   needs: (): Promise<SupplyNeedListOut> => dataOf(apiClient.GET("/v1/store/supply/needs", { headers: STORE })),
 };

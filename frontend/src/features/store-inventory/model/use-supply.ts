@@ -1,6 +1,6 @@
 "use client";
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { useStoreDraftsStore } from "@/features/store-orders/model/store";
@@ -11,12 +11,12 @@ import { type SupplyDecisionIn, type SupplyPatchIn, supplyApi } from "../api/sup
 import type { SupplyNeed, SupplyView } from "../domain/supply";
 import { goodOf, needsOf, overviewOf } from "./supply-map";
 
-const KEY = "store-supply";
+export const SUPPLY_KEY = "store-supply";
 
 /** Настройки трансляции и её размер; `enabled` решает, показывать ли её на экране вообще. */
 export function useSupplyOverview() {
   return useQuery({
-    queryKey: [KEY, "overview"],
+    queryKey: [SUPPLY_KEY, "overview"],
     queryFn: async () => overviewOf(await supplyApi.overview()),
     meta: liveDomains("inventory"),
   });
@@ -25,7 +25,7 @@ export function useSupplyOverview() {
 /** Что купить по заказам покупателей. Продажа приходит и из бота, поэтому список сверяется по таймеру. */
 export function useSupplyNeeds(enabled: boolean) {
   return useQuery({
-    queryKey: [KEY, "needs"],
+    queryKey: [SUPPLY_KEY, "needs"],
     queryFn: async () => needsOf(await supplyApi.needs()),
     enabled,
     refetchInterval: LIVE_FALLBACK_MS,
@@ -35,7 +35,7 @@ export function useSupplyNeeds(enabled: boolean) {
 
 export function useSupplyGoods(filters: { query: string; view: SupplyView; supplierId: string }) {
   return useInfiniteQuery({
-    queryKey: [KEY, "goods", filters.query, filters.view, filters.supplierId],
+    queryKey: [SUPPLY_KEY, "goods", filters.query, filters.view, filters.supplierId],
     queryFn: async ({ pageParam }) => {
       const page = await supplyApi.goods({
         q: filters.query,
@@ -51,15 +51,18 @@ export function useSupplyGoods(filters: { query: string; view: SupplyView; suppl
   });
 }
 
-/** Изменить трансляцию и перечитать всё, что от неё зависит: список, категории и закупку. */
-function useSupplyWrite<T>(write: (input: T) => Promise<unknown>, failure: string) {
+/** Перечитать всё, что зависит от трансляции: её саму, список товаров, категории и закупку. */
+export const refreshSupply = (client: QueryClient) =>
+  Promise.all(
+    [SUPPLY_KEY, "store-inventory", "store-categories"].map((key) => client.invalidateQueries({ queryKey: [key] })),
+  );
+
+/** Изменить трансляцию и перечитать зависящее от неё. */
+export function useSupplyWrite<T>(write: (input: T) => Promise<unknown>, failure: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: write,
-    onSuccess: () =>
-      Promise.all(
-        [KEY, "store-inventory", "store-categories"].map((key) => client.invalidateQueries({ queryKey: [key] })),
-      ),
+    onSuccess: () => refreshSupply(client),
     onError: (error) => toast.error(failure, { description: String(error) }),
   });
 }
@@ -95,7 +98,7 @@ export function useDraftNeeds() {
           })),
       );
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: [KEY, "needs"] }),
+    onSuccess: () => client.invalidateQueries({ queryKey: [SUPPLY_KEY, "needs"] }),
     onError: (error) => toast.error("Не удалось собрать закупку", { description: String(error) }),
   });
 }

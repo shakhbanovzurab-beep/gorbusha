@@ -79,7 +79,7 @@ async def _delete_root(
         )
         .values(category="", updated_at=batch.now)
     )
-    await refile_supply_goods(batch.session, batch.org_id, keys, "", batch.now)
+    await refile_supply_goods(batch.session, batch.org_id, keys, None, batch.now)
     await batch.session.execute(
         delete(StoreProductCategory).where(
             StoreProductCategory.org_id == batch.org_id,

@@ -5,7 +5,7 @@ import { LIVE_FALLBACK_MS, useLiveData } from "@/hooks/use-live-data";
 
 import type { StockFilter } from "../domain/product";
 import type { OriginFilter } from "../domain/supply";
-import { loadCategories } from "./categories";
+import { categoriesQuery } from "./categories";
 import { loadProducts } from "./products";
 import { useSupplyOverview } from "./use-supply";
 
@@ -19,7 +19,7 @@ export function useProductList({ query, stock, category, origin }: ProductListFi
   const overview = useSupplyOverview();
   const supply = overview.data?.enabled ? overview.data : null;
   const shownOrigin = supply ? origin : "all";
-  const categories = useQuery({ queryKey: ["store-categories"], queryFn: loadCategories });
+  const categories = useQuery(categoriesQuery);
   const products = useInfiniteQuery({
     queryKey: ["store-inventory", appliedQuery, stock, category, shownOrigin],
     queryFn: ({ pageParam }) =>

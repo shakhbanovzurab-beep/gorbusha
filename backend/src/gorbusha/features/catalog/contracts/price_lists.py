@@ -11,6 +11,7 @@ from decimal import Decimal
 from typing import Final, Protocol
 
 from gorbusha.core.ports.keys import PortKey
+from gorbusha.features.catalog.domain.supplier_groups import SupplierGroup
 
 # Значения цены строки: закупка, опт, розница, предзаказ и «просто цена».
 PURCHASE: Final = "purchase"
@@ -42,6 +43,8 @@ class ReadOffer:
     # Значок категории предложения у поставщика (🎧, ⌚): так его прайс делит товары.
     emoji: str | None = None
     source_currency: str = "RUB"
+    # Группа товара в дереве самого поставщика.
+    group: SupplierGroup | None = None
 
 
 @dataclass(frozen=True, slots=True)

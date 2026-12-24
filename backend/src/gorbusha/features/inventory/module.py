@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Final
 
+from gorbusha.core.ai.calls import ModelRoute
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.tasks.declaration import TaskHandler
@@ -22,11 +23,15 @@ from gorbusha.features.inventory.application.storefront import StoreAssortmentRe
 from gorbusha.features.inventory.application.supply_desk import SupplyDesk
 from gorbusha.features.inventory.application.supply_needs import SupplyNeeds
 from gorbusha.features.inventory.application.supply_purchases import SupplyRemovals
+from gorbusha.features.inventory.application.supply_shelf import SupplyShelf
+from gorbusha.features.inventory.application.supply_sorter import SupplySorter
 from gorbusha.features.inventory.application.supply_switch import SupplySwitch
 from gorbusha.features.inventory.application.tasks import (
+    FIND_UNSORTED,
     IMPORT_PRICE_LIST,
     PERIODIC_JOBS,
     RECOVER_IMPORTS,
+    SORT_SUPPLY,
 )
 from gorbusha.features.inventory.channels.agent_specs import INVENTORY_TOOLS
 from gorbusha.features.inventory.channels.agent_tools import inventory_tools
@@ -35,14 +40,17 @@ from gorbusha.features.inventory.channels.http.markup import build_markup_router
 from gorbusha.features.inventory.channels.http.pdf_export import build_pdf_router
 from gorbusha.features.inventory.channels.http.products import build_products_router
 from gorbusha.features.inventory.channels.http.supply import build_supply_router
+from gorbusha.features.inventory.channels.http.supply_shelf import build_supply_shelf_router
 from gorbusha.features.inventory.channels.subscriptions import subscriptions
 from gorbusha.features.inventory.contracts.analytics import INVENTORY_ANALYTICS
 from gorbusha.features.inventory.contracts.assortment import STORE_ASSORTMENT
+from gorbusha.features.inventory.infrastructure.category_model import CategoryModel
 from gorbusha.features.inventory.infrastructure.import_jobs import ImportJobs
 from gorbusha.features.inventory.infrastructure.records import STORE_PRODUCT_MODELS
 from gorbusha.features.orders.contracts.inventory import PURCHASE_REMOVALS, STORE_PURCHASES
 from gorbusha.features.sales.contracts.inventory import STORE_SALES
 from gorbusha.features.sales.contracts.prices import PENDING_SALE_PRICES, STORE_PRICES
+from gorbusha.features.studio.contracts import MODEL_ROUTES, ModelRole, ModelRoleUnconfiguredError
 from gorbusha.features.workspaces.contracts.tools import ACCOUNT_TOOLS
 
 
@@ -60,9 +68,17 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     markups = StoreMarkups(services.transactions, services.ports)
     recovery = ImportRecovery(services.transactions, services.tasks)
 
+    sorter = SupplySorter(
+        services.transactions, services.ports, _category_model(services), services.tasks
+    )
+
     async def recover(payload: ScopedTaskPayload) -> None:
         del payload
         await recovery.run()
+
+    async def find_unsorted(payload: ScopedTaskPayload) -> None:
+        del payload
+        await sorter.sweep()
 
     yield FeatureParts(
         http_routers=(
@@ -73,6 +89,11 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             build_supply_router(
                 SupplyDesk(services.transactions, services.ports),
                 SupplyNeeds(services.transactions, services.ports),
+                services.transactions,
+                services.ports,
+            ),
+            build_supply_shelf_router(
+                SupplyShelf(services.transactions, services.ports),
                 services.transactions,
                 services.ports,
             ),
@@ -87,6 +108,8 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         task_handlers=(
             TaskHandler(IMPORT_PRICE_LIST, imports.run),
             TaskHandler(RECOVER_IMPORTS, recover),
+            TaskHandler(FIND_UNSORTED, find_unsorted),
+            TaskHandler(SORT_SUPPLY, sorter.run),
         ),
         periodic_jobs=PERIODIC_JOBS,
         subscriptions=subscriptions(services.ports),
@@ -97,6 +120,21 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             services.settings.calendar.business,
         ),
     )
+
+
+def _category_model(services: CoreServices) -> CategoryModel:
+    """The model of the platform's `price_import` role: the same goods, the same names."""
+
+    async def route() -> ModelRoute | None:
+        routes = services.ports.all(MODEL_ROUTES)
+        if not routes:
+            return None
+        try:
+            return await routes[0].platform_route(ModelRole.PRICE_IMPORT)
+        except ModelRoleUnconfiguredError:
+            return None
+
+    return CategoryModel(services.ai, route)
 
 
 INVENTORY: Final = FeatureModule(

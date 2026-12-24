@@ -48,11 +48,15 @@ class StoreAssortment(Protocol):
         *,
         query: str = "",
         category: str | None = None,
+        direct: bool = False,
         sort: str = "",
         cursor: str | None = None,
         limit: int = 50,
     ) -> StorefrontPage:
-        """Items with a retail price and stock left, filtered and keyset paged."""
+        """Items with a retail price and stock left, filtered and keyset paged.
+
+        A category means its whole subtree; `direct` leaves only the goods filed in it itself.
+        """
         ...
 
     async def all_products(self, org_id: UUID) -> tuple[StorefrontProduct, ...]:

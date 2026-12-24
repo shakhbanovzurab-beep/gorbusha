@@ -1,4 +1,4 @@
-"""The store's price-list import as a task on the bulk queue (2026-12-12)."""
+"""The slice's tasks on the bulk queue: price-list imports and filing the suppliers' goods."""
 
 from datetime import timedelta
 from typing import Final, Protocol
@@ -37,7 +37,26 @@ RECOVER_IMPORTS: Final = TaskDeclaration(
     retry=NO_RETRY,
     kind=TaskKind.TICK,
 )
-PERIODIC_JOBS: Final = (PeriodicJob(RECOVER_IMPORTS, every=timedelta(minutes=10)),)
+
+SORT_SUPPLY: Final = TaskDeclaration(
+    name="inventory.sort_supply",
+    queue=TaskQueue.BULK,
+    payload=ScopedTaskPayload,
+    deadline=timedelta(minutes=20),
+    retry=RETRY_TRANSIENT,
+)
+FIND_UNSORTED: Final = TaskDeclaration(
+    name="inventory.find_unsorted_supply",
+    queue=TaskQueue.BULK,
+    payload=ScopedTaskPayload,
+    deadline=timedelta(minutes=2),
+    retry=NO_RETRY,
+    kind=TaskKind.TICK,
+)
+PERIODIC_JOBS: Final = (
+    PeriodicJob(RECOVER_IMPORTS, every=timedelta(minutes=10)),
+    PeriodicJob(FIND_UNSORTED, every=timedelta(minutes=10)),
+)
 
 
 class InventoryTaskSender(Protocol):
