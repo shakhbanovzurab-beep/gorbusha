@@ -31,6 +31,8 @@ _JOINED: Final = re.compile(
 # «M5 Pro», «Core Ultra 7» — чип, а не вариант модели: «MacBook Pro M5 Max» остаётся «Pro».
 _CHIP: Final = re.compile(r"\b(m\d{1,2}) (?:pro|max|ultra)\b|\bcore ultra\b|\bryzen ai max\b")
 
+# «F/DS», «B/DS» — буква региона и две SIM-карты, а не серия «Galaxy F».
+_SIM_CARDS: Final = re.compile(r"\b[a-z]{1,2}/ds\b", re.IGNORECASE)
 _IMPLIED_LINES: Final = {"apple": "iphone", "samsung": "galaxy"}
 
 
@@ -78,8 +80,9 @@ def product_traits(
     name: str, brand: str = "", country: str = "", groups: tuple[str, ...] = ()
 ) -> GoodTraits:
     """What a supplier's product is; its supplier's groups give the type its name does not."""
+    name = _SIM_CARDS.sub(" ", name)
     read = _read(name, brand)
-    kind, target = _settled(read_type(name), groups, brand)
+    kind, target = _settled(_typed(name, brand), groups, brand)
     if not kind and read.brand == "apple" and read.numbers and read.storage:
         kind = "phone"
     words = read.words
@@ -87,6 +90,16 @@ def product_traits(
         # Прайс с колонкой бренда пишет «15 128GB Black»: линейка подразумевается.
         words |= {_IMPLIED_LINES[read.brand]}
     return replace(read, types=with_broader(kind), target=target, words=words, country=country)
+
+
+def _typed(name: str, brand: str) -> TypeReading:
+    """The type of a name; the brand kept in its own column helps to know the model line."""
+    found = read_type(name)
+    if found.sure or not brand or brand_of(name):
+        return found
+    # «A36 128Gb» — телефон только потому, что он Samsung.
+    whole = read_type(f"{brand} {name}")
+    return whole if whole.sure else found
 
 
 def _settled(reading: TypeReading, groups: tuple[str, ...], brand: str) -> tuple[str, str]:

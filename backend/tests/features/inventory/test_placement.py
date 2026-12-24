@@ -37,6 +37,14 @@ BY_TYPE: Tree = {
     }
 }
 FLAT: Tree = {"Phones": {}, "Watches": {}, "Для дома": {}}
+SERIES: Tree = {
+    "Samsung": {
+        "Смартфоны Samsung": {
+            "Galaxy A": {}, "Galaxy F": {}, "Galaxy S": {}, "Galaxy S Ultra": {},
+            "Galaxy S FE": {}, "Galaxy Z Flip": {}, "Galaxy Z Fold": {},
+        }
+    }
+}  # fmt: skip
 UNCLEAR: Tree = {"Новинки": {}, "Apple": {}, "Смартфоны": {}}
 
 GOODS: Mapping[str, str] = {
@@ -53,6 +61,14 @@ GOODS: Mapping[str, str] = {
     "Redmi Note 15 8/256GB": "Xiaomi",
     "Dyson V15 Detect": "Dyson",
     "Mystery Box": "NoName",
+    # Бренд в своей колонке, а «F/DS» — две SIM-карты, а не серия F.
+    "A17 F/DS 8+ 256Gb Black": "Samsung",
+    "F07 F/DS 4+ 64Gb Green": "Samsung",
+    "S25 B/DS 12+ 256Gb Silver": "Samsung",
+    "S25 Ultra B/DS 12+ 1Tb Black": "Samsung",
+    "S26 FE B 8+ 128Gb Graphite": "Samsung",
+    "Z Fold 8 Ultra B 12+ 256Gb Graphite": "Samsung",
+    "Samsung Z Flip 7 FE B 8+ 256Gb Black": "Samsung",
 }
 
 
@@ -117,6 +133,34 @@ def test_one_market_is_filed_into_any_tree(tree: Tree, name: str, path: str) -> 
     placed = shelves_of(nodes).place(traits_of(name))
     assert path_of(nodes, placed.category_id) == path
     assert (placed.doubt is None) == bool(path)
+
+
+@pytest.mark.parametrize(
+    ("name", "series"),
+    [
+        ("A17 F/DS 8+ 256Gb Black", "Galaxy A"),
+        ("F07 F/DS 4+ 64Gb Green", "Galaxy F"),
+        ("S25 B/DS 12+ 256Gb Silver", "Galaxy S"),
+        ("S25 Ultra B/DS 12+ 1Tb Black", "Galaxy S Ultra"),
+        ("S26 FE B 8+ 128Gb Graphite", "Galaxy S FE"),
+        # Своей категории для «Fold Ultra» нет: складной корпус важнее варианта.
+        ("Z Fold 8 Ultra B 12+ 256Gb Graphite", "Galaxy Z Fold"),
+        ("Samsung Z Flip 7 FE B 8+ 256Gb Black", "Galaxy Z Flip"),
+    ],
+)
+def test_a_name_without_its_brand_finds_its_series(name: str, series: str) -> None:
+    nodes = nodes_of(SERIES)
+    found = shelves_of(nodes).place(traits_of(name))
+    assert path_of(nodes, found.category_id) == f"Samsung / Смартфоны Samsung / {series}"
+    assert not found.unread
+
+
+def test_an_exact_category_of_a_foldable_takes_only_its_variant() -> None:
+    nodes = nodes_of({"Galaxy Z Fold 8": {}, "Galaxy Z Fold 8 Ultra": {}})
+    shelves = shelves_of(nodes)
+    ultra = shelves.place(traits_of("Z Fold 8 Ultra B 12+ 256Gb Graphite"))
+    base = shelves.place(product_traits("Z Fold 8 B 12+ 256Gb Black", "Samsung"))
+    assert (base.name, ultra.name) == ("Galaxy Z Fold 8", "Galaxy Z Fold 8 Ultra")
 
 
 def test_two_equal_categories_are_a_doubt_and_not_a_guess() -> None:

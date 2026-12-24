@@ -58,6 +58,8 @@ class Placement:
     rule: str | None = None
 
 
+# Складной корпус — линейка, а не вариант модели вроде «Pro».
+_FORMS: Final = frozenset({"fold", "flip"})
 NOWHERE: Final = Placement(doubt=Doubt.NOTHING)
 
 
@@ -198,9 +200,17 @@ def _contradicts(label: GoodTraits, good: GoodTraits, *, base_only: bool) -> boo
         return True
     if not label.numbers <= good.numbers:
         return True
-    if label.strong:
+    return _another_variant(label, good, base_only=base_only)
+
+
+def _another_variant(label: GoodTraits, good: GoodTraits, *, base_only: bool) -> bool:
+    """Whether the category is for another variant of the model: "Pro", "Ultra", "FE"."""
+    if label.strong - _FORMS:
         return label.strong != good.strong
-    return base_only and bool(good.strong)
+    # «Galaxy Z Fold» берёт и «Z Fold Ultra», пока для него нет своей категории.
+    if label.strong and label.strong != good.strong & _FORMS:
+        return True
+    return base_only and bool(good.strong - _FORMS)
 
 
 def _unstated(label: GoodTraits, good: GoodTraits) -> bool:
@@ -271,12 +281,15 @@ def _has_variants(
 ) -> bool:
     """Whether the tree keeps this line's "Pro" or "Max" in a category that is not inside."""
     own = labels[node.id]
-    if not any(label.numbers and not label.strong for label in own):
+    if not any(label.numbers and label.strong <= _FORMS for label in own):
         return False
-    words = {label.words for label in own}
+    lines = {(label.words, label.strong & _FORMS) for label in own}
     return any(
         node.id not in {other.id, other.parent_id}
-        and any(label.strong and label.words in words for label in labels[other.id])
+        and any(
+            label.strong - _FORMS and (label.words, label.strong & _FORMS) in lines
+            for label in labels[other.id]
+        )
         for other in nodes
     )
 

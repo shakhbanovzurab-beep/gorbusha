@@ -50,7 +50,13 @@ answers with it.
 On the four real price lists in `prices/` (3 056 different names) every detected type was compared with the
 supplier's own group; the mismatches found were fixed and kept as tests. 680 names have no type, mostly
 network equipment, UPS and tools: the model or the store files them. The model's own accuracy has not been
-measured on real goods.
+measured on real goods before the release.
+After the release one live store's tree (157 categories) and the whole market (1 316 names) were filed: 279
+names were in doubt, 190 of them Samsung phones named without their brand ("A36 B/DS"). With the brand's
+column read together with the name and the SIM mark ("F/DS") no longer taken for a series, 71 are in doubt,
+all 190 stand in their exact series and no good that had a category moved. Of the
+model's 41 answers for that store, 35 match the goods' names; the other 6 goods are named by a bare number
+and stand in "Apple", their brand's category.
 1 500 goods are placed in a tree of 208 categories in about 0.13 s, once per change of the tree.
 
 ## Consequences

@@ -29,6 +29,8 @@ from gorbusha.features.catalog.domain.traits import category_traits, product_tra
         ("Meta Aviator (Gen 3) B15 Havana 150 - 54 Size", "Meta", "glasses"),
         ("Вентилятор 120x120 Arctic Cooling P12 Pro PST", "Arctic", "component"),
         ("Сетевой фильтр Xiaomi 20W Power Strip (2C1A)", "Xiaomi", "power_strip"),
+        ("A36 B/DS 8+ 128Gb Lime 5G", "Samsung", "phone"),
+        ("S25 Ultra Silicone Case", "Samsung", "case"),
         ("Сумка для ноутбука Sumdex NRN-411CM", "Sumdex", "accessories"),
     ],
 )
