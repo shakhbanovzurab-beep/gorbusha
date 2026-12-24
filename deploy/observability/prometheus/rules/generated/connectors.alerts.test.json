@@ -8,40 +8,6 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "gorbusha_connectors_undecryptable_secrets",
-          "values": "0x10 1x10 0x40"
-        }
-      ],
-      "alert_rule_test": [
-        {
-          "eval_time": "15m",
-          "alertname": "ConnectorSecretUndecryptable",
-          "exp_alerts": [
-            {
-              "exp_labels": {
-                "severity": "page",
-                "invariant": "ADR 0075"
-              },
-              "exp_annotations": {
-                "summary": "Секрет подключения не расшифровывается",
-                "description": "Еженедельная проверка нашла токены или пароли подключённых сервисов, которые не открывает ни один ключ кольца Fernet. Эти подключения больше не работают, а человек об этом не знает. Обычно это значит, что ключ убрали из FERNET_KEYS_PREVIOUS раньше, чем закончилась ротация.",
-                "runbook": "docs/runbooks/alerts.md#connector-secret-undecryptable",
-                "dashboard": "/d/invariant-monitors"
-              }
-            }
-          ]
-        },
-        {
-          "eval_time": "45m",
-          "alertname": "ConnectorSecretUndecryptable",
-          "exp_alerts": []
-        }
-      ]
-    },
-    {
-      "interval": "1m",
-      "input_series": [
-        {
           "series": "gorbusha_connectors_refresh_lost_total",
           "values": "0x10 1x50"
         }

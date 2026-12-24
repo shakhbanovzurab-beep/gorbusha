@@ -1,11 +1,10 @@
-"""Bringing stored bodies to the configured form, and re-encrypting them on rotation (ADR 0099).
+"""Bringing stored bodies and previews to the configured form (ADR 0099).
 
 `converge` runs every few minutes: with sealing on it seals the rows written before it (or
 while it was off); with sealing off it opens the sealed ones, which prepares a rollback. It
-does a bounded amount per run, so a large backlog spreads over several runs. `rotate` runs
-weekly while `FERNET_KEYS_PREVIOUS` holds an old key and re-encrypts every sealed row under
-the active key; then the runbook removes the old key. Rows are found by a read-only sweep
-and changed in their store's scope, a page per transaction.
+does a bounded amount per run, so a large backlog spreads over several runs. Rows are found by
+a read-only sweep and changed in their store's scope, a page per transaction. A key change is
+core's key pass (ADR 0127), which renews every sealed column of the platform.
 """
 
 from collections import defaultdict
@@ -29,12 +28,11 @@ log = structlog.stdlib.get_logger(__name__)
 
 
 class SealSweep:
-    """Seals, opens or re-encrypts stored message bodies and previews."""
+    """Seals or opens stored message bodies and previews."""
 
-    def __init__(self, transactions: Transactions, seal: BodySeal, *, rotating: bool) -> None:
+    def __init__(self, transactions: Transactions, seal: BodySeal) -> None:
         self._transactions = transactions
         self._seal = seal
-        self._rotating = rotating
 
     async def converge(self) -> int:
         """Move up to a bounded number of rows to the configured form; how many moved."""
@@ -59,32 +57,6 @@ class SealSweep:
         if moved:
             log.info("Тела сообщений приведены к настройке", sealed=sealing, rows=moved)
         return moved
-
-    async def rotate(self) -> int:
-        """Re-encrypt every sealed body under the active key while an old key remains."""
-        ring = self._seal.ring
-        if ring is None or not self._rotating:
-            return 0
-        rotated, last = 0, None
-        while page := await self._message_page(Message.sealed_body.is_not(None), after=last):
-            for store_org_id, ids in _by_store(page).items():
-                async with self._transactions.begin(TenancyScope(org_id=store_org_id)) as session:
-                    rows = await session.scalars(
-                        select(Message).where(Message.id.in_(ids)).with_for_update()
-                    )
-                    for row in rows:
-                        if row.sealed_body is None:
-                            continue
-                        try:
-                            row.sealed_body = ring.rotate(row.sealed_body)
-                            rotated += 1
-                        except UndecryptableCiphertextError:
-                            log.error("Тело сообщения не перешифровать: ключ утерян")
-            last = page[-1][0]
-            if len(page) < PAGE:
-                break
-        log.info("Тела сообщений перешифрованы активным ключом", rows=rotated)
-        return rotated
 
     async def _message_page(
         self, wanted: ColumnElement[bool], *, after: UUID | None

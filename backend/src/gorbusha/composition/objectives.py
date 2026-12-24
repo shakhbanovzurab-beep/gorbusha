@@ -7,6 +7,7 @@ without a cost row. Each slice declares its own on its `FeatureModule`.
 
 from collections.abc import Mapping, Sequence
 
+from gorbusha.core.crypto.reencryption import UNDECRYPTABLE
 from gorbusha.core.features import FeatureModule
 from gorbusha.core.observability.objectives import (
     InvariantMonitor,
@@ -99,6 +100,18 @@ CORE_MONITORS: tuple[InvariantMonitor, ...] = (
             "нас о них нет записей. Наши расходы на ИИ занижены."
         ),
         condition=StaysAtMost("gorbusha_ai_cost_rows_missing"),
+    ),
+    InvariantMonitor(
+        name="secret_undecryptable",
+        invariant="ADR 0127",
+        summary="Сохранённый секрет не расшифровывается",
+        explanation=(
+            "Еженедельная проверка нашла в базе пароль, токен или сообщение, которые не открывает "
+            "ни один ключ шифрования. То, что ими пользуется, — почта, бот, подключённый сервис, "
+            "переписка — у этих людей не работает. Обычно это значит, что старый ключ убрали "
+            "раньше, чем закончилась перешифровка."
+        ),
+        condition=StaysAtMost(UNDECRYPTABLE),
     ),
 )
 

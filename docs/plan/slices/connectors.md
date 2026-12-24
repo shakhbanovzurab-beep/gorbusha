@@ -199,7 +199,7 @@ A **provider descriptor** is data in the domain: authorize and token endpoints, 
 - **Calls.** A 401 with a fresh token → one refresh → still 401 → `needs_reconnect (grant_revoked)`. A 403 for a missing scope → that app's connection `needs_reconnect (scope_missing)`. 429 and 503 with `Retry-After` → a cooldown in Valkey for that provider account, or for the whole application when the provider says so, that every process respects, and `ProviderBusy(retry_after)` to the caller.
 - **Keep-alive.** For providers whose refresh token dies when unused, `keepalive_at = last refresh + idle expiry − 14 days ± jitter`; the scheduler walks due rows per home (`connectors.keep_alive`, `FOR UPDATE SKIP LOCKED`) and refreshes them. This is also how an idle grant's death is noticed (CN-D11). A project in Google's Testing status gives refresh tokens that die seven days after consent whatever is done with them: no keep-alive holds them, so the row says by when to reconnect (`reconnect_by`, step 9) and a refused refresh tells the person once.
 - **Disconnect.** Removing an app's connection and writing `connectors.revoked` is one transaction, so every consumer stops at once. If it was the grant's last connection, the grant becomes `revoking` and `connectors.revoke_grant` calls the provider's revocation with the refresh token (Google), the token (Notion, Dropbox, GitLab, Slack, HubSpot, Attio, Yandex with its `device_id`) or the grant (GitHub), then deletes the grant; five attempts with backoff, then it is deleted anyway and the failure counted. Providers without revocation (Microsoft, Atlassian) only forget.
-- **Key rotation.** When `FERNET_KEYS_PREVIOUS` is not empty, a weekly job per home re-encrypts secrets under the active key in batches of 500 and reports what it cannot decrypt (`gorbusha_connectors_undecryptable_secrets{home}`); the runbook removes an old key after a full pass.
+- **Key rotation.** Core's key pass renews the grants' ciphertexts with every other secret of the platform ([ADR 0127](../../adr/0127-one-key-pass-for-every-stored-secret.md)); it replaced this slice's own weekly job.
 - **Atlassian's personal data reporting.** Weekly, connectors reports the Atlassian account ids its grants hold and erases the grants of closed accounts; tasks reports the Jira users it stores (TK-D8).
 
 ### 3.6 Provider transport
@@ -259,7 +259,7 @@ Both homes, one revision:
 ### 3.11 Telemetry and monitors
 
 - Metrics: connects by app and outcome, `gorbusha_connectors_broken_total{app, problem}`, refresh latency and outcomes by provider, `gorbusha_connectors_refresh_lost_total`, `gorbusha_connectors_revoke_failures_total{provider}`, `gorbusha_connectors_client_misconfigured_total{client}`, cooldowns and breaker state by provider, `gorbusha_connectors_undecryptable_secrets{home}`, Atlassian points used per hour.
-- Monitors: undecryptable secrets `StaysAtMost(0)`; refresh lost `NeverIncreases`; a misconfigured client fires at once; more than 20 broken connections of one app in 10 minutes (a provider-side change) fires with its runbook; Atlassian points above 80% of the hourly quota.
+- Monitors: undecryptable secrets are core's `SecretUndecryptable` (ADR 0127); refresh lost `NeverIncreases`; a misconfigured client fires at once; more than 20 broken connections of one app in 10 minutes (a provider-side change) fires with its runbook; Atlassian points above 80% of the hourly quota.
 
 ### 3.12 Not in connectors
 

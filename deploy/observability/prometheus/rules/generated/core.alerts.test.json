@@ -272,6 +272,40 @@
           "exp_alerts": []
         }
       ]
+    },
+    {
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "gorbusha_undecryptable_secrets",
+          "values": "0x10 1x10 0x40"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "15m",
+          "alertname": "SecretUndecryptable",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "severity": "page",
+                "invariant": "ADR 0127"
+              },
+              "exp_annotations": {
+                "summary": "Сохранённый секрет не расшифровывается",
+                "description": "Еженедельная проверка нашла в базе пароль, токен или сообщение, которые не открывает ни один ключ шифрования. То, что ими пользуется, — почта, бот, подключённый сервис, переписка — у этих людей не работает. Обычно это значит, что старый ключ убрали раньше, чем закончилась перешифровка.",
+                "runbook": "docs/runbooks/alerts.md#secret-undecryptable",
+                "dashboard": "/d/invariant-monitors"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "45m",
+          "alertname": "SecretUndecryptable",
+          "exp_alerts": []
+        }
+      ]
     }
   ]
 }

@@ -79,7 +79,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     messages = Messages(parts, releases)
     receipts = Receipts(parts)
     calls = Calls(parts, messages, conversations, CallSignals(services.valkey))
-    sweep = SealSweep(services.transactions, seal, rotating=bool(crypto.fernet_keys_previous))
+    sweep = SealSweep(services.transactions, seal)
     sessions = MessagingSessions(
         SessionParts(
             services.transactions,

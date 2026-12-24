@@ -17,7 +17,6 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
-    LargeBinary,
     Text,
     UniqueConstraint,
     Uuid,
@@ -27,6 +26,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
+from gorbusha.core.crypto.sealed_columns import RowOwner, sealed_column
 from gorbusha.core.db.model_base import ModelBase
 from gorbusha.core.db.partitions.policy import monthly_partition_range
 
@@ -35,6 +35,8 @@ ENVIRONMENTS = "'live', 'test'"
 DELIVERY_STATES = "'pending', 'delivered', 'failed'"
 TELEGRAM_STATES = "'active', 'paused', 'disconnected'"
 TELEGRAM_MODES = "'webhook', 'polling'"
+# Владелец строк — аккаунт: по этому столбцу их охраняет политика компании.
+ACCOUNT_ROWS = RowOwner(org="account_id")
 
 
 def moment(*, default_now: bool = False, nullable: bool = False) -> Mapped[datetime]:
@@ -141,7 +143,7 @@ class WebhookEndpointRecord(ModelBase):
     description: Mapped[str] = mapped_column(Text, server_default="")
     events: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'::text[]"))
     enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
-    secret_ciphertext: Mapped[bytes] = mapped_column(LargeBinary)
+    secret_ciphertext: Mapped[bytes] = sealed_column(ACCOUNT_ROWS)
     secret_prefix: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = moment(default_now=True)
     last_delivery_at: Mapped[datetime | None] = moment(nullable=True)
@@ -203,9 +205,9 @@ class TelegramConnectionRecord(ModelBase):
     account_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     status: Mapped[str] = mapped_column(Text, server_default="disconnected")
     bot_username: Mapped[str | None] = mapped_column(Text)
-    token_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary)
+    token_ciphertext: Mapped[bytes | None] = sealed_column(ACCOUNT_ROWS)
     token_prefix: Mapped[str | None] = mapped_column(Text)
-    webhook_secret_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary)
+    webhook_secret_ciphertext: Mapped[bytes | None] = sealed_column(ACCOUNT_ROWS)
     webhook_secret_prefix: Mapped[str | None] = mapped_column(Text)
     chat_id: Mapped[str | None] = mapped_column(Text)
     events: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'::text[]"))

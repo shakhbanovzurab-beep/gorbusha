@@ -10,11 +10,12 @@ from typing import Final
 
 import structlog
 from pydantic import SecretStr
-from sqlalchemy import DateTime, LargeBinary, Text, delete, func
+from sqlalchemy import DateTime, Text, delete, func
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.crypto.key_ring import FernetKeyRing
+from gorbusha.core.crypto.sealed_columns import PLATFORM_ROWS, sealed_column
 from gorbusha.core.db.model_base import ModelBase, table_info
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -32,7 +33,7 @@ class ProviderKeyRecord(ModelBase):
     __table_args__ = ({"info": table_info()},)
 
     provider: Mapped[str] = mapped_column(Text, primary_key=True)
-    ciphertext: Mapped[bytes] = mapped_column(LargeBinary)
+    ciphertext: Mapped[bytes] = sealed_column(PLATFORM_ROWS)
     hint: Mapped[str] = mapped_column(Text, server_default="")
     updated_at: Mapped[object] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

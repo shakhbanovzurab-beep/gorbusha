@@ -125,6 +125,20 @@
             "runbook": "docs/runbooks/alerts.md#billed-call-without-cost-row",
             "dashboard": "/d/invariant-monitors"
           }
+        },
+        {
+          "alert": "SecretUndecryptable",
+          "expr": "max(gorbusha_undecryptable_secrets) > 0",
+          "labels": {
+            "severity": "page",
+            "invariant": "ADR 0127"
+          },
+          "annotations": {
+            "summary": "Сохранённый секрет не расшифровывается",
+            "description": "Еженедельная проверка нашла в базе пароль, токен или сообщение, которые не открывает ни один ключ шифрования. То, что ими пользуется, — почта, бот, подключённый сервис, переписка — у этих людей не работает. Обычно это значит, что старый ключ убрали раньше, чем закончилась перешифровка.",
+            "runbook": "docs/runbooks/alerts.md#secret-undecryptable",
+            "dashboard": "/d/invariant-monitors"
+          }
         }
       ]
     }

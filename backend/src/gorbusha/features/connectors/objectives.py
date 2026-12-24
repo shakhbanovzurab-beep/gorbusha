@@ -1,7 +1,6 @@
 """Connectors' invariant monitors (plan §3.11): zero is the only healthy value.
 
-A secret no key opens means a grant Gorbusha can no longer use and the person was not told; a
-rotated refresh token lost between the provider's answer and the commit means one grant
+A rotated refresh token lost between the provider's answer and the commit means one grant
 broke without the person's doing; a refusal of Gorbusha's own application means every grant of
 it stops at its next refresh — an expired client secret, most often. An answer saying 80% of
 an application's quota is used — Atlassian's 65 000 points an hour, shared by every customer
@@ -10,27 +9,14 @@ an application's quota is used — Atlassian's 65 000 points an hour, shared by 
 
 from typing import Final
 
-from gorbusha.core.observability.objectives import InvariantMonitor, NeverIncreases, StaysAtMost
+from gorbusha.core.observability.objectives import InvariantMonitor, NeverIncreases
 from gorbusha.features.connectors.infrastructure.metrics import (
     CLIENT_MISCONFIGURED,
     QUOTA_NEAR,
     REFRESH_LOST,
-    UNDECRYPTABLE,
 )
 
 MONITORS: Final = (
-    InvariantMonitor(
-        name="connector_secret_undecryptable",
-        invariant="ADR 0075",
-        summary="Секрет подключения не расшифровывается",
-        explanation=(
-            "Еженедельная проверка нашла токены или пароли подключённых сервисов, которые не "
-            "открывает ни один ключ кольца Fernet. Эти подключения больше не работают, а человек "
-            "об этом не знает. Обычно это значит, что ключ убрали из FERNET_KEYS_PREVIOUS "
-            "раньше, чем закончилась ротация."
-        ),
-        condition=StaysAtMost(UNDECRYPTABLE, 0),
-    ),
     InvariantMonitor(
         name="connector_refresh_lost",
         invariant="ADR 0075",

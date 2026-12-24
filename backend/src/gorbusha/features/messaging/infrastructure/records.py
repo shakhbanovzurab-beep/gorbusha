@@ -17,7 +17,6 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
-    LargeBinary,
     Text,
     UniqueConstraint,
     Uuid,
@@ -27,6 +26,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
+from gorbusha.core.crypto.sealed_columns import RowOwner, sealed_column
 from gorbusha.core.db.model_base import ModelBase
 
 KINDS = "'direct', 'support'"
@@ -79,7 +79,7 @@ class Conversation(ModelBase):
     last_message_kind: Mapped[str | None] = mapped_column(Text)
     last_message_text: Mapped[str] = mapped_column(Text, server_default="")
     # Превью, зашифрованное кольцом Fernet (ADR 0099); тогда last_message_text пуст.
-    last_message_sealed: Mapped[bytes | None] = mapped_column(LargeBinary)
+    last_message_sealed: Mapped[bytes | None] = sealed_column(RowOwner(org="store_org_id"))
     last_message_sender_org_id: Mapped[UUID | None] = mapped_column(Uuid)
     created_at: Mapped[datetime] = moment(default_now=True)
     updated_at: Mapped[datetime] = moment(default_now=True)
@@ -126,7 +126,7 @@ class Message(ModelBase):
     kind: Mapped[str] = mapped_column(Text)
     body: Mapped[dict[str, object]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     # Тело, зашифрованное кольцом Fernet (ADR 0099); тогда body — пустой объект.
-    sealed_body: Mapped[bytes | None] = mapped_column(LargeBinary)
+    sealed_body: Mapped[bytes | None] = sealed_column(RowOwner(org="store_org_id"))
     reply_to_id: Mapped[UUID | None] = mapped_column(
         Uuid, ForeignKey("messages.id", ondelete="SET NULL")
     )

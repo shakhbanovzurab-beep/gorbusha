@@ -111,10 +111,10 @@ async def test_the_sweep_seals_plain_rows_and_opens_them_for_a_rollback(
     ring = messaging.seal.ring
     assert ring is not None
 
-    sealed_moved = await SealSweep(workers, messaging.seal, rotating=False).converge()
+    sealed_moved = await SealSweep(workers, messaging.seal).converge()
     [sealed] = await stored(messaging, store, conversation_id)
     opening = BodySeal(ring, enabled=False)
-    opened_moved = await SealSweep(workers, opening, rotating=False).converge()
+    opened_moved = await SealSweep(workers, opening).converge()
     [reopened] = await stored(messaging, store, conversation_id)
     conversation = await preview(messaging, store, conversation_id)
 
@@ -136,38 +136,8 @@ async def test_a_body_no_key_opens_is_never_overwritten(
     [before] = await stored(messaging, store, conversation_id)
     stranger = FernetKeyRing(SecretStr(Fernet.generate_key().decode()))
 
-    await SealSweep(workers, BodySeal(stranger, enabled=False), rotating=False).converge()
+    await SealSweep(workers, BodySeal(stranger, enabled=False)).converge()
     [after] = await stored(messaging, store, conversation_id)
 
     assert after.sealed_body == before.sealed_body
     assert after.body == {}
-
-
-async def test_rotation_re_encrypts_under_the_active_key(
-    messaging: Messaging, workers: Transactions
-) -> None:
-    store, conversation_id = await opened(messaging)
-    await messaging.messages.send(
-        store, conversation_id, IncomingMessage("c-1", MessageKind.TEXT, {"text": "Прайс"})
-    )
-    bench_ring = messaging.seal.ring
-    assert bench_ring is not None
-    old_key, new_key = (SecretStr(Fernet.generate_key().decode()) for _ in range(2))
-    [written] = await stored(messaging, store, conversation_id)
-    assert written.sealed_body is not None
-    plain = bench_ring.decrypt(written.sealed_body)
-    # Строка зашифрована прежним ключом; активным становится новый, прежний — в previous.
-    async with messaging.db.transactions.begin(TenancyScope(store.user_id, store.org_id)) as s:
-        await s.execute(
-            update(Message)
-            .where(Message.conversation_id == conversation_id)
-            .values(sealed_body=FernetKeyRing(old_key).encrypt(plain))
-        )
-    ring = FernetKeyRing(new_key, (old_key,))
-
-    rotated = await SealSweep(workers, BodySeal(ring, enabled=True), rotating=True).rotate()
-    [after] = await stored(messaging, store, conversation_id)
-
-    assert rotated >= 1
-    assert after.sealed_body is not None
-    assert FernetKeyRing(new_key).decrypt(after.sealed_body) == plain

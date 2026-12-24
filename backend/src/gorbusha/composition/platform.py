@@ -37,6 +37,7 @@ from gorbusha.composition.features import (
     platform_events,
     shareable_resources,
 )
+from gorbusha.composition.key_pass import key_pass
 from gorbusha.composition.ports import install_ports
 from gorbusha.composition.schedule import scheduled_jobs
 from gorbusha.composition.startup import start_step
@@ -46,6 +47,7 @@ from gorbusha.core.cache.metrics import CacheMetrics
 from gorbusha.core.cache.redis_cache import RedisCache
 from gorbusha.core.config.loading import Settings
 from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.crypto.system import secret_task_handlers
 from gorbusha.core.db.database_checks import DatabaseGate, DatabaseState
 from gorbusha.core.db.engines import Databases
 from gorbusha.core.db.metrics import DatabaseMetrics, register_pool_occupancy
@@ -188,6 +190,9 @@ async def open_platform(
                     *effect_key_task_handlers(database.transactions, effect_keys),
                     *partition_task_handlers(
                         database.transactions, PartitionMetrics(telemetry.registry)
+                    ),
+                    *secret_task_handlers(
+                        key_pass(settings, database.transactions, telemetry.registry, features)
                     ),
                     *writers.ai.task_handlers(),
                     *email_task_handlers(email.delivery, tasks.sender),

@@ -13,6 +13,7 @@
     gorbusha observability debug --user ID --reason TEXT   DEBUG lines of one account for a while
     gorbusha analytics rebuild --days N   rebuild and reconcile the dashboard projection
     gorbusha files bucket-rules   put ADR 0055's bucket lifecycle and CORS rules
+    gorbusha secrets renew   re-encrypt every stored secret under the active FERNET_KEY
     gorbusha agent eval [--scripted] [--scenario ID] [--language CODE] [--record REASON]
                                    Leo's evaluation suites, in development only
     gorbusha agent eval cases list|show ID|replay   donated cases on the host, every read audited
@@ -51,6 +52,7 @@ from gorbusha.composition.migrate import MigrateAction, run_migrate
 from gorbusha.composition.observability_command import DebugCommand, run_debug_switch
 from gorbusha.composition.process import run_process
 from gorbusha.composition.roles import api_role, scheduler_role, workers_role, ws_role
+from gorbusha.composition.secrets_command import run_renew_secrets
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.i18n.locales import SUPPORTED_LANGUAGES
 from gorbusha.core.kv.debug_switches import LONGEST
@@ -103,6 +105,9 @@ def build_parser() -> argparse.ArgumentParser:
     files = roles.add_parser(ProcessRole.FILES.value, help="operator commands of the buckets")
     bucket_tools = files.add_subparsers(dest="tool", required=True, metavar="TOOL")
     bucket_tools.add_parser("bucket-rules", help="put the lifecycle and CORS rules on the bucket")
+    secrets = roles.add_parser(ProcessRole.SECRETS.value, help="operator commands of secrets")
+    secret_tools = secrets.add_subparsers(dest="tool", required=True, metavar="TOOL")
+    secret_tools.add_parser("renew", help="re-encrypt stored secrets under the active key")
     return parser
 
 
@@ -161,7 +166,12 @@ def command(arguments: argparse.Namespace, environ: Mapping[str, str]) -> Corout
             return run_process(role, environ, workers_role(TaskQueue(arguments.queue)))
         case ProcessRole.SCHEDULER:
             return run_process(role, environ, scheduler_role)
-        case ProcessRole.OBSERVABILITY | ProcessRole.AGENT | ProcessRole.DECISIONS:
+        case (
+            ProcessRole.OBSERVABILITY
+            | ProcessRole.AGENT
+            | ProcessRole.DECISIONS
+            | ProcessRole.SECRETS
+        ):
             return engineer_command(role, arguments, environ)
         case (
             ProcessRole.MIGRATE
@@ -177,7 +187,9 @@ def command(arguments: argparse.Namespace, environ: Mapping[str, str]) -> Corout
 def engineer_command(
     role: ProcessRole, arguments: argparse.Namespace, environ: Mapping[str, str]
 ) -> Coroutine[Any, Any, int]:
-    """The coroutine of a debug switch, of Leo's evaluation or of the Decision Layer's policies."""
+    """The coroutine of an engineer's command: debug lines, Leo's evaluation, policies, secrets."""
+    if role is ProcessRole.SECRETS:
+        return run_renew_secrets(environ)
     if role is ProcessRole.DECISIONS:
         return run_decisions(environ, decisions_command(arguments))
     if role is ProcessRole.AGENT and getattr(arguments, "cases", None) is not None:

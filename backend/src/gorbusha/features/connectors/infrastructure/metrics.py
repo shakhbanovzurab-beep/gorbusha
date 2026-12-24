@@ -8,7 +8,7 @@ series, so the monitors' `increase` sees the first event after a restart.
 from collections.abc import Iterable
 from typing import Final
 
-from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
+from prometheus_client import CollectorRegistry, Counter, Histogram
 
 from gorbusha.features.connectors.domain.catalogue import App, Provider
 from gorbusha.features.connectors.domain.refresh import RefreshOutcome
@@ -19,7 +19,6 @@ REFRESH_LOST: Final = "gorbusha_connectors_refresh_lost_total"
 REVOKE_FAILURES: Final = "gorbusha_connectors_revoke_failures_total"
 CLIENT_MISCONFIGURED: Final = "gorbusha_connectors_client_misconfigured_total"
 BROKEN: Final = "gorbusha_connectors_broken_total"
-UNDECRYPTABLE: Final = "gorbusha_connectors_undecryptable_secrets"
 CALLS: Final = "gorbusha_connectors_provider_requests_total"
 CALL_SECONDS: Final = "gorbusha_connectors_provider_request_seconds"
 CALL_BUCKETS: Final = (0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0)
@@ -51,10 +50,6 @@ class ConnectorsMetrics:
             BROKEN, "Apps that newly need their person, by app and problem", ["app", "problem"],
             registry=registry,
         )  # fmt: skip
-        self._undecryptable = Gauge(
-            UNDECRYPTABLE, "Secrets no key of the ring decrypts", [],
-            registry=registry,
-        )  # fmt: skip
         self._calls = Counter(
             CALLS, "Calls to providers by provider, operation and outcome",
             ["provider", "operation", "outcome"], registry=registry,
@@ -78,7 +73,6 @@ class ConnectorsMetrics:
             self._revoke_failures.labels(provider=provider.value)
             for outcome in RefreshOutcome:
                 self._refreshes.labels(provider=provider.value, outcome=outcome.value)
-        self._undecryptable.set(0)
 
     def refreshed(self, provider: Provider, outcome: RefreshOutcome) -> None:
         """Count one refresh's outcome."""
@@ -100,10 +94,6 @@ class ConnectorsMetrics:
         """Count apps that newly need their person."""
         if count:
             self._broken.labels(app=app.value, problem=problem.value).inc(count)
-
-    def undecryptable(self, count: int) -> None:
-        """Set how many secrets no key decrypts."""
-        self._undecryptable.set(count)
 
     def called(self, provider: Provider, operation: str, outcome: str, seconds: float) -> None:
         """Count one provider call by its outcome: a status class, busy or unavailable."""

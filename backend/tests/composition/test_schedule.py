@@ -36,7 +36,7 @@ def task_system(valkey: Redis, *registered: str) -> TaskSystem:
     return tasks
 
 
-def test_core_runs_its_purges_upkeep_rate_fetch_and_price_sync_as_periodic_jobs() -> None:
+def test_core_runs_its_upkeep_jobs_as_periodic_jobs() -> None:
     assert {job.name: job.every for job in CORE_JOBS} == {
         "events.purge_outbox": timedelta(days=1),
         "idempotency.purge_keys": timedelta(days=1),
@@ -45,6 +45,7 @@ def test_core_runs_its_purges_upkeep_rate_fetch_and_price_sync_as_periodic_jobs(
         "ai.sync_prices": timedelta(days=1),
         "email.purge": timedelta(days=1),
         "ai.reconcile_costs": timedelta(hours=1),
+        "crypto.renew_secrets": timedelta(days=7),
     }
 
 

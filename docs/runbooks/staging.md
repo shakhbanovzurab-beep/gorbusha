@@ -64,6 +64,24 @@ cd /srv/gorbusha && sudo -u deploy docker compose up -d
 
 Compose recreates the services whose environment changed. The cabinet's build variables (`VITE_*`) are compiled into the edge image: change `CABINET_ENV` in the GitHub environment `staging`, then release again.
 
+## Change the encryption key
+
+`FERNET_KEY` encrypts every secret kept in the database: mailbox passwords, bot and connection tokens, webhook secrets, push subscriptions, AI provider keys, queued mail and the messenger (ADR 0127). A process that does not know the key of a ciphertext cannot open it, so the change takes three rollouts and never skips one. Make a new key with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` and keep both keys out of the shell history and the chat.
+
+In the owner's file, each time followed by a render and `docker compose up -d` as in «Change a setting or a secret»:
+
+1. **Everyone learns the new key.** `FERNET_KEY` = old, `FERNET_KEYS_PREVIOUS` = new. Nothing is written with the new key yet, so old and new containers read each other's secrets during the rollout.
+2. **The new key becomes active.** `FERNET_KEY` = new, `FERNET_KEYS_PREVIOUS` = old. When every service is healthy, renew the stored secrets:
+
+   ```bash
+   cd /srv/gorbusha && sudo -u deploy docker compose run --rm --no-deps api gorbusha secrets renew
+   ```
+
+   Exit code 0 and «прежний ключ можно убрать» mean every secret opens with the new key alone. Any other result means the old key stays: run the command again; a secret it calls undecryptable is handled as [SecretUndecryptable](alerts.md#secret-undecryptable).
+3. **The old key goes.** Remove `FERNET_KEYS_PREVIOUS` only after step 2 ended with code 0. Run the command once more: it must end with code 0.
+
+Database backups made before step 2 still need the old key. Keep it in the password manager until the last of them has expired. Do not roll back to settings from before the change.
+
 ## Rename a setting
 
 A release whose code reads a setting under a new name must not leave the previous images without the old one: they start again after a host reboot and on `release.sh rollback`. The rename therefore spans two commits (first used for `MEETINGS_*` → `NOTES_*`, ADR 0057):

@@ -1,5 +1,5 @@
-"""Connectors' tasks (plan §3.5): sweeps of due grants, keep-alive, revocation, key rotation,
-and Atlassian's personal data report.
+"""Connectors' tasks (plan §3.5): sweeps of due grants, keep-alive, revocation, and
+Atlassian's personal data report.
 
 The sweeps are ticks the scheduler queues; each due grant becomes a task in its
 owner's scope, which claims the grant before it works it, so a duplicate task does nothing.
@@ -29,7 +29,6 @@ from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.core.tasks.sender import TaskSender
 from gorbusha.features.connectors.application.atlassian_accounts import AtlassianAccounts
 from gorbusha.features.connectors.application.grant_tokens import GrantTokens
-from gorbusha.features.connectors.application.key_rotation import KeyRotation
 from gorbusha.features.connectors.application.lifecycle_sweeps import DueGrant, DueGrants
 from gorbusha.features.connectors.application.revocation import GrantRevoker
 from gorbusha.features.connectors.contracts.provider import (
@@ -62,7 +61,6 @@ def _work(name: str, deadline: timedelta) -> TaskDeclaration[GrantTaskPayload]:
 
 KEEPALIVE_SWEEP: Final = _tick("connectors.keepalive_due", timedelta(minutes=1))
 REVOKE_SWEEP: Final = _tick("connectors.revoke_due", timedelta(minutes=1))
-ROTATE_KEYS: Final = _tick("connectors.rotate_keys", timedelta(minutes=30), TaskQueue.BULK)
 KEEP_ALIVE: Final = _work("connectors.keep_alive", timedelta(minutes=1))
 REVOKE_GRANT: Final = _work("connectors.revoke_grant", timedelta(minutes=2))
 DUE_SOURCES: Final = (
@@ -77,10 +75,7 @@ REPORT_ACCOUNTS: Final = TaskDeclaration(
         MAX_DELIVERIES, (*TRANSIENT_FAILURES, ProviderUnavailableError, ProviderBusyError)
     ),
 )  # fmt: skip
-PERIODIC_JOBS: Final = (
-    PeriodicJob(ROTATE_KEYS, every=timedelta(days=7)),
-    PeriodicJob(REPORT_TICK, every=timedelta(days=6)),
-)
+PERIODIC_JOBS: Final = (PeriodicJob(REPORT_TICK, every=timedelta(days=6)),)
 
 
 def grant_task(due: DueGrant) -> GrantTaskPayload:
@@ -89,11 +84,11 @@ def grant_task(due: DueGrant) -> GrantTaskPayload:
 
 
 def connectors_task_handlers(
-    parts: tuple[DueGrants, GrantTokens, GrantRevoker, KeyRotation, AtlassianAccounts],
+    parts: tuple[DueGrants, GrantTokens, GrantRevoker, AtlassianAccounts],
     tasks: TaskSender,
 ) -> tuple[TaskHandler[Any], ...]:
     """The lifecycle's tasks bound to the process."""
-    due, tokens, revoker, rotation, accounts = parts
+    due, tokens, revoker, accounts = parts
 
     async def keepalive_due(payload: ScopedTaskPayload) -> None:
         for grant in await due.keepalive():
@@ -109,9 +104,6 @@ def connectors_task_handlers(
     async def revoke_grant(payload: GrantTaskPayload) -> None:
         await revoker.revoke_due(_scope(payload), payload.grant_id)
 
-    async def rotate_keys(payload: ScopedTaskPayload) -> None:
-        await rotation.run()
-
     async def report_accounts_due(payload: ScopedTaskPayload) -> None:
         await tasks.send(REPORT_ACCOUNTS, ScopedTaskPayload())
 
@@ -123,7 +115,6 @@ def connectors_task_handlers(
         TaskHandler(REVOKE_SWEEP, revoke_due),
         TaskHandler(KEEP_ALIVE, keep_alive),
         TaskHandler(REVOKE_GRANT, revoke_grant),
-        TaskHandler(ROTATE_KEYS, rotate_keys),
         TaskHandler(REPORT_TICK, report_accounts_due),
         TaskHandler(REPORT_ACCOUNTS, report_accounts),
     )

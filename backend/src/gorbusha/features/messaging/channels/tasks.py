@@ -1,5 +1,5 @@
 """Messaging's ticks: deleted attachments go back to files (G4.3); stored bodies follow the
-at-rest setting and are re-encrypted on key rotation (ADR 0099); calls nobody answered or
+at-rest setting (ADR 0099); calls nobody answered or
 holds are ended (ADR 0112)."""
 
 from datetime import timedelta
@@ -32,7 +32,6 @@ def _tick(
 
 RELEASE_ATTACHMENTS: Final = _tick("messaging.release_attachments", timedelta(minutes=10))
 SEAL_BODIES: Final = _tick("messaging.seal_bodies", timedelta(minutes=10))
-ROTATE_SEALED: Final = _tick("messaging.rotate_sealed", timedelta(minutes=60))
 # Пропущенный звонок виден через секунды после того, как перестал звонить.
 SWEEP_CALLS: Final = _tick("messaging.sweep_calls", timedelta(seconds=30), queue=TaskQueue.CRITICAL)
 PURGE_CALLS: Final = _tick("messaging.purge_calls", timedelta(minutes=10))
@@ -41,7 +40,6 @@ PERIODIC_JOBS: Final = (
     PeriodicJob(PURGE_CALLS, every=timedelta(days=1)),
     PeriodicJob(RELEASE_ATTACHMENTS, every=TICK_EVERY),
     PeriodicJob(SEAL_BODIES, every=timedelta(minutes=5)),
-    PeriodicJob(ROTATE_SEALED, every=timedelta(days=7)),
 )
 
 
@@ -56,9 +54,6 @@ def task_handlers(
     async def seal_bodies(payload: ScopedTaskPayload) -> None:
         await sweep.converge()
 
-    async def rotate_sealed(payload: ScopedTaskPayload) -> None:
-        await sweep.rotate()
-
     async def sweep_calls(payload: ScopedTaskPayload) -> None:
         await calls.sweep()
 
@@ -70,5 +65,4 @@ def task_handlers(
         TaskHandler(PURGE_CALLS, purge_calls),
         TaskHandler(RELEASE_ATTACHMENTS, release_attachments),
         TaskHandler(SEAL_BODIES, seal_bodies),
-        TaskHandler(ROTATE_SEALED, rotate_sealed),
     )

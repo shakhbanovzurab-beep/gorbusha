@@ -23,6 +23,7 @@ USAGE_ERROR = 2
         (["observability", "debug"], "observability"),
         (["agent", "eval", "--scripted"], "agent"),
         (["analytics", "rebuild"], "analytics"),
+        (["secrets", "renew"], "secrets"),
     ],
 )
 async def test_each_role_is_a_subcommand(argv: list[str], role: str) -> None:

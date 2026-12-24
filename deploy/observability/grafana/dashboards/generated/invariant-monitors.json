@@ -475,6 +475,94 @@
         "w": 12,
         "h": 5
       },
+      "title": "Сохранённый секрет не расшифровывается",
+      "description": "Еженедельная проверка нашла в базе пароль, токен или сообщение, которые не открывает ни один ключ шифрования. То, что ими пользуется, — почта, бот, подключённый сервис, переписка — у этих людей не работает. Обычно это значит, что старый ключ убрали раньше, чем закончилась перешифровка.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(gorbusha_undecryptable_secrets) or vector(0)",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "нет данных",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "#0ca30c",
+                "value": -1000000000000000.0
+              },
+              {
+                "color": "#d03b3b",
+                "value": 1e-09
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "range",
+              "options": {
+                "from": -1000000000000000.0,
+                "to": 0,
+                "result": {
+                  "text": "нет ✓"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 1e-09,
+                "to": 1000000000000000.0,
+                "result": {
+                  "text": "да ✗"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 6
+    },
+    {
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 12,
+        "h": 5
+      },
       "title": "В каталоге есть адреса, за которыми нет аккаунта",
       "description": "В каталоге есть почта, но аккаунта за ней нет уже больше 10 минут. Человек с этой почтой не может ни войти, ни зарегистрироваться заново.",
       "datasource": {
@@ -553,12 +641,12 @@
           "values": false
         }
       },
-      "id": 6
+      "id": 7
     },
     {
       "type": "stat",
       "gridPos": {
-        "x": 0,
+        "x": 12,
         "y": 15,
         "w": 12,
         "h": 5
@@ -641,13 +729,13 @@
           "values": false
         }
       },
-      "id": 7
+      "id": 8
     },
     {
       "type": "stat",
       "gridPos": {
-        "x": 12,
-        "y": 15,
+        "x": 0,
+        "y": 20,
         "w": 12,
         "h": 5
       },
@@ -729,12 +817,12 @@
           "values": false
         }
       },
-      "id": 8
+      "id": 9
     },
     {
       "type": "stat",
       "gridPos": {
-        "x": 0,
+        "x": 12,
         "y": 20,
         "w": 12,
         "h": 5
@@ -817,13 +905,13 @@
           "values": false
         }
       },
-      "id": 9
+      "id": 10
     },
     {
       "type": "stat",
       "gridPos": {
-        "x": 12,
-        "y": 20,
+        "x": 0,
+        "y": 25,
         "w": 12,
         "h": 5
       },
@@ -905,12 +993,12 @@
           "values": false
         }
       },
-      "id": 10
+      "id": 11
     },
     {
       "type": "stat",
       "gridPos": {
-        "x": 0,
+        "x": 12,
         "y": 25,
         "w": 12,
         "h": 5
@@ -993,13 +1081,13 @@
           "values": false
         }
       },
-      "id": 11
+      "id": 12
     },
     {
       "type": "stat",
       "gridPos": {
-        "x": 12,
-        "y": 25,
+        "x": 0,
+        "y": 30,
         "w": 12,
         "h": 5
       },
@@ -1081,12 +1169,12 @@
           "values": false
         }
       },
-      "id": 12
+      "id": 13
     },
     {
       "type": "stat",
       "gridPos": {
-        "x": 0,
+        "x": 12,
         "y": 30,
         "w": 12,
         "h": 5
@@ -1169,13 +1257,13 @@
           "values": false
         }
       },
-      "id": 13
+      "id": 14
     },
     {
       "type": "stat",
       "gridPos": {
-        "x": 12,
-        "y": 30,
+        "x": 0,
+        "y": 35,
         "w": 12,
         "h": 5
       },
@@ -1193,94 +1281,6 @@
             "uid": "prometheus"
           },
           "expr": "max(gorbusha_notes_unsettled) or vector(0)",
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "нет данных",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              },
-              {
-                "color": "#0ca30c",
-                "value": -1000000000000000.0
-              },
-              {
-                "color": "#d03b3b",
-                "value": 1e-09
-              }
-            ]
-          },
-          "mappings": [
-            {
-              "type": "range",
-              "options": {
-                "from": -1000000000000000.0,
-                "to": 0,
-                "result": {
-                  "text": "нет ✓"
-                }
-              }
-            },
-            {
-              "type": "range",
-              "options": {
-                "from": 1e-09,
-                "to": 1000000000000000.0,
-                "result": {
-                  "text": "да ✗"
-                }
-              }
-            }
-          ]
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "value",
-        "justifyMode": "center",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "id": 14
-    },
-    {
-      "type": "stat",
-      "gridPos": {
-        "x": 0,
-        "y": 35,
-        "w": 12,
-        "h": 5
-      },
-      "title": "Секрет подключения не расшифровывается",
-      "description": "Еженедельная проверка нашла токены или пароли подключённых сервисов, которые не открывает ни один ключ кольца Fernet. Эти подключения больше не работают, а человек об этом не знает. Обычно это значит, что ключ убрали из FERNET_KEYS_PREVIOUS раньше, чем закончилась ротация.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max(gorbusha_connectors_undecryptable_secrets) or vector(0)",
           "instant": true
         }
       ],

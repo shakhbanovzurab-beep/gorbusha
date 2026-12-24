@@ -21,7 +21,6 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     Integer,
-    LargeBinary,
     Text,
     UniqueConstraint,
     Uuid,
@@ -31,6 +30,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
+from gorbusha.core.crypto.sealed_columns import RowOwner, sealed_column
 from gorbusha.core.db.model_base import ModelBase
 from gorbusha.features.connectors.domain.catalogue import App, AuthKind, Provider
 from gorbusha.features.connectors.domain.states import ConnectionStatus, GrantStatus, Problem
@@ -49,6 +49,7 @@ CONNECTION_STATUSES: Final = closed_set(ConnectionStatus)
 PROBLEMS: Final = closed_set(Problem)
 LABEL_MAX: Final = 320
 ACCOUNT_ID_MAX: Final = 255
+GRANT_OWNER: Final = RowOwner(user="user_id", org="org_id")
 
 
 def moment(*, nullable: bool = False) -> Mapped[datetime]:
@@ -143,10 +144,10 @@ class GrantSecretRecord(ModelBase):
     grant_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     user_id: Mapped[UUID] = mapped_column(Uuid)
     org_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
-    access_token_enc: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
-    refresh_token_enc: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    access_token_enc: Mapped[bytes | None] = sealed_column(GRANT_OWNER)
+    refresh_token_enc: Mapped[bytes | None] = sealed_column(GRANT_OWNER)
     # Пароль приложения, ключ API или адрес Catch Hook.
-    secret_enc: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    secret_enc: Mapped[bytes | None] = sealed_column(GRANT_OWNER)
     expires_at: Mapped[datetime | None] = moment(nullable=True)
     refresh_generation: Mapped[int] = mapped_column(Integer, server_default="0")
     refreshing_until: Mapped[datetime | None] = moment(nullable=True)

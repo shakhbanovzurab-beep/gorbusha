@@ -9,7 +9,6 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
-    LargeBinary,
     Text,
     UniqueConstraint,
     Uuid,
@@ -18,6 +17,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+from gorbusha.core.crypto.sealed_columns import RowOwner, sealed_column
 from gorbusha.core.db.model_base import ModelBase
 
 STATUSES = "'provisioning', 'ready', 'failed', 'disabled'"
@@ -44,7 +44,7 @@ class Mailbox(ModelBase):
     provider: Mapped[str] = mapped_column(Text, server_default="timeweb")
     address: Mapped[str] = mapped_column(Text)
     local_part: Mapped[str] = mapped_column(Text)
-    password_ciphertext: Mapped[bytes] = mapped_column(LargeBinary)
+    password_ciphertext: Mapped[bytes] = sealed_column(RowOwner(org="org_id"))
     status: Mapped[str] = mapped_column(Text, server_default="provisioning")
     imap_host: Mapped[str] = mapped_column(Text)
     imap_port: Mapped[int] = mapped_column(Integer)

@@ -93,6 +93,13 @@ DATABASE_PROFILES: Final[Mapping[ProcessRole, DatabaseProfile]] = MappingProxyTy
         ProcessRole.ANALYTICS: DatabaseProfile(
             pool_size=2, statement_timeout=timedelta(minutes=5), sweeps=True
         ),
+        # Перешифровка секретов: строки ищет обход только на чтение, пишет скоуп владельца.
+        ProcessRole.SECRETS: DatabaseProfile(
+            pool_size=1,
+            statement_timeout=timedelta(seconds=60),
+            sweeps=True,
+            sweeps_read_only=True,
+        ),
     }
 )
 

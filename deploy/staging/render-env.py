@@ -73,6 +73,8 @@ OBSERVABILITY_FILES = "compose.yaml:compose.staging.yaml"
 # Переменные, которые переходят из файла владельца как есть.
 COPIED = (
     "FERNET_KEY",
+    # Прежние ключи — на время смены FERNET_KEY (ADR 0127): без них не открыть старые секреты.
+    "FERNET_KEYS_PREVIOUS",
     "OPENROUTER_API_KEY",
     "OPENROUTER_MANAGEMENT_KEY",
     "OPENAI_API_KEY",

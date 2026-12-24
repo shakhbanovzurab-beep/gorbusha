@@ -11,7 +11,6 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
-    LargeBinary,
     Text,
     UniqueConstraint,
     Uuid,
@@ -21,6 +20,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+from gorbusha.core.crypto.sealed_columns import RowOwner, sealed_column
 from gorbusha.core.db.model_base import ModelBase
 
 CATEGORIES = "'messages', 'calls', 'orders', 'support', 'announcements'"
@@ -54,7 +54,7 @@ class PushSubscriptionRecord(ModelBase):
     endpoint_hash: Mapped[str] = mapped_column(Text)
     endpoint_host: Mapped[str] = mapped_column(Text)
     device_name: Mapped[str] = mapped_column(Text, server_default="")
-    secret_sealed: Mapped[bytes] = mapped_column(LargeBinary)
+    secret_sealed: Mapped[bytes] = sealed_column(RowOwner(user="user_id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

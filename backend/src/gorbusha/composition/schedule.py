@@ -10,6 +10,7 @@ from typing import Final
 
 from gorbusha.core.ai.costs.reconciliation import RECONCILE_COSTS_JOB
 from gorbusha.core.ai.pricing.sync import SYNC_PRICES_JOB
+from gorbusha.core.crypto.system import RENEW_SECRETS_JOB
 from gorbusha.core.email.system import PURGE_EMAIL_JOB
 from gorbusha.core.events.system import PURGE_EVERY, PURGE_OUTBOX
 from gorbusha.core.exchange_rates.fetch import FETCH_RATES_JOB
@@ -28,6 +29,7 @@ CORE_JOBS: Final = (
     SYNC_PRICES_JOB,
     PURGE_EMAIL_JOB,
     RECONCILE_COSTS_JOB,
+    RENEW_SECRETS_JOB,
 )
 
 

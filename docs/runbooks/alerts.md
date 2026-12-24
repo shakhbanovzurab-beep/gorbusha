@@ -92,6 +92,15 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Fix.** As above; the gauge returns to zero at the next reconciled hour without a gap.
 
+<a id="secret-undecryptable"></a>
+### SecretUndecryptable — ADR 0127
+
+**Means.** The weekly key pass (`crypto.renew_secrets`) found stored secrets that no key of the Fernet ring opens: a mailbox password, a bot or connection token, a push subscription, a message. Whatever uses them no longer works, and the people were not told. A removed old key is the usual cause.
+
+**Look.** `gorbusha_undecryptable_secrets` names the table; the `workers-bulk` log lines «Секрет не расшифровывается ни одним ключом кольца» name the column. Compare the time with the last change of `FERNET_KEY`.
+
+**Fix.** Put the removed key back into `FERNET_KEYS_PREVIOUS`, recreate the services and run `gorbusha secrets renew` ([Change the encryption key](staging.md#change-the-encryption-key)). A ciphertext no key can ever open is lost: the person enters the password or token again; a connection is marked `needs_reconnect` (`refresh_refused`) so that its person is told. The gauge returns to zero at the next weekly pass.
+
 <a id="directory-entry-without-account"></a>
 ### DirectoryEntryWithoutAccount — inv-1
 
@@ -199,15 +208,6 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 **Look.** `gorbusha_memory_written_while_off`; the `workers-default` log line «Факты памяти записаны после выключения памяти» gives the facts' and the people's counts. In that home: `SELECT f.source_kind, f.source_ref, f.created_at, s.changed_at FROM memory_facts f JOIN memory_settings s USING (user_id) WHERE s.enabled IS FALSE AND f.created_at > s.changed_at AND f.source_kind NOT IN ('settings', 'user_edit')` — `source_kind` names the writer, and a run or meeting in `source_ref` leads to its task in the logs.
 
 **Fix.** Find the writer that did not read the switch under the person's admission lock, fix it with a test of the switch turned off between the task's start and its write, and release. Forget the facts for the people concerned (`status = 'forgotten'`, `ended_reason = 'forgot'`) — the person chose that nothing be remembered. The gauge returns to zero at the next hourly check.
-
-<a id="connector-secret-undecryptable"></a>
-### ConnectorSecretUndecryptable — ADR 0075
-
-**Means.** The weekly key pass (`connectors.rotate_keys`) found grant secrets that no key of the Fernet ring opens. Those connections no longer work, and their people were not told.
-
-**Look.** `gorbusha_connectors_undecryptable_secrets`; the `workers-bulk` log line «Секрет гранта не расшифровывается ни одним ключом кольца». Compare `FERNET_KEY` and `FERNET_KEYS_PREVIOUS` of the release with the last key change.
-
-**Fix.** Put the removed key back into `FERNET_KEYS_PREVIOUS` and let the pass re-encrypt; remove an old key only after a full pass with `rotated=True` and zero lost. A ciphertext no key can ever open again is a lost grant: mark it `needs_reconnect` (`refresh_refused`) so the person is told. The gauge returns to zero at the next weekly pass.
 
 <a id="connector-refresh-lost"></a>
 ### ConnectorRefreshLost — ADR 0075

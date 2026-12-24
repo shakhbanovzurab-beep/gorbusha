@@ -41,7 +41,7 @@
 7. **At rest and visibility (ADR 0099).** Bodies and list previews are Fernet ciphertext in
    `messages.sealed_body` and `conversations.last_message_sealed`, opened by the application
    for both accounts, Leo and the data export; `MESSAGE_BODIES_SEALED` and the
-   `messaging.seal_bodies` / `messaging.rotate_sealed` ticks move rows between forms and keys.
+   `messaging.seal_bodies` tick moves rows between forms; core's key pass (ADR 0127) changes keys.
    A conversation is listed for both sides only after its first message; a hidden one returns
    with a newer message (`hidden_through_seq`).
 8. **Cabinet (2026-12-14).** Search sits where the «Сообщения» title was; a failed send keeps

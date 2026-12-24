@@ -32,3 +32,5 @@ class ProcessRole(StrEnum):
     DECISIONS = "decisions"
     # Разовые команды оператора над витринами: пересборка дней и сверка с источником (G6.5).
     ANALYTICS = "analytics"
+    # Разовая команда оператора при смене FERNET_KEY: перешифровка хранимых секретов (ADR 0127).
+    SECRETS = "secrets"

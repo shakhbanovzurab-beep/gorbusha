@@ -43,9 +43,9 @@ no heartbeat, so the gateway closed every idle socket after 75 seconds and nothi
    back to a release that cannot read ciphertext is: set `false`, wait for the tick to open
    every row, then deploy; the migration's downgrade refuses while a sealed row remains. A row
    no key opens is logged and never overwritten.
-4. **Rotation.** While `FERNET_KEYS_PREVIOUS` holds an old key, the weekly
-   `messaging.rotate_sealed` tick re-encrypts every sealed body under the active key; then the
-   runbook removes the old key, as for connectors.
+4. **Rotation.** Core's key pass renews sealed bodies and previews with every other secret of the
+   platform (amended by [ADR 0127](0127-one-key-pass-for-every-stored-secret.md); the
+   `messaging.rotate_sealed` tick, which missed the previews, is gone).
 5. **Account topics.** Every frame of a conversation goes to the Valkey topic of both its
    accounts; a socket listens to its own account's topic from `hello`. A socket needs one
    subscription, a new or hidden conversation reaches the other side with its first message or

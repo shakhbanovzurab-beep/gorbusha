@@ -21,7 +21,6 @@ from sqlalchemy import (
     DateTime,
     Index,
     Integer,
-    LargeBinary,
     PrimaryKeyConstraint,
     Text,
     Uuid,
@@ -31,6 +30,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
+from gorbusha.core.crypto.sealed_columns import PLATFORM_ROWS, sealed_column
 from gorbusha.core.db.model_base import ModelBase
 
 KINDS_CHECK = "kind IN ('account', 'notification', 'newsletter')"
@@ -81,7 +81,7 @@ class EmailMessage(ModelBase):
     kind: Mapped[str] = mapped_column(Text)
     template: Mapped[str] = mapped_column(Text)
     params: Mapped[dict[str, Any]] = mapped_column(JSONB)
-    secrets: Mapped[bytes | None] = mapped_column(LargeBinary)
+    secrets: Mapped[bytes | None] = sealed_column(PLATFORM_ROWS)
     reply_to: Mapped[str | None] = mapped_column(Text)
     unsubscribe_url: Mapped[str | None] = mapped_column(Text)
     campaign_key: Mapped[str | None] = mapped_column(Text)

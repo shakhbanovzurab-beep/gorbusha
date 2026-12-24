@@ -1,27 +1,20 @@
-"""How grants end beyond a disconnect: a deleted workspace, an erased account, and the weekly
-key pass that re-encrypts and counts what no key opens (connectors plan §3.5)."""
+"""How grants end beyond a disconnect: a deleted workspace and an erased account
+(connectors plan §3.5)."""
 
 import uuid
 from datetime import UTC, datetime
 
-from cryptography.fernet import Fernet
-from prometheus_client import CollectorRegistry
-from pydantic import SecretStr
-from sqlalchemy import func, insert, select
+from sqlalchemy import func, select
 
 from gorbusha.core.account_data.handlers import AccountRef
-from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.events.subscriptions import ReceivedEvent
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.application.account_data import ConnectorsAccountData
-from gorbusha.features.connectors.application.key_rotation import KeyRotation
 from gorbusha.features.connectors.channels.subscriptions import scope_of_workspace, subscriptions
 from gorbusha.features.connectors.domain.catalogue import App, Provider
-from gorbusha.features.connectors.infrastructure.metrics import UNDECRYPTABLE, ConnectorsMetrics
 from gorbusha.features.connectors.infrastructure.store.records import (
     ConnectionRecord,
     GrantRecord,
-    GrantSecretRecord,
 )
 from gorbusha.features.workspaces.contracts.events import WorkspaceDeleted
 from tests.features.connectors.connect_bench import connect_bench
@@ -70,44 +63,3 @@ async def test_an_erased_account_s_grants_are_revoked_first(lifecycle: Lifecycle
     workspace = TenancyScope(person, org)
     async with lifecycle.connect.db.transactions.begin(workspace, read_only=True) as session:
         assert await session.scalar(select(func.count()).select_from(ConnectionRecord)) == 1
-
-
-async def seed_secret(lifecycle: LifecycleBench, person: uuid.UUID, ciphertext: bytes) -> uuid.UUID:
-    """A personal grant whose refresh token is the given ciphertext."""
-    grant_id = uuid.uuid4()
-    scope = TenancyScope(person)
-    async with lifecycle.connect.db.transactions.begin(scope) as session:
-        await session.execute(insert(GrantRecord).values(
-            id=grant_id, user_id=person, provider="google", client_key="google",
-            auth_kind="oauth2", external_account_id=str(grant_id),
-        ))  # fmt: skip
-        await session.execute(insert(GrantSecretRecord).values(
-            grant_id=grant_id, user_id=person, refresh_token_enc=ciphertext,
-        ))  # fmt: skip
-    return grant_id
-
-
-async def test_the_key_pass_re_encrypts_and_counts_what_no_key_opens(
-    lifecycle: LifecycleBench,
-) -> None:
-    old, new = Fernet.generate_key().decode(), Fernet.generate_key().decode()
-    person = uuid.uuid4()
-    await seed_secret(lifecycle, person, FernetKeyRing(SecretStr(old)).encrypt("refresh-old"))
-    await seed_secret(lifecycle, person, b"not-a-fernet-token")
-    ring = FernetKeyRing(SecretStr(new), [SecretStr(old)])
-    counters = CollectorRegistry()
-
-    async with lifecycle.workers() as workers:
-        rotation = KeyRotation(workers, ring, rotating=True, metrics=ConnectorsMetrics(counters))
-        await rotation.run()
-
-    only_new = FernetKeyRing(SecretStr(new))
-    async with lifecycle.connect.db.transactions.begin(TenancyScope(person)) as s:
-        kept = (await s.execute(select(GrantSecretRecord.refresh_token_enc))).scalars().all()
-    opened = [
-        only_new.decrypt(value)
-        for value in kept
-        if value is not None and value != b"not-a-fernet-token"
-    ]
-    assert opened == ["refresh-old"]
-    assert counters.get_sample_value(UNDECRYPTABLE, {}) == 1

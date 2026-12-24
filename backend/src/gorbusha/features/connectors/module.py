@@ -48,7 +48,6 @@ from gorbusha.features.connectors.application.file_sources import ConnectorFileS
 from gorbusha.features.connectors.application.grant_tokens import GrantTokens, TokenTools
 from gorbusha.features.connectors.application.installation_audit import InstallationAudit
 from gorbusha.features.connectors.application.installations import WorkspaceInstallations
-from gorbusha.features.connectors.application.key_rotation import KeyRotation
 from gorbusha.features.connectors.application.lifecycle_sweeps import DueGrants
 from gorbusha.features.connectors.application.mailboxes import ConnectorMailboxes
 from gorbusha.features.connectors.application.offers import GmailAccess, Offers
@@ -145,14 +144,10 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             services.transactions, TokenTools(registry, http, keys, services.outbox, metrics)
         )
         revoker = GrantRevoker(services.transactions, RevokeTools(registry, http, keys, metrics))
-        rotation = KeyRotation(
-            services.transactions, keys, rotating=bool(crypto.fernet_keys_previous),
-            metrics=metrics,
-        )  # fmt: skip
         accounts = AtlassianAccounts(
             services.transactions, ReportTools(tokens, http, services.outbox, metrics)
         )
-        lifecycle = (DueGrants(services.transactions), tokens, revoker, rotation, accounts)
+        lifecycle = (DueGrants(services.transactions), tokens, revoker, accounts)
         guards = ProviderGuards(services.valkey, services.rate_limiter)
         tracer = services.tracer_provider.get_tracer("gorbusha.connectors")
         access = ConnectorProviderAccess(

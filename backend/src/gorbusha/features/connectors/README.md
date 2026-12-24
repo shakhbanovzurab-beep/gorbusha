@@ -33,8 +33,8 @@ The registry of the services a person or a workspace connected, and their grants
 - **Due rows** (`application/lifecycle_sweeps.py`, `channels/tasks.py`): the sweeps read across a home as the sweep role (keep-alive every 5 minutes, revocations every 30 seconds); each due grant becomes a task in its owner's scope that claims it with a conditional update, so the sweep role never writes. The keep-alive refreshes an idle grant before its provider forgets it; a failure waits an hour.
 - **Disconnect** (`application/disconnect.py`): the app's connection and `revoked` in one transaction; the grant goes `revoking` (with `revoke_at`, revision `4b32f8e17344`) only when its last app is gone. **Revocation** (`application/revocation.py`): claimed by moving `revoke_at` a lease forward, the adapter's `revoke` (`infrastructure/oauth/revocation.py` for RFC 7009), then the grant and its secrets go; a refusal waits 2, 4, 8, 16 minutes and the fifth forgets the grant anyway, counted by provider. Erasure revokes each personal grant once, at once, before the rows go.
 - **Workspaces** (`channels/subscriptions.py`): `workspaces.workspace.deleted` ends a workspace's installations (`revoked`, `workspace_deleted`) and leaves their grants for revocation, until workspaces' deletion saga brings its handler.
-- **Keys** (`application/key_rotation.py`): weekly per home, re-encryption under the active key while `FERNET_KEYS_PREVIOUS` is set, a check otherwise; `gorbusha_connectors_undecryptable_secrets` per home.
-- **Monitors** (`objectives.py`): `ConnectorSecretUndecryptable`, `ConnectorRefreshLost`, `ConnectorClientMisconfigured`, with runbook sections in `docs/runbooks/alerts.md`.
+- **Keys**: the grants' ciphertexts are sealed columns; core's key pass (ADR 0127) renews them on a key change and counts those no key opens.
+- **Monitors** (`objectives.py`): `ConnectorRefreshLost`, `ConnectorClientMisconfigured`, with runbook sections in `docs/runbooks/alerts.md`.
 
 ## Provider transport (step 5)
 

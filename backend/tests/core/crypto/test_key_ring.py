@@ -33,12 +33,15 @@ def test_after_rotation_old_ciphertexts_still_decrypt() -> None:
     assert rotated_ring.decrypt(old_ciphertext) == SECRET
 
 
-def test_rotate_moves_a_ciphertext_to_the_active_key() -> None:
-    old_ciphertext = FernetKeyRing(OLD_KEY).encrypt(SECRET)
+def test_a_renewed_ciphertext_opens_with_the_active_key_alone() -> None:
+    ring = FernetKeyRing(NEW_KEY, [OLD_KEY])
 
-    rotated = FernetKeyRing(NEW_KEY, [OLD_KEY]).rotate(old_ciphertext)
+    renewed = ring.renewed(FernetKeyRing(OLD_KEY).encrypt(SECRET))
 
-    assert FernetKeyRing(NEW_KEY).decrypt(rotated) == SECRET
+    assert renewed is not None
+    assert FernetKeyRing(NEW_KEY).decrypt(renewed) == SECRET
+    # Уже под активным ключом: повторный проход его не трогает.
+    assert ring.renewed(renewed) is None
 
 
 def test_a_ciphertext_of_a_removed_key_is_refused() -> None:
@@ -47,7 +50,7 @@ def test_a_ciphertext_of_a_removed_key_is_refused() -> None:
     with pytest.raises(UndecryptableCiphertextError):
         FernetKeyRing(NEW_KEY).decrypt(old_ciphertext)
     with pytest.raises(UndecryptableCiphertextError):
-        FernetKeyRing(NEW_KEY).rotate(old_ciphertext)
+        FernetKeyRing(NEW_KEY).renewed(old_ciphertext)
 
 
 def test_a_damaged_ciphertext_is_refused() -> None:

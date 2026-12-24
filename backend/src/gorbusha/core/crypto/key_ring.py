@@ -2,7 +2,8 @@
 
 The active key `FERNET_KEY` encrypts; the keys in `FERNET_KEYS_PREVIOUS` only decrypt.
 Rotation without downtime: the new key becomes active, the old one moves to the previous
-keys, stored ciphertexts are re-encrypted with `rotate`, then the old key is removed.
+keys, the key pass (`core/crypto/reencryption.py`) renews every stored ciphertext, then the
+old key is removed.
 The variable names and the cipher are the draft's, so migrated ciphertexts decrypt.
 """
 
@@ -27,8 +28,9 @@ class FernetKeyRing:
     """Encrypts with the active key and decrypts with any key of the ring."""
 
     def __init__(self, active: SecretStr, previous: Sequence[SecretStr] = ()) -> None:
-        keys = [active, *previous]
-        self._cipher = MultiFernet([Fernet(key.get_secret_value()) for key in keys])
+        ciphers = [Fernet(key.get_secret_value()) for key in (active, *previous)]
+        self._active = ciphers[0]
+        self._cipher = MultiFernet(ciphers)
 
     @classmethod
     def from_settings(cls, settings: CryptoSettings) -> Self:
@@ -50,10 +52,10 @@ class FernetKeyRing:
             message = "шифртекст не расшифровывается ни одним ключом кольца"
             raise UndecryptableCiphertextError(message) from None
 
-    def rotate(self, ciphertext: bytes) -> bytes:
-        """The same secret re-encrypted under the active key, without revealing it."""
+    def renewed(self, ciphertext: bytes) -> bytes | None:
+        """The same secret under the active key, or None when the active key already opens it."""
         try:
-            return self._cipher.rotate(ciphertext)
+            self._active.decrypt(ciphertext)
         except InvalidToken:
-            message = "шифртекст не расшифровывается ни одним ключом кольца"
-            raise UndecryptableCiphertextError(message) from None
+            return self.encrypt(self.decrypt(ciphertext))
+        return None
